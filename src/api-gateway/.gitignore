@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# proto generado desde src/protobufs (no trackear copia local)
+/src/proto/
+
 # Logs
 logs
 *.log

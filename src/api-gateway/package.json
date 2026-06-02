@@ -6,9 +6,13 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../../protobufs/fx_service.proto','src/proto/fx_service.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
+    "prebuild": "npm run sync:proto",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "prestart": "npm run sync:proto",
     "start": "nest start",
+    "prestart:dev": "npm run sync:proto",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
