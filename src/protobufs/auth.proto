@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package auth;
+
+// El servicio de Autenticación que será consumido vía gRPC
+service AuthService {
+  // RPC para validar un token JWT desde el API Gateway
+  rpc ValidateToken (TokenRequest) returns (TokenResponse);
+}
+
+// Mensaje de solicitud
+message TokenRequest {
+  string token = 1;
+}
+
+// Mensaje de respuesta
+message TokenResponse {
+  bool is_valid = 1;
+  string user_id = 2;
+  string error_message = 3;
+}
