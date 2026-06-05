@@ -1,0 +1,550 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="Je0BoxFNG9rhJDsIs-fb" name="diagrama_secuencia_cdu02">
+    <mxGraphModel dx="2571" dy="1427" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-1" parent="1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontStyle=1;fontSize=14;strokeColor=none;fillColor=none;" value="Diagrama de Secuencia - CDU02: Gestión de Planes y Suscripciones" vertex="1">
+          <mxGeometry height="30" width="1740" x="30" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-2" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" value="Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="80" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-3" parent="1" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" value="API Gateway" vertex="1">
+          <mxGeometry height="50" width="50" x="270" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-4" parent="1" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" value="subscription-service" vertex="1">
+          <mxGeometry height="50" width="50" x="480" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-5" parent="1" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" value="fx-service" vertex="1">
+          <mxGeometry height="50" width="50" x="700" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-6" parent="1" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" value="Redis (caché)" vertex="1">
+          <mxGeometry height="50" width="50" x="910" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-7" parent="1" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" value="open.er-api.com" vertex="1">
+          <mxGeometry height="50" width="50" x="1120" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-8" parent="1" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" value="Pasarela de Pago" vertex="1">
+          <mxGeometry height="50" width="50" x="1330" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-9" parent="1" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" value="notification-service" vertex="1">
+          <mxGeometry height="50" width="50" x="1550" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-10" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="95" y="205" as="sourcePoint" />
+            <mxPoint x="95" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-11" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="295" y="155" as="sourcePoint" />
+            <mxPoint x="295" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-12" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="505" y="155" as="sourcePoint" />
+            <mxPoint x="505" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-13" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="725" y="155" as="sourcePoint" />
+            <mxPoint x="725" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-14" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="935" y="155" as="sourcePoint" />
+            <mxPoint x="935" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-15" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1145" y="155" as="sourcePoint" />
+            <mxPoint x="1145" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-16" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1355" y="155" as="sourcePoint" />
+            <mxPoint x="1355" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-17" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;dashed=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1575" y="155" as="sourcePoint" />
+            <mxPoint x="1575" y="3120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="195" width="16" x="287" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-20" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="65" width="16" x="497" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-21" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="1.0 GET /api/planes">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="95" y="230" as="sourcePoint" />
+            <mxPoint x="287" y="230" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-22" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="1.1 obtenerPlanes()">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="303" y="285" as="sourcePoint" />
+            <mxPoint x="497" y="285" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-23" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="1.2 planes: List&lt;Plan&gt;">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="497" y="347" as="sourcePoint" />
+            <mxPoint x="303" y="347" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-24" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="1.2.1 200 OK { planes }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="287" y="395" as="sourcePoint" />
+            <mxPoint x="95" y="395" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-25" edge="1" parent="1" style="endArrow=none;strokeColor=#cccccc;dashed=1;strokeWidth=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="440" as="sourcePoint" />
+            <mxPoint x="1640" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-27" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="615" width="16" x="287" y="475" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="500" width="16" x="497" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-29" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="335" width="16" x="717" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-30" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="230" width="16" x="927" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-31" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="60" width="16" x="1137" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-32" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="2.0 GET /api/suscription-service/tipo-cambio/USD/GTQ">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="95" y="475" as="sourcePoint" />
+            <mxPoint x="287" y="475" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-33" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="2.1 getTipoCambio(from, to)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="303" y="530" as="sourcePoint" />
+            <mxPoint x="497" y="530" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-34" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="2.2 getExchangeRate(from:&quot;USD&quot;, to:&quot;GTQ&quot;)">
+          <mxGeometry relative="1" x="0.049" y="15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="513" y="585" as="sourcePoint" />
+            <mxPoint x="717" y="585" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-35" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="2.3 GET rates:USD">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="733" y="640" as="sourcePoint" />
+            <mxPoint x="927" y="640" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-36" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="2.3.1 nil (cache miss)">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="927" y="695" as="sourcePoint" />
+            <mxPoint x="733" y="695" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-37" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="2.4 GET /v6/latest/USD">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="733" y="750" as="sourcePoint" />
+            <mxPoint x="1137" y="750" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-38" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="2.4.1 { rates: { GTQ: 7.75 } }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="1137" y="805" as="sourcePoint" />
+            <mxPoint x="733" y="805" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-39" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="2.5 SET rates:USD TTL=360">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="733" y="860" as="sourcePoint" />
+            <mxPoint x="927" y="860" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-40" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="2.6 tasa: { rate:7.75, from_cache:false, is_fallback:false }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="717" y="915" as="sourcePoint" />
+            <mxPoint x="513" y="915" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-41" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="2.7 calcularPreciosLocales(planes, tasa)">
+          <mxGeometry relative="1" x="0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="540" y="970" />
+              <mxPoint x="540" y="1000" />
+            </Array>
+            <mxPoint x="513" y="970" as="sourcePoint" />
+            <mxPoint x="513" y="1000" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-42" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="2.8 preciosLocales: List&lt;PrecioMonedaLocal&gt;">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="497" y="1025" as="sourcePoint" />
+            <mxPoint x="303" y="1025" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-43" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="2.8.1 200 OK { precios convertidos en GTQ }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="287" y="1080" as="sourcePoint" />
+            <mxPoint x="95" y="1080" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-44" edge="1" parent="1" style="endArrow=none;strokeColor=#cccccc;dashed=1;strokeWidth=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="1125" as="sourcePoint" />
+            <mxPoint x="1630" y="1125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-46" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="230" width="16" x="287" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-47" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="115" width="16" x="497" y="1215" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-48" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="3.0 POST /api/suscription-service&amp;nbsp;{ planId }">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="95" y="1160" as="sourcePoint" />
+            <mxPoint x="287" y="1160" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-49" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="3.1 crearSuscripcion(usuarioId, planId)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="303" y="1215" as="sourcePoint" />
+            <mxPoint x="497" y="1215" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-50" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="3.2 verificarSuscripcionActiva(usuarioId)">
+          <mxGeometry relative="1" x="0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="540" y="1270" />
+              <mxPoint x="540" y="1300" />
+            </Array>
+            <mxPoint x="513" y="1270" as="sourcePoint" />
+            <mxPoint x="513" y="1300" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-51" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="3.3 resumenCompra: { plan, precio, fechaRenovacion }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="497" y="1325" as="sourcePoint" />
+            <mxPoint x="303" y="1325" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-52" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="3.3.1 200 OK { resumenCompra }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="287" y="1380" as="sourcePoint" />
+            <mxPoint x="95" y="1380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-53" edge="1" parent="1" style="endArrow=none;strokeColor=#cccccc;dashed=1;strokeWidth=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="1425" as="sourcePoint" />
+            <mxPoint x="1630" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-55" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="450" width="16" x="287" y="1460" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-56" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="335" width="16" x="497" y="1515" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-57" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="60" width="16" x="1347" y="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-58" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="65" width="16" x="1567" y="1735" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-59" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="4.0 POST /api/pagos { suscripcionId, tarjeta }">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="95" y="1460" as="sourcePoint" />
+            <mxPoint x="287" y="1460" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-60" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="4.1 procesarPago(suscripcionId, datosPago)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="303" y="1515" as="sourcePoint" />
+            <mxPoint x="497" y="1515" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-61" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="4.2 cobrar(monto, moneda, tarjeta)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="513" y="1570" as="sourcePoint" />
+            <mxPoint x="1347" y="1570" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-62" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="4.2.1 { aprobado: true, transaccionId }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="1347" y="1625" as="sourcePoint" />
+            <mxPoint x="513" y="1625" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-63" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="4.3 activarSuscripcion(suscripcionId)">
+          <mxGeometry relative="1" x="0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="540" y="1680" />
+              <mxPoint x="540" y="1710" />
+            </Array>
+            <mxPoint x="513" y="1680" as="sourcePoint" />
+            <mxPoint x="513" y="1710" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-64" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="4.4 enviarRecibo(usuarioId, pagoId)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="513" y="1735" as="sourcePoint" />
+            <mxPoint x="1567" y="1735" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-65" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="4.4.1 emailEnviado: true">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="1567" y="1790" as="sourcePoint" />
+            <mxPoint x="513" y="1790" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-66" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="4.5 suscripcion: { estado: &#39;activa&#39;, plan, proximoCobro }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="497" y="1845" as="sourcePoint" />
+            <mxPoint x="303" y="1845" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-67" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="4.5.1 201 Created { suscripcionActiva }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="287" y="1900" as="sourcePoint" />
+            <mxPoint x="95" y="1900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-68" edge="1" parent="1" style="endArrow=none;strokeColor=#cccccc;dashed=1;strokeWidth=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="1945" as="sourcePoint" />
+            <mxPoint x="1630" y="1945" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-70" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="180" width="16" x="287" y="1980" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-71" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="65" width="16" x="497" y="2035" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-72" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="5.0 GET /api/cuenta/suscripcion">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="95" y="1980" as="sourcePoint" />
+            <mxPoint x="287" y="1980" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-73" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="5.1 getSuscripcionActual(usuarioId)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="303" y="2035" as="sourcePoint" />
+            <mxPoint x="497" y="2035" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-74" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="5.2 suscripcion: { plan, estado, proximoCobro, metodoPago }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="497" y="2090" as="sourcePoint" />
+            <mxPoint x="303" y="2090" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-75" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="5.2.1 200 OK { datosCuenta }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="287" y="2145" as="sourcePoint" />
+            <mxPoint x="95" y="2145" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-76" edge="1" parent="1" style="endArrow=none;strokeColor=#cccccc;dashed=1;strokeWidth=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="2190" as="sourcePoint" />
+            <mxPoint x="1640" y="2190" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-78" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="415" width="16" x="287" y="2225" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-79" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="290" width="16" x="497" y="2280" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-80" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="65" width="16" x="1567" y="2445" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-81" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="6.0 PUT /api/suscripciones/{id}/plan { nuevoPlanId }">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="95" y="2225" as="sourcePoint" />
+            <mxPoint x="287" y="2225" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-82" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="6.1 cambiarPlan(suscripcionId, nuevoPlanId)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="303" y="2280" as="sourcePoint" />
+            <mxPoint x="497" y="2280" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-83" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="6.2 calcularCambio(planActual, planNuevo)">
+          <mxGeometry relative="1" x="0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="540" y="2335" />
+              <mxPoint x="540" y="2365" />
+            </Array>
+            <mxPoint x="513" y="2335" as="sourcePoint" />
+            <mxPoint x="513" y="2365" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-84" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="6.3 aplicarCambio(suscripcionId, nuevoPlanId, efectivo)">
+          <mxGeometry relative="1" x="0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="540" y="2390" />
+              <mxPoint x="540" y="2420" />
+            </Array>
+            <mxPoint x="513" y="2390" as="sourcePoint" />
+            <mxPoint x="513" y="2420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-85" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="6.4 enviarConfirmacionCambio(usuarioId, cambioPlan)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="513" y="2445" as="sourcePoint" />
+            <mxPoint x="1567" y="2445" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-86" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="6.4.1 emailEnviado: true">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="1567" y="2500" as="sourcePoint" />
+            <mxPoint x="513" y="2500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-87" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="6.5 suscripcionActualizada: { plan, efectivo }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="497" y="2555" as="sourcePoint" />
+            <mxPoint x="303" y="2555" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-88" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="6.5.1 200 OK { planCambiado }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="287" y="2610" as="sourcePoint" />
+            <mxPoint x="95" y="2610" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-89" edge="1" parent="1" style="endArrow=none;strokeColor=#cccccc;dashed=1;strokeWidth=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="2655" as="sourcePoint" />
+            <mxPoint x="1630" y="2655" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-91" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="340" width="16" x="287" y="2690" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-92" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="225" width="16" x="497" y="2745" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-93" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="65" width="16" x="1567" y="2855" as="geometry" />
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-94" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="7.0 DELETE /api/suscripciones/{id}">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="95" y="2690" as="sourcePoint" />
+            <mxPoint x="287" y="2690" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-95" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="7.1 cancelarSuscripcion(suscripcionId, usuarioId)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="303" y="2745" as="sourcePoint" />
+            <mxPoint x="497" y="2745" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-96" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="7.2 marcarPendienteCancelacion(suscripcionId, fechaFin)">
+          <mxGeometry relative="1" x="0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="540" y="2800" />
+              <mxPoint x="540" y="2830" />
+            </Array>
+            <mxPoint x="513" y="2800" as="sourcePoint" />
+            <mxPoint x="513" y="2830" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-97" edge="1" parent="1" style="endArrow=block;html=1;rounded=0;" value="7.3 enviarConfirmacionCancelacion(usuarioId, fechaFin)">
+          <mxGeometry relative="1" x="-0.04" y="10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="513" y="2855" as="sourcePoint" />
+            <mxPoint x="1567" y="2855" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-98" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="7.3.1 emailEnviado: true">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="1567" y="2910" as="sourcePoint" />
+            <mxPoint x="513" y="2910" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-99" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="7.4 { estado: &#39;cancelacion_pendiente&#39;, accesHasta: fechaFin }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="497" y="2965" as="sourcePoint" />
+            <mxPoint x="303" y="2965" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="VqD7dFgFP67qvWX5Dx_Y-100" edge="1" parent="1" style="endArrow=open;html=1;rounded=0;dashed=1;" value="7.4.1 200 OK { cancelacionProgramada }">
+          <mxGeometry relative="1" x="-0.04" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="287" y="3020" as="sourcePoint" />
+            <mxPoint x="95" y="3020" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
