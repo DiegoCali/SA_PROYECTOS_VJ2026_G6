@@ -1,6 +1,6 @@
 # history-service
 
-Microservicio de Historial de Reproducción. Gestiona el progreso de visualización de contenidos (películas/series) por perfil, permitiendo reanudar reproducciones, listar "Seguir Viendo" y guardar progreso periódicamente.
+Microservicio de Historial de Reproducción. Gestiona el progreso de visualización de contenidos (películas/series) por perfil.
 
 ## Stack
 
@@ -9,82 +9,32 @@ Microservicio de Historial de Reproducción. Gestiona el progreso de visualizaci
 - **Base de datos:** PostgreSQL 15 (UPSERT con `ON CONFLICT`)
 - **Sin ORM**, SQL directo
 
-## Estructura del proyecto
+## Patrón de conexión — API Gateway
 
-```
-src/history-service/
-├── cmd/
-│   └── server/
-│       └── main.go              # Punto de entrada, inicializa servidores gRPC + HTTP health
-├── internal/
-│   ├── client/
-│   │   └── catalog_client.go    # Cliente gRPC para consultar metadata al Catálogo
-│   ├── config/
-│   │   └── config.go            # Carga de configuración desde variables de entorno
-│   ├── database/
-│   │   └── postgres.go          # Conexión a PostgreSQL (sin ORM, raw SQL)
-│   ├── pb/
-│   │   ├── catalogo/            # Código generado de content_metadata.proto
-│   │   └── historial/           # Código generado de playback_history.proto
-│   ├── repository/
-│   │   └── history_repo.go      # Capa de acceso a datos (sentencias SQL)
-│   ├── server/
-│   │   └── grpc.go              # Implementación del servidor gRPC (handler)
-│   └── service/
-│       └── history_service.go   # Lógica de negocio (orquesta repo + client)
-├── ddl/
-│   └── init.sql                 # DDL: tabla historial_reproduccion + índices
-├── .dockerignore
-├── .env.example
-├── docker-compose.yml
-├── Dockerfile
-├── go.mod
-├── go.sum
-└── README.md
+El API Gateway se conecta al history-service mediante **cliente gRPC**:
+
+```typescript
+{
+  transport: Transport.GRPC,
+  options: {
+    package: 'historial',
+    protoPath: join(__dirname, 'proto', 'history_service.proto'),
+    url: `${HISTORY_SERVICE_HOST}:${HISTORY_SERVICE_PORT}`,
+  },
+}
 ```
 
-## DDL — PostgreSQL
+| Puerto | Protocolo | Uso |
+|--------|-----------|-----|
+| 50051  | gRPC | API + health check |
 
-Tabla principal con soporte para UPSERT mediante índice funcional:
+## Contrato gRPC
 
-```sql
-CREATE TABLE historial_reproduccion (
-    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    perfil_id           UUID NOT NULL,
-    contenido_id        UUID NOT NULL,
-    episodio_id         UUID,
-    progreso_segundos   INTEGER NOT NULL DEFAULT 0,
-    completado          BOOLEAN NOT NULL DEFAULT FALSE,
-    ultima_reproduccion_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
--- Índice funcional para UPSERT (maneja NULL en episodio_id para películas)
-CREATE UNIQUE INDEX uq_historial_reproduccion_progreso
-    ON historial_reproduccion (
-        perfil_id, contenido_id,
-        COALESCE(episodio_id, '00000000-0000-0000-0000-000000000000'::uuid)
-    );
-
--- Índice parcial para "Seguir Viendo" (excluye completados)
-CREATE INDEX idx_historial_reproduccion_perfil_ultima
-    ON historial_reproduccion (perfil_id, ultima_reproduccion_en DESC)
-    WHERE completado = FALSE;
-```
-
-## Contratos gRPC
-
-Los `.proto` compartidos están en `src/protobufs/historial-catalogo/`:
-
-| Archivo | Descripción |
-|---------|-------------|
-| `playback_history.proto` | API del HistoryService (consumido por API Gateway) |
-| `content_metadata.proto` | API del CatalogService (consumido por HistoryService) |
-
-### HistoryService
+Compartido en `src/protobufs/history_service.proto` (mismo nivel que `auth.proto`, `fx_service.proto`):
 
 ```protobuf
+package historial;
+
 service HistoryService {
   rpc GetPlaybackProgress(GetPlaybackProgressRequest) returns (PlaybackPoint);
   rpc ListRecentHistory(ListRecentHistoryRequest) returns (ListRecentHistoryResponse);
@@ -92,45 +42,74 @@ service HistoryService {
 }
 ```
 
-## Puertos
+## Estructura del proyecto
 
-| Puerto | Protocolo | Uso |
-|--------|-----------|-----|
-| 50051  | gRPC      | API del HistoryService |
-| 8080   | HTTP      | Health check (`/health`) |
-
-## Comandos para iniciar
-
-```bash
-# 1. Inicializar módulo Go (solo primera vez)
-cd src/history-service
-go mod init history-service
-
-# 2. Generar código desde protos (requiere protoc + plugins)
-protoc --go_out=./internal/pb --go-grpc_out=./internal/pb \
-  --proto_path=../../protobufs/historial-catalogo \
-  ../../protobufs/historial-catalogo/playback_history.proto \
-  ../../protobufs/historial-catalogo/content_metadata.proto
-
-# 3. Descargar dependencias
-go mod tidy
-
-# 4. Compilar
-go build ./cmd/server
-
-# 5. Ejecutar
-./server
-
-# O con Docker Compose
-docker-compose up -d --build
+```
+src/history-service/
+├── cmd/server/main.go        # Entry point: servidor gRPC
+├── internal/
+│   ├── client/catalog_client.go    # Cliente gRPC al CatalogService
+│   ├── config/config.go            # Config (GRPC_HOST, GRPC_PORT)
+│   ├── database/postgres.go        # Conexión PostgreSQL (raw SQL)
+│   ├── pb/historial/               # Generado de history_service.proto
+│   ├── repository/history_repo.go  # Interfaz Repository + struct
+│   ├── server/grpc.go              # Handler gRPC (HistoryServiceServer)
+│   └── service/history_service.go  # Lógica de negocio
+├── ddl/init.sql                   # Tabla, índices, triggers, procedures
+├── scripts/generate-proto.sh      # Genera código Go desde proto
+├── docker-compose.yml
+├── Dockerfile
+├── .env.example / .env.docker.example
+├── go.mod / go.sum
+└── README.md
 ```
 
 ## Variables de entorno
 
 | Variable | Default | Descripción |
 |----------|---------|-------------|
-| `DATABASE_URL` | `postgres://postgres:password@db:5432/history_service_db?sslmode=disable` | Conexión a PostgreSQL |
+| `GRPC_HOST` | `0.0.0.0` | Interfaz del servidor gRPC |
 | `GRPC_PORT` | `50051` | Puerto del servidor gRPC |
-| `HTTP_PORT` | `8080` | Puerto del health check HTTP |
+| `DATABASE_URL` | `postgres://postgres:password@db:5432/history_service_db?sslmode=disable` | Conexión a PostgreSQL |
 | `CATALOG_ADDR` | `catalog-service:50052` | Dirección del CatalogService |
-| `ENV` | `local` | Entorno (local, staging, prod) |
+
+## Comandos
+
+```bash
+# 1. Generar código Go desde proto
+cd src/history-service
+sh scripts/generate-proto.sh
+
+# 2. Descargar dependencias
+go mod tidy
+
+# 3. Compilar
+go build ./cmd/server
+
+# 4. Ejecutar (requiere PostgreSQL)
+./server
+
+# O con Docker Compose
+docker-compose up -d --build
+```
+
+## Cómo probar
+
+```bash
+grpcurl -plaintext -d '{
+  "perfil_id": "11111111-1111-1111-1111-111111111111",
+  "contenido_id": "22222222-2222-2222-2222-222222222222"
+}' localhost:50051 historial.HistoryService/GetPlaybackProgress
+
+grpcurl -plaintext -d '{
+  "perfil_id": "11111111-1111-1111-1111-111111111111",
+  "contenido_id": "22222222-2222-2222-2222-222222222222",
+  "progreso_segundos": 450,
+  "completado": false
+}' localhost:50051 historial.HistoryService/SaveProgress
+
+grpcurl -plaintext -d '{
+  "perfil_id": "11111111-1111-1111-1111-111111111111",
+  "limit": 5
+}' localhost:50051 historial.HistoryService/ListRecentHistory
+```

@@ -3,20 +3,18 @@ package config
 import "os"
 
 type Config struct {
-	DatabaseURL string
+	GRPCHost    string
 	GRPCPort    string
-	HTTPPort    string
+	DatabaseURL string
 	CatalogAddr string
-	Environment string
 }
 
 func Load() *Config {
 	return &Config{
-		DatabaseURL: getEnv("DATABASE_URL", "postgres://postgres:password@db:5432/history_service_db?sslmode=disable"),
+		GRPCHost:    getEnv("GRPC_HOST", "0.0.0.0"),
 		GRPCPort:    getEnv("GRPC_PORT", "50051"),
-		HTTPPort:    getEnv("HTTP_PORT", "8080"),
+		DatabaseURL: getEnv("DATABASE_URL", "postgres://postgres:password@db:5432/history_service_db?sslmode=disable"),
 		CatalogAddr: getEnv("CATALOG_ADDR", "catalog-service:50052"),
-		Environment: getEnv("ENV", "local"),
 	}
 }
 
