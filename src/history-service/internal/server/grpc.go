@@ -29,7 +29,7 @@ func (s *grpcServer) GetPlaybackProgress(ctx context.Context, req *pb.GetPlaybac
 		Completado:       pt.Completado,
 	}
 	if pt.EpisodioID != nil {
-		resp.EpisodioId = &pb.PlaybackPoint_EpisodioId{Value: *pt.EpisodioID}
+		resp.EpisodioId = pt.EpisodioID
 	}
 	if !pt.UltimaReproduccionEn.IsZero() {
 		resp.UltimaReproduccionEn = pt.UltimaReproduccionEn.Format(time.RFC3339)
@@ -51,7 +51,7 @@ func (s *grpcServer) ListRecentHistory(ctx context.Context, req *pb.ListRecentHi
 			Completado:       sm.Completado,
 		}
 		if sm.EpisodioID != nil {
-			ps.EpisodioId = &pb.PlaybackSummary_EpisodioId{Value: *sm.EpisodioID}
+			ps.EpisodioId = sm.EpisodioID
 		}
 		if !sm.UltimaReproduccionEn.IsZero() {
 			ps.UltimaReproduccionEn = sm.UltimaReproduccionEn.Format(time.RFC3339)
