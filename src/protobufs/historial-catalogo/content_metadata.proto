@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package catalogo;
+
+option go_package = "history-service/internal/pb/catalogo;catalogo";
+
+service CatalogService {
+  rpc GetContentMetadata(ContentMetadataRequest) returns (ContentMetadataResponse);
+}
+
+message ContentMetadataRequest {
+  string contenido_id = 1;
+}
+
+message ContentMetadataResponse {
+  string id = 1;
+  string titulo = 2;
+  string sinopsis = 3;
+  string tipo_contenido = 4;
+  int32 duracion_minutos = 5;
+  string url_poster = 6;
+  string clasificacion_edad = 7;
+}
