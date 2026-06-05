@@ -12,14 +12,22 @@ services:
       - ./src/api-gateway/.env.docker
     environment:
       - FX_SERVICE_HOST=fx-service
+      - AUTH_SERVICE_HOST=auth-service
     depends_on:
       - fx-service
       - auth-service
       - catalog-service
 
   auth-service:
-    build: ./src/auth-service
+    build:
+      context: .
+      dockerfile: src/auth-service/Dockerfile
     env_file: ./src/auth-service/.env.example
+    environment:
+      - DB_HOST=auth-service-db
+      - GRPC_HOST=0.0.0.0
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
     depends_on:
       - auth-service-db
   auth-service-db:
