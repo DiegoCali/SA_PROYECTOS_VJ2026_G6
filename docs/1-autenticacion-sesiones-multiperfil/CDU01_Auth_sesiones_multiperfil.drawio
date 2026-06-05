@@ -1,0 +1,140 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="CDU Expandido Auth" id="cdu-auth-expandido">
+    <mxGraphModel dx="2416" dy="2172" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=19;" value="CDU01 - Autenticación, sesiones y multiperfil" vertex="1">
+          <mxGeometry height="1060" width="1320" x="220" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_visitante" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Visitante" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="165" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_usuario" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_registrarse" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.1 - Registrarse" vertex="1">
+          <mxGeometry height="70" width="170" x="730" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_login" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.2 - Iniciar sesión" vertex="1">
+          <mxGeometry height="70" width="170" x="540" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_logout" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.3 - Cerrar sesión" vertex="1">
+          <mxGeometry height="70" width="170" x="260" y="1050" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_actualizar" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.4 - Actualizar credenciales" vertex="1">
+          <mxGeometry height="70" width="170" x="560" y="379" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_consultar_perfiles" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.5 - Consultar perfiles" vertex="1">
+          <mxGeometry height="70" width="170" x="660" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_crear_perfil" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.6 - Crear perfil" vertex="1">
+          <mxGeometry height="70" width="170" x="310" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_modificar_perfil" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.7 - Modificar o eliminar&lt;div&gt;perfil&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="170" x="350" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_seleccionar_perfil" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.8 - Seleccionar perfil" vertex="1">
+          <mxGeometry height="70" width="170" x="920" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_confirmacion" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.9 - Solicitar confirmación&lt;div&gt;de registro&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="170" x="1260" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_validar_credenciales" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.10 - Validar credenciales" vertex="1">
+          <mxGeometry height="70" width="170" x="900" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_crear_sesion" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.11 - Crear sesión segura" vertex="1">
+          <mxGeometry height="70" width="170" x="1200" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_validar_sesion" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.13 - Validar sesión activa" vertex="1">
+          <mxGeometry height="70" width="170" x="860" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_limite_perfiles" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.14 - Validar límite&lt;div&gt;de perfiles&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="170" x="450" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_pertenencia" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.15 - Validar pertenencia&lt;div&gt;de perfil&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="170" x="1120" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_activar_perfil" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.16 - Activar perfil&lt;div&gt;en sesión&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="170" x="1290" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_auditar" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.12 - Auditar cambio&lt;div&gt;de credenciales&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="170" x="270" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="e_visitante_registro" edge="1" parent="1" source="actor_visitante" style="endArrow=classic;html=1;rounded=0;curved=1;" target="uc_registrarse" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_visitante_login" edge="1" parent="1" source="actor_visitante" style="endArrow=classic;html=1;rounded=0;curved=1;" target="uc_login" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_usuario_logout" edge="1" parent="1" source="actor_usuario" style="endArrow=classic;html=1;rounded=0;curved=0;" target="uc_logout" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="80" y="1085" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_usuario_actualizar" edge="1" parent="1" source="actor_usuario" style="endArrow=classic;html=1;rounded=0;curved=1;" target="uc_actualizar" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_usuario_consultar" edge="1" parent="1" source="actor_usuario" style="endArrow=classic;html=1;rounded=0;curved=1;" target="uc_consultar_perfiles" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_usuario_crear" edge="1" parent="1" source="actor_usuario" style="endArrow=classic;html=1;rounded=0;curved=1;" target="uc_crear_perfil" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_usuario_modificar" edge="1" parent="1" source="actor_usuario" style="endArrow=classic;html=1;rounded=0;curved=1;" target="uc_modificar_perfil" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_usuario_seleccionar" edge="1" parent="1" source="actor_usuario" style="endArrow=classic;html=1;rounded=0;curved=1;" target="uc_seleccionar_perfil" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_reg_confirmacion" edge="1" parent="1" source="uc_registrarse" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_confirmacion" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_login_validar" edge="1" parent="1" source="uc_login" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_validar_credenciales" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_login_sesion" edge="1" parent="1" source="uc_login" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_crear_sesion" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_actualizar_validar" edge="1" parent="1" source="uc_actualizar" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_validar_credenciales" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_actualizar_auditar" edge="1" parent="1" source="uc_actualizar" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_auditar" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_consultar_sesion" edge="1" parent="1" source="uc_consultar_perfiles" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_validar_sesion" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_crear_sesion" edge="1" parent="1" source="uc_crear_perfil" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_validar_sesion" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_crear_limite" edge="1" parent="1" source="uc_crear_perfil" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_limite_perfiles" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_modificar_sesion" edge="1" parent="1" source="uc_modificar_perfil" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_validar_sesion" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_modificar_pertenencia" edge="1" parent="1" source="uc_modificar_perfil" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_pertenencia" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_seleccionar_pertenencia" edge="1" parent="1" source="uc_seleccionar_perfil" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_pertenencia" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc_seleccionar_activar" edge="1" parent="1" source="uc_seleccionar_perfil" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="uc_activar_perfil" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="_ijaoujMpD_Tg6JJTfYb-2" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU02 - Gestion de planes y suscripciones" vertex="1">
+          <mxGeometry height="70" width="170" x="1000" y="-40" as="geometry" />
+        </mxCell>
+        <mxCell id="_ijaoujMpD_Tg6JJTfYb-3" edge="1" parent="1" source="uc_registrarse" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;exitX=0.435;exitY=-0.014;exitDx=0;exitDy=0;exitPerimeter=0;" target="_ijaoujMpD_Tg6JJTfYb-2" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1130" y="170" as="sourcePoint" />
+            <mxPoint x="1490" y="173" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

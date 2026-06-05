@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package notification;
+
+service NotificationService {
+  rpc SendRegistrationConfirmation (RegistrationConfirmationRequest) returns (NotificationResponse);
+}
+
+message RegistrationConfirmationRequest {
+  string user_id = 1;
+  string email = 2;
+  string name = 3;
+}
+
+message NotificationResponse {
+  bool success = 1;
+  string notification_id = 2;
+  string error_message = 3;
+}

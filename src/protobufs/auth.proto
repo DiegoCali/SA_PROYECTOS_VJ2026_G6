@@ -2,20 +2,118 @@ syntax = "proto3";
 
 package auth;
 
-// El servicio de Autenticación que será consumido vía gRPC
 service AuthService {
-  // RPC para validar un token JWT desde el API Gateway
+  rpc RegisterUser (RegisterUserRequest) returns (AuthSessionResponse);
+  rpc Login (LoginRequest) returns (AuthSessionResponse);
+  rpc Logout (LogoutRequest) returns (OperationResponse);
   rpc ValidateToken (TokenRequest) returns (TokenResponse);
+  rpc UpdateCredentials (UpdateCredentialsRequest) returns (OperationResponse);
+  rpc ListProfiles (AuthenticatedRequest) returns (ListProfilesResponse);
+  rpc CreateProfile (CreateProfileRequest) returns (ProfileResponse);
+  rpc UpdateProfile (UpdateProfileRequest) returns (ProfileResponse);
+  rpc DeleteProfile (ProfileRequest) returns (OperationResponse);
+  rpc SelectProfile (ProfileRequest) returns (SelectProfileResponse);
 }
 
-// Mensaje de solicitud
+message RegisterUserRequest {
+  string name = 1;
+  string email = 2;
+  string password = 3;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
 message TokenRequest {
   string token = 1;
 }
 
-// Mensaje de respuesta
 message TokenResponse {
   bool is_valid = 1;
   string user_id = 2;
+  string session_id = 3;
+  string active_profile_id = 4;
+  string error_message = 5;
+}
+
+message AuthenticatedRequest {
+  string token = 1;
+}
+
+message LogoutRequest {
+  string token = 1;
+}
+
+message UpdateCredentialsRequest {
+  string token = 1;
+  string current_password = 2;
+  string new_email = 3;
+  string new_password = 4;
+}
+
+message CreateProfileRequest {
+  string token = 1;
+  string display_name = 2;
+  string avatar_url = 3;
+  string maturity_level = 4;
+}
+
+message UpdateProfileRequest {
+  string token = 1;
+  string profile_id = 2;
+  string display_name = 3;
+  string avatar_url = 4;
+  string maturity_level = 5;
+}
+
+message ProfileRequest {
+  string token = 1;
+  string profile_id = 2;
+}
+
+message AuthSessionResponse {
+  bool success = 1;
+  string user_id = 2;
+  string session_id = 3;
+  string access_token = 4;
+  int64 expires_at = 5;
+  string cookie_name = 6;
+  string cookie_options = 7;
+  string error_message = 8;
+}
+
+message OperationResponse {
+  bool success = 1;
+  string error_message = 2;
+}
+
+message Profile {
+  string id = 1;
+  string user_id = 2;
+  string display_name = 3;
+  string avatar_url = 4;
+  string maturity_level = 5;
+  int64 created_at = 6;
+}
+
+message ProfileResponse {
+  bool success = 1;
+  Profile profile = 2;
   string error_message = 3;
+}
+
+message ListProfilesResponse {
+  bool success = 1;
+  repeated Profile profiles = 2;
+  string error_message = 3;
+}
+
+message SelectProfileResponse {
+  bool success = 1;
+  string active_profile_id = 2;
+  string access_token = 3;
+  int64 expires_at = 4;
+  string error_message = 5;
 }
