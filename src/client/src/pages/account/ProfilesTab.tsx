@@ -1,0 +1,216 @@
+import { useState } from "react"
+import { Plus, Pencil, Trash2, Check } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { useAuth } from "@/contexts/AuthContext"
+import { MAX_PROFILES, isImageAvatar, getInitialLetter } from "@/types/auth"
+import AvatarSelector from "@/components/features/AvatarSelector"
+
+export default function ProfilesTab() {
+  const { profiles, addProfile, editProfile, deleteProfile } = useAuth()
+
+  const [newProfileName, setNewProfileName] = useState("")
+  const [newProfileAvatar, setNewProfileAvatar] = useState("")
+  const [showAddProfile, setShowAddProfile] = useState(false)
+
+  const [editingProfileId, setEditingProfileId] = useState<string | null>(null)
+  const [editName, setEditName] = useState("")
+  const [editAvatar, setEditAvatar] = useState("")
+
+  const [profileMsg, setProfileMsg] = useState("")
+
+  const handleAddProfile = () => {
+    if (!newProfileName.trim()) {
+      setProfileMsg("El nombre es obligatorio")
+      return
+    }
+    const result = addProfile(newProfileName.trim(), newProfileAvatar, false)
+    if (result.success) {
+      setNewProfileName("")
+      setNewProfileAvatar("")
+      setShowAddProfile(false)
+      setProfileMsg("")
+    } else {
+      setProfileMsg(result.error ?? "Error")
+    }
+  }
+
+  const startEditProfile = (id: string) => {
+    const p = profiles.find((pr) => pr.id === id)
+    if (p) {
+      setEditName(p.name)
+      setEditAvatar(p.avatar)
+      setEditingProfileId(id)
+    }
+  }
+
+  const handleEditProfile = () => {
+    if (!editingProfileId || !editName.trim()) return
+    editProfile(editingProfileId, editName.trim(), editAvatar)
+    setEditingProfileId(null)
+    setProfileMsg("Perfil actualizado")
+    setTimeout(() => setProfileMsg(""), 2000)
+  }
+
+  const handleDeleteProfile = (id: string) => {
+    if (profiles.length <= 1) {
+      setProfileMsg("Debe haber al menos un perfil")
+      return
+    }
+    deleteProfile(id)
+    setProfileMsg("Perfil eliminado")
+    setTimeout(() => setProfileMsg(""), 2000)
+  }
+
+  return (
+    <>
+      {profileMsg && (
+        <div className="mb-4 rounded-lg border border-primary/20 bg-primary/10 p-3 text-sm text-primary">
+          {profileMsg}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Perfiles ({profiles.length}/{MAX_PROFILES})
+          </CardTitle>
+          <CardDescription>
+            Administra los perfiles de tu cuenta
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {profiles.map((profile) => (
+              <div
+                key={profile.id}
+                className="flex items-center gap-3 rounded-lg border border-border p-3"
+              >
+                {editingProfileId === profile.id ? (
+                  <div className="flex-1 space-y-2">
+                    <Input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="h-8 text-sm"
+                    />
+                    <AvatarSelector
+                      value={editAvatar}
+                      onChange={setEditAvatar}
+                      name={editName}
+                      size="sm"
+                      maxAvatars={6}
+                    />
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        onClick={handleEditProfile}
+                        className="gap-1"
+                      >
+                        <Check className="h-3 w-3" /> Guardar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setEditingProfileId(null)}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-xl font-bold text-white ${profile.avatarColor}`}
+                    >
+                      {isImageAvatar(profile.avatar) ? (
+                        <img
+                          src={profile.avatar}
+                          alt={profile.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        getInitialLetter(profile.name)
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-medium text-foreground">
+                        {profile.name}
+                      </p>
+                      {profile.isKids && (
+                        <Badge variant="secondary" className="mt-0.5 text-xs">
+                          Ninos
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => startEditProfile(profile.id)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => handleDeleteProfile(profile.id)}
+                        className="text-red-500 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {profiles.length < MAX_PROFILES && !showAddProfile && (
+            <Button
+              variant="outline"
+              className="w-full gap-2"
+              onClick={() => setShowAddProfile(true)}
+            >
+              <Plus className="h-4 w-4" /> Agregar perfil
+            </Button>
+          )}
+
+          {showAddProfile && (
+            <div className="space-y-3 rounded-lg border border-border p-4">
+              <Input
+                value={newProfileName}
+                onChange={(e) => setNewProfileName(e.target.value)}
+                placeholder="Nombre del perfil"
+                maxLength={20}
+              />
+              <AvatarSelector
+                value={newProfileAvatar}
+                onChange={setNewProfileAvatar}
+                name={newProfileName}
+              />
+              <div className="flex gap-2">
+                <Button onClick={handleAddProfile} className="flex-1">
+                  Crear perfil
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setShowAddProfile(false)}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </>
+  )
+}
