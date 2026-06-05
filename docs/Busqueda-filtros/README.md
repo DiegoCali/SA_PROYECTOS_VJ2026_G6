@@ -9,13 +9,14 @@
 | **Actores** | Usuario autenticado (con perfil activo) |
 | **Propósito** | Permitir al usuario encontrar contenido multimedia (películas o series) mediante palabras clave. |
 | **Precondición** | El usuario ha iniciado sesión y tiene un perfil seleccionado. |
-| **Postcondición** | Se muestra una lista de resultados que coinciden con el texto de búsqueda. |
+| **Postcondición** | Se muestra una lista de resultados que coinciden con el texto de búsqueda. 
 | **Flujo principal** | 1. El usuario ingresa una cadena de texto (título, actor, género, etc.) en el campo de búsqueda.<br>2. El sistema envía la solicitud al API Gateway.<br>3. El API Gateway redirige al microservicio de catálogo.<br>4. El sistema retorna los resultados coincidentes.<br>5. El usuario visualiza la lista de resultados. 
-|
-| **Flujo alternativo** | 4a. No hay coincidencias → El sistema muestra "No se encontraron resultados". |
+|**Flujo alternativo** | 4a. No hay coincidencias → El sistema muestra "No se encontraron resultados". |
 
 
 ---
+
+<br>
 
 ### CDU03.2: Filtrar catálogo por categorías y géneros
 
@@ -28,6 +29,8 @@
 | **Flujo principal** | 1. El usuario selecciona uno o más filtros (categoría: película/serie; género: acción, comedia, etc.).<br>2. El sistema envía los filtros al API Gateway.<br>3. El microservicio de catálogo aplica los filtros mediante consultas parametrizadas.<br>4. Se actualiza la vista con el contenido filtrado. |
 
 ---
+
+<br>
 
 ### CDU03.3: Visualizar detalle de contenido
 
@@ -44,6 +47,8 @@
 
 ## Diagrama de actividades
 ![texto alternativo](./act-Busqueda-filtro.svg)
+
+<br>
 
 ## Diagrama de Secuencia
 ![texto alternativo](./secuencia-Busqueda-Filtro.svg)
