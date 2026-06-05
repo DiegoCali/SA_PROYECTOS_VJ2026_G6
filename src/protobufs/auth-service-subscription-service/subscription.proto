@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package subscription;
+
+service SubscriptionService {
+  rpc EnsureAccountSubscription (EnsureAccountSubscriptionRequest) returns (SubscriptionStatusResponse);
+  rpc GetAccountSubscriptionStatus (AccountSubscriptionRequest) returns (SubscriptionStatusResponse);
+}
+
+message EnsureAccountSubscriptionRequest {
+  string user_id = 1;
+}
+
+message AccountSubscriptionRequest {
+  string user_id = 1;
+}
+
+message SubscriptionStatusResponse {
+  bool active = 1;
+  string subscription_id = 2;
+  string plan_id = 3;
+  int32 max_profiles = 4;
+  string error_message = 5;
+}
