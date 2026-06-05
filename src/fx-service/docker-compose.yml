@@ -1,0 +1,6 @@
+version: '3.8'
+services:
+  fx-service:
+    build: .
+    environment:
+      - REDIS_HOST=redis
