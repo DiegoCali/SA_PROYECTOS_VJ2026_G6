@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Página-1" id="5W5xrFF_QbL6ihoarwWu">
+    <mxGraphModel dx="1030" dy="570" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};participant=umlControl;size=80;" value="Api Gatway" vertex="1">
+          <mxGeometry height="630" width="85" x="331" y="103" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="2" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};" value="" vertex="1">
+          <mxGeometry height="222" width="10" x="37.5" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};participant=umlEntity;size=66;" value="Servicio Catalogos" vertex="1">
+          <mxGeometry height="630" width="85" x="498.5" y="103" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="4" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};" value="" vertex="1">
+          <mxGeometry height="50" width="10" x="37.5" y="146" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="4" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};" value="" vertex="1">
+          <mxGeometry height="50" width="10" x="37.5" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="7" edge="1" parent="4" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=5;" target="6" value="PedirDetalle()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-119.5" y="260" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="8" edge="1" parent="4" source="6" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0;exitY=1;exitDx=0;exitDy=-5;" value="Retorna detalle">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-119.5" y="300" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};participant=umlActor;size=54;verticalAlign=bottom;align=center;" value="Usuario" vertex="1">
+          <mxGeometry height="630" width="25" x="165" y="103" as="geometry" />
+        </mxCell>
+        <mxCell id="10" edge="1" parent="1" source="9" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=5;" target="3" value="IngresoBusqueda()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="182.5" y="222" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" edge="1" parent="1" source="3" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=5;" target="5" value="Consultabúsqueda()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="466" y="254" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" edge="1" parent="1" source="5" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0;exitY=1;exitDx=0;exitDy=-5;" target="3" value="RetornaListaResultados()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="466" y="324" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0.12;exitY=0.804;exitDx=0;exitDy=0;exitPerimeter=0;" target="9" value="Muestra resultados">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="367.5" y="321.0039999999999" as="sourcePoint" />
+            <mxPoint x="176.3" y="321.0039999999999" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" edge="1" parent="1" source="9" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;" target="3" value="SeleccionarElemento()">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="319" y="351" />
+            </Array>
+            <mxPoint x="177" y="369" as="sourcePoint" />
+            <mxPoint x="367" y="369" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" edge="1" parent="1" source="3" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0;exitY=1;exitDx=0;exitDy=-5;exitPerimeter=0;" target="9" value="Muestra informacion">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="355.5" y="441.0039999999999" as="sourcePoint" />
+            <mxPoint x="165" y="441" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="222" width="177.5" x="367.5" y="475" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="16" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};" value="" vertex="1">
+          <mxGeometry height="222" width="10" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="16" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};" value="" vertex="1">
+          <mxGeometry height="50" width="10" x="167.5" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="16" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};" value="" vertex="1">
+          <mxGeometry height="50" width="10" x="167.5" y="143" as="geometry" />
+        </mxCell>
+        <mxCell id="20" edge="1" parent="16" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=5;" target="19" value="PedirDetalle()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10.5" y="148" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="21" edge="1" parent="16" source="19" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0;exitY=1;exitDx=0;exitDy=-5;" value="Retorna detalle">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10.5" y="188" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="22" edge="1" parent="16" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=5;" target="17" value="SeleccionarFiltros()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-191.5" y="5" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="23" edge="1" parent="16" source="17" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=5;" target="18" value="ConsultaFiltro()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="97.5" y="39" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="24" edge="1" parent="16" source="18" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0;exitY=1;exitDx=0;exitDy=-5;" target="17" value="RetornaListaResultados()">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="97.5" y="109" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="25" edge="1" parent="16" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0.12;exitY=0.804;exitDx=0;exitDy=0;exitPerimeter=0;" value="Muestra resultados">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-1" y="106.0039999999999" as="sourcePoint" />
+            <mxPoint x="-191.5" y="106" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="26" edge="1" parent="16" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;" target="17" value="SeleccionarElemento()">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-49.5" y="136" />
+            </Array>
+            <mxPoint x="-191.5" y="136" as="sourcePoint" />
+            <mxPoint x="-1.5" y="154" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="27" edge="1" parent="16" source="17" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;exitX=0;exitY=1;exitDx=0;exitDy=-5;exitPerimeter=0;" value="Muestra informacion">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-13" y="226.0039999999999" as="sourcePoint" />
+            <mxPoint x="-191.5" y="217" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;" value="" vertex="1">
+          <mxGeometry height="663" width="442" x="142" y="85" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
