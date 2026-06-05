@@ -45,6 +45,10 @@
 
 <br>
 
+## Diagrama Entidad-realcion
+![texto alternativo](./ER_busqueda-filtro.svg)
+<br>
+
 ## Diagrama de actividades
 ![texto alternativo](./act-Busqueda-filtro.svg)
 
