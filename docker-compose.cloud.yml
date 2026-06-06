@@ -99,16 +99,23 @@ services:
       - ./src/history-service/ddl:/docker-entrypoint-initdb.d
 
   notification-service:
-    build: ./src/notification-service
+    build:
+      context: .
+      dockerfile: src/notification-service/Dockerfile
     env_file: ./src/notification-service/.env.example
+    environment:
+      - DB_HOST=notification-service-db
+      - GRPC_HOST=0.0.0.0
     depends_on:
-      - rabbitmq
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    ports:
-      - "5672:5672"
-      - "15672:15672"
+      - notification-service-db
+  notification-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: notification_service_db
+    volumes:
+      - ./src/notification-service/ddl:/docker-entrypoint-initdb.d
 
   redis:
     image: redis:alpine
