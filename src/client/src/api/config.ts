@@ -30,6 +30,9 @@ export const API_ROUTES = {
     cancel: "/api/subscriptions/cancel",
     changePlan: "/api/subscriptions/change-plan",
   },
+  ratings: {
+    base: (contentId: number | string) => `/api/ratings/${contentId}`,
+  },
   fx: {
     exchangeRate: (from: string, to: string) =>
       `/api/fx-service/exchange-rate/${from}/${to}`,

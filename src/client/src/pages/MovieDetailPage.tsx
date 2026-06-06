@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
 import {
   Play,
@@ -22,8 +23,20 @@ export default function MovieDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const movie = getMovieById(Number(id))
-  const { rateMovie, getUserRating, getCommunityAverage, getCommunityCount } =
+  const {
+    rateMovie,
+    getUserRating,
+    getCommunityAverage,
+    getCommunityCount,
+    ensureMovieRatingData,
+  } =
     useRating()
+  const [ratingError, setRatingError] = useState("")
+
+  useEffect(() => {
+    if (!movie) return
+    void ensureMovieRatingData(movie.id)
+  }, [ensureMovieRatingData, movie])
 
   if (!movie) {
     return (
@@ -45,6 +58,17 @@ export default function MovieDetailPage() {
   const communityAvg = getCommunityAverage(movie.id)
   const communityCount = getCommunityCount(movie.id)
 
+  const handleRateMovie = async (value: number) => {
+    try {
+      setRatingError("")
+      await rateMovie(movie.id, value)
+    } catch (error) {
+      setRatingError(
+        error instanceof Error ? error.message : "No se pudo guardar la calificación"
+      )
+    }
+  }
+
   return (
     <div className="min-h-screen">
       <div className="relative h-[60vh] min-h-[400px] w-full">
@@ -61,10 +85,7 @@ export default function MovieDetailPage() {
             variant="ghost"
             size="sm"
             className="gap-2"
-            onClick={() => {
-              if (window.history.state?.idx > 0) navigate(-1)
-              else navigate("/catalogo")
-            }}
+            onClick={() => navigate("/catalogo")}
           >
             <ChevronLeft className="h-4 w-4" />
             Volver
@@ -105,9 +126,11 @@ export default function MovieDetailPage() {
               <div className="flex items-center gap-1">
                 <Star className="h-4 w-4 fill-chart-4 text-chart-4" />
                 <span className="font-semibold text-foreground">
-                  {movie.rating}
+                  {communityCount > 0 ? communityAvg.toFixed(1) : "Sin calificar"}
                 </span>
-                <span>({movie.votes.toLocaleString()} votos)</span>
+                {communityCount > 0 && (
+                  <span>({communityCount.toLocaleString()} votos)</span>
+                )}
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
@@ -159,13 +182,16 @@ export default function MovieDetailPage() {
               <div className="flex items-center gap-4">
                 <StarRating
                   value={userRating?.value ?? 0}
-                  onChange={(val) => rateMovie(movie.id, val)}
+                  onChange={handleRateMovie}
                   size="lg"
                 />
                 <div className="text-sm text-muted-foreground">
                   {userRating ? "Tu calificacion" : "Sin calificar"}
                 </div>
               </div>
+              {ratingError && (
+                <p className="mt-3 text-sm text-red-500">{ratingError}</p>
+              )}
               {communityCount > 0 && (
                 <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
                   <Star className="h-4 w-4 fill-chart-4 text-chart-4" />

@@ -4,6 +4,7 @@ import configuration from './config/configuration';
 import { FxClientModule } from './fx-client/fx-client.module';
 import { AuthClientModule } from './auth-client/auth-client.module';
 import { SubscriptionClientModule } from './subscription-client/subscription-client.module';
+import { RatingClientModule } from './rating-client/rating-client.module';
 import { HealthModule } from './health/health.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { HealthModule } from './health/health.module';
     FxClientModule,
     AuthClientModule,
     SubscriptionClientModule,
+    RatingClientModule,
     HealthModule,
   ],
 })

@@ -1,4 +1,5 @@
 import { Play, Star, Info } from "lucide-react"
+import { useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { motion, type Variants } from "framer-motion"
@@ -27,13 +28,22 @@ export default function MovieCard({
   isRightmostVisible = false,
 }: MovieCardProps) {
   const navigate = useNavigate()
-  const { getCommunityAverage } = useRating()
+  const {
+    getCommunityAverage,
+    getCommunityCount,
+    ensureMovieRatingData,
+  } = useRating()
   const { getProgress } = useHistory()
 
   const isLarge = size === "large"
   const communityAvg = getCommunityAverage(movie.id)
+  const communityCount = getCommunityCount(movie.id)
   const watchProgress = getProgress(movie.id)
   const isGridMode = mode === "grid"
+
+  useEffect(() => {
+    void ensureMovieRatingData(movie.id)
+  }, [ensureMovieRatingData, movie.id])
 
   let transformOrigin = "center center"
   if (!isGridMode) {
@@ -115,7 +125,9 @@ export default function MovieCard({
             {/* Meta: match%, maturity, duration */}
             <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-gray-300">
               <span className="font-semibold text-green-400">
-                {Math.round(((communityAvg || movie.rating) / 5) * 100)}% match
+                {communityCount > 0
+                  ? `${communityAvg.toFixed(1)} (${communityCount} ${communityCount === 1 ? "calificacion" : "calificaciones"})`
+                  : "Sin calificaciones"}
               </span>
               <span className="rounded border border-gray-500 px-1 text-[9px]">
                 {movie.maturityRating}

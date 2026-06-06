@@ -9,6 +9,7 @@ COPY src/api-gateway/ .
 COPY src/protobufs/fx_service.proto src/proto/fx_service.proto
 COPY src/protobufs/auth.proto src/proto/auth.proto
 COPY src/protobufs/auth-service-subscription-service/subscription.proto src/proto/subscription.proto
+COPY src/protobufs/rating.proto src/proto/rating.proto
 
 RUN npm run build
 
