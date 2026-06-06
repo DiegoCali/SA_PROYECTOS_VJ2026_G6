@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package historial;
+
+option go_package = "history-service/internal/pb/historial;historial";
+
+service HistoryService {
+  rpc GetPlaybackProgress(GetPlaybackProgressRequest) returns (PlaybackPoint);
+  rpc ListRecentHistory(ListRecentHistoryRequest) returns (ListRecentHistoryResponse);
+  rpc SaveProgress(SaveProgressRequest) returns (SaveProgressResponse);
+}
+
+message GetPlaybackProgressRequest {
+  string perfil_id = 1;
+  string contenido_id = 2;
+  optional string episodio_id = 3;
+}
+
+message PlaybackPoint {
+  string contenido_id = 1;
+  optional string episodio_id = 2;
+  int32 progreso_segundos = 3;
+  bool completado = 4;
+  string ultima_reproduccion_en = 5;
+}
+
+message ListRecentHistoryRequest {
+  string perfil_id = 1;
+  int32 limit = 2;
+}
+
+message PlaybackSummary {
+  string contenido_id = 1;
+  optional string episodio_id = 2;
+  int32 progreso_segundos = 3;
+  bool completado = 4;
+  string ultima_reproduccion_en = 5;
+}
+
+message ListRecentHistoryResponse {
+  repeated PlaybackSummary historial = 1;
+}
+
+message SaveProgressRequest {
+  string perfil_id = 1;
+  string contenido_id = 2;
+  optional string episodio_id = 3;
+  int32 progreso_segundos = 4;
+  bool completado = 5;
+}
+
+message SaveProgressResponse {
+  bool success = 1;
+  string id = 2;
+}

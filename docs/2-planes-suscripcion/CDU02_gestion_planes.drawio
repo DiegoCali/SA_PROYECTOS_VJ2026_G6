@@ -1,0 +1,122 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Página-2" id="kJeDuThPUuuG586WnZsx">
+    <mxGraphModel dx="1661" dy="2545" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2336" pageHeight="1654" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="G01CSTjoUCGZndx9fBvl-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;" value="&lt;div style=&quot;&quot;&gt;CDU02 - gestión de planes y suscripciones&lt;/div&gt;" vertex="1">
+          <mxGeometry height="890" width="695" x="465" y="-120" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-2" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="45" width="160" x="690" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-3" parent="G01CSTjoUCGZndx9fBvl-2" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.2 - Seleccionar moneda local&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="160" y="-10" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-4" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="61" width="30" x="400" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-5" parent="G01CSTjoUCGZndx9fBvl-4" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Visitante" vertex="1">
+          <mxGeometry height="61" width="30" x="-10" y="43" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-7" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="40" width="140" x="634" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-8" parent="G01CSTjoUCGZndx9fBvl-7" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.1 - Ver planes de suscripción con precios&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="150.5" x="-40" y="-30" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-9" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="45" width="95" x="632.5" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-10" parent="G01CSTjoUCGZndx9fBvl-9" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.3 - Adquirir plan de suscripción&lt;/div&gt;" vertex="1">
+          <mxGeometry height="65" width="164" x="-69" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-13" edge="1" parent="1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="G01CSTjoUCGZndx9fBvl-8">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="420" y="370" as="sourcePoint" />
+            <mxPoint x="593" y="492" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-14" edge="1" parent="1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;entryX=0.107;entryY=0.181;entryDx=0;entryDy=0;entryPerimeter=0;" target="G01CSTjoUCGZndx9fBvl-10">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="420" y="370" as="sourcePoint" />
+            <mxPoint x="503" y="622" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-15" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Cliente" vertex="1">
+          <mxGeometry height="61" width="30" x="1200" y="-20" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-19" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.5 - Administrar cuenta&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="160" x="950" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-20" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.6 - Cambiar plan de suscripción&lt;/div&gt;" vertex="1">
+          <mxGeometry height="65" width="170" x="680" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-21" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.8 - Obtener tipo de cambio de divisa&lt;/div&gt;" vertex="1">
+          <mxGeometry height="75" width="180" x="860" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-17" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.4 - Procesar pago de suscripción&lt;/div&gt;" vertex="1">
+          <mxGeometry height="75" width="180" x="580" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-23" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU02.7 - Cancelar suscripción&lt;/div&gt;" vertex="1">
+          <mxGeometry height="65" width="170" x="880" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-24" edge="1" parent="1" source="G01CSTjoUCGZndx9fBvl-3" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=0.34;exitY=-0.018;exitDx=0;exitDy=0;entryX=0.821;entryY=0.884;entryDx=0;entryDy=0;entryPerimeter=0;exitPerimeter=0;" target="G01CSTjoUCGZndx9fBvl-8" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" x="-0.0456" y="1" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="840" y="444" as="sourcePoint" />
+            <mxPoint x="845" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-25" edge="1" parent="1" source="G01CSTjoUCGZndx9fBvl-3" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.216;entryY=0.953;entryDx=0;entryDy=0;entryPerimeter=0;" target="G01CSTjoUCGZndx9fBvl-21" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" x="0.1759" y="-3" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="800" y="444" as="sourcePoint" />
+            <mxPoint x="805" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-26" edge="1" parent="1" source="G01CSTjoUCGZndx9fBvl-10" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;entryX=0.44;entryY=0.013;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.56;exitY=0.982;exitDx=0;exitDy=0;exitPerimeter=0;" target="G01CSTjoUCGZndx9fBvl-17" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" x="-0.0586" y="3" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="660" y="630" as="sourcePoint" />
+            <mxPoint x="765" y="576" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-28" edge="1" parent="1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="G01CSTjoUCGZndx9fBvl-19">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1190" y="10" as="sourcePoint" />
+            <mxPoint x="1384" y="272" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-30" edge="1" parent="1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" x="0.1759" y="-3" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="660" y="500" as="sourcePoint" />
+            <mxPoint x="660" y="340" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-32" edge="1" parent="1" source="G01CSTjoUCGZndx9fBvl-20" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=0.364;exitY=0.964;exitDx=0;exitDy=0;entryX=0.643;entryY=0.038;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" target="G01CSTjoUCGZndx9fBvl-8" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" x="0.1759" y="-3" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="560" y="130" as="sourcePoint" />
+            <mxPoint x="561" y="291" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-33" edge="1" parent="1" source="G01CSTjoUCGZndx9fBvl-23" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=0.645;exitY=0.011;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;exitPerimeter=0;" target="G01CSTjoUCGZndx9fBvl-19" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" x="-0.0456" y="1" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="910" y="60" as="sourcePoint" />
+            <mxPoint x="970" y="133" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G01CSTjoUCGZndx9fBvl-34" edge="1" parent="1" source="G01CSTjoUCGZndx9fBvl-20" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=0.977;exitY=0.367;exitDx=0;exitDy=0;entryX=0.004;entryY=0.579;entryDx=0;entryDy=0;entryPerimeter=0;exitPerimeter=0;" target="G01CSTjoUCGZndx9fBvl-19" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" x="-0.0456" y="1" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="899" y="10" as="sourcePoint" />
+            <mxPoint x="860" y="109" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

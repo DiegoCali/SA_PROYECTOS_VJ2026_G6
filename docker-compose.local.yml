@@ -5,21 +5,30 @@ services:
     build:
       context: .
       dockerfile: src/api-gateway/Dockerfile
-    container_name: api-gateway
     ports:
       - "3000:3000"
     env_file:
       - ./src/api-gateway/.env.docker
     environment:
       - FX_SERVICE_HOST=fx-service
+      - AUTH_SERVICE_HOST=auth-service
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
     depends_on:
-      - fx-service
       - auth-service
+      - subscription-service
       - catalog-service
 
   auth-service:
-    build: ./src/auth-service
+    build:
+      context: .
+      dockerfile: src/auth-service/Dockerfile
     env_file: ./src/auth-service/.env.example
+    environment:
+      - DB_HOST=auth-service-db
+      - GRPC_HOST=0.0.0.0
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
     depends_on:
       - auth-service-db
   auth-service-db:
@@ -32,12 +41,27 @@ services:
       - ./src/auth-service/ddl:/docker-entrypoint-initdb.d
 
   subscription-service:
-    build: ./src/subscription-service
-    env_file: ./src/subscription-service/.env.example
+    build:
+      context: .
+      dockerfile: src/subscription-service/Dockerfile
+    ports:
+      - "3002:3002"
+      - "50052:50052"
+    env_file:
+      - ./src/subscription-service/.env.example
+    environment:
+      - DB_HOST=subscription-service-db
+      - GRPC_HOST=0.0.0.0
+      - FX_SERVICE_HOST=fx-service
+      - FX_SERVICE_PORT=50056
+      - FX_SERVICE_ENABLED=true
     depends_on:
       - subscription-service-db
+      - fx-service
   subscription-service-db:
     image: postgres:15-alpine
+    ports:
+      - "5434:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
@@ -91,10 +115,15 @@ services:
         condition: service_healthy
 
   history-service:
-    build: ./src/history-service
+    build:
+      context: .
+      dockerfile: src/history-service/Dockerfile
     env_file: ./src/history-service/.env.example
+    environment:
+      - DATABASE_URL=postgres://postgres:password@history-service-db:5432/history_service_db?sslmode=disable
     depends_on:
-      - history-service-db
+      history-service-db:
+        condition: service_healthy
   history-service-db:
     image: postgres:15-alpine
     environment:
@@ -103,18 +132,38 @@ services:
       POSTGRES_DB: history_service_db
     volumes:
       - ./src/history-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   notification-service:
-    build: ./src/notification-service
+    build:
+      context: .
+      dockerfile: src/notification-service/Dockerfile
     env_file: ./src/notification-service/.env.example
-    depends_on:
-      - rabbitmq
-
-  rabbitmq:
-    image: rabbitmq:3-management
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "3004:3004"
+      - "50054:50054"
+    environment:
+      - DB_HOST=notification-service-db
+      - GRPC_HOST=0.0.0.0
+    depends_on:
+      - notification-service-db
+  notification-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: notification_service_db
+    volumes:
+      - ./src/notification-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7-alpine
