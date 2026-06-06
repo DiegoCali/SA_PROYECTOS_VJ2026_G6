@@ -1,48 +1,53 @@
-services:
-  catalog-service:
-    build: .
-    container_name: catalog-service
-    ports:
-      - "8080:8080"
-    environment:
-      - DB_HOST=db
-      - DB_PORT=5432
-      - DB_USER=postgres
-      - DB_PASSWORD=password
-      - DB_NAME=catalog_service_db
-      - PORT=8080
-      - ENV=development
-    depends_on:
-      db:
-        condition: service_healthy
-    networks:
-      - catalog-network
-    restart: unless-stopped
+version: '3.8'
 
-  db:
+services:
+  postgres_db:
     image: postgres:15-alpine
-    container_name: catalog-db
+    container_name: catalog_postgres
+    restart: unless-stopped
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=password
-      - POSTGRES_DB=catalog_service_db
+      POSTGRES_DB: catalog_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin123
     ports:
-      - "5432:5432"
+      - "5433:5432"  # Usa 5433 en Windows para evitar conflicto
     volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./ddl:/docker-entrypoint-initdb.d  
+      - postgres_data:/var/lib/postgresql/data
+      - ./ddl/init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
-      - catalog-network
+      - catalog_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  catalog_service:
+    build: .
+    container_name: catalog_microservice
     restart: unless-stopped
+    environment:
+      PORT: 8001
+      DB_HOST: postgres_db
+      DB_PORT: 5432  # Puerto interno - NO CAMBIAR
+      DB_NAME: catalog_db
+      DB_USER: postgres
+      DB_PASSWORD: admin123
+      NODE_ENV: production
+    ports:
+      - "8001:8001"  # Puedes cambiarlo a 8002 si también hay conflicto
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - /app/node_modules
+    networks:
+      - catalog_network
 
 volumes:
-  postgres-data:
+  postgres_data:
 
 networks:
-  catalog-network:
+  catalog_network:
     driver: bridge
