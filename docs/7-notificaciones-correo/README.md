@@ -18,16 +18,20 @@ En esta carpeta se incluyen los diagramas del módulo. Cada diagrama debe conser
 - **Casos de Uso**
   - Archivo editable: [casos_de_uso.drawio](./casos_de_uso.drawio)
   - Archivo exportado: [casos_de_uso.svg](./casos_de_uso.svg)
+- **Diagrama de Actividades**
+  - Archivo editable: [actividad_notificaciones_correo.drawio](./actividad_notificaciones_correo.drawio)
+  - Archivo exportado: [actividad_notificaciones_correo.svg](./actividad_notificaciones_correo.svg)
 
 ### Diagramas pendientes
 
-- **Diagrama de Actividades**
 - **Diagrama de Secuencias**
 - **Diagrama Entidad-Relación**
 
 ## CDU07 - Gestión de Notificaciones por Correo
 
 ![](./casos_de_uso.svg)
+
+![](./actividad_notificaciones_correo.svg)
 
 
 ## Tabla CDU07 - Gestionar notificaciones por correo
