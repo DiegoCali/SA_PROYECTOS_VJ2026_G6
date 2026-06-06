@@ -87,7 +87,6 @@ function SelectContent({
         )}
         position={position}
         align={align}
-        modal={false}
         {...props}
       >
         <SelectScrollUpButton />

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Crown } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,17 +11,69 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { useAuth } from "@/contexts/AuthContext"
-
-const planLabels: Record<string, string> = {
-  basico: "Basico",
-  estandar: "Estandar",
-  premium: "Premium",
-}
+import {
+  cancelSubscription,
+  getSubscriptionDetail,
+  toEpochMillis,
+  type SubscriptionDetailResponse,
+} from "@/api/subscription.api"
 
 export default function SubscriptionTab() {
-  const { user } = useAuth()
   const navigate = useNavigate()
+  const [detail, setDetail] = useState<SubscriptionDetailResponse | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [message, setMessage] = useState("")
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadDetail() {
+      setIsLoading(true)
+      setMessage("")
+
+      try {
+        const response = await getSubscriptionDetail()
+        if (!cancelled) {
+          setDetail(response)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setDetail(null)
+          setMessage(
+            error instanceof Error ? error.message : "No se pudo cargar la suscripcion"
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void loadDetail()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const handleCancel = async () => {
+    try {
+      const response = await cancelSubscription()
+      setDetail((currentDetail) =>
+        currentDetail
+          ? {
+              ...currentDetail,
+              active: false,
+              estado: response.message || "cancelada",
+            }
+          : currentDetail
+      )
+      setMessage(response.message || "Suscripcion cancelada")
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo cancelar la suscripcion")
+    }
+  }
 
   return (
     <Card>
@@ -31,23 +84,41 @@ export default function SubscriptionTab() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {message && (
+          <div className="rounded-lg border border-primary/20 bg-primary/10 p-3 text-sm text-primary">
+            {message}
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="py-6 text-center text-muted-foreground">
+            Cargando suscripcion...
+          </div>
+        ) : detail ? (
         <div className="flex items-center gap-4 rounded-lg border border-primary/20 bg-primary/5 p-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/20">
             <Crown className="h-7 w-7 text-primary" />
           </div>
           <div className="flex-1">
             <p className="text-lg font-semibold text-foreground">
-              Plan {planLabels[user?.plan ?? "basico"]}
+              Plan {detail.planNombre}
             </p>
             <p className="text-sm text-muted-foreground">
               Miembro desde{" "}
-              {user?.createdAt
-                ? new Date(user.createdAt).toLocaleDateString("es-GT")
+              {toEpochMillis(detail.iniciadoEn)
+                ? new Date(toEpochMillis(detail.iniciadoEn)).toLocaleDateString("es-GT")
                 : ""}
             </p>
           </div>
-          <Badge className="bg-primary text-primary-foreground">Activo</Badge>
+          <Badge className="bg-primary text-primary-foreground">
+            {detail.active ? "Activo" : detail.estado}
+          </Badge>
         </div>
+        ) : (
+          <div className="py-6 text-center text-muted-foreground">
+            No hay una suscripcion activa para esta cuenta.
+          </div>
+        )}
 
         <Separator />
 
@@ -62,9 +133,8 @@ export default function SubscriptionTab() {
           <Button
             variant="outline"
             className="flex-1 text-red-500 hover:text-red-600"
-            onClick={() => {
-              alert("Suscripcion cancelada (simulado)")
-            }}
+            onClick={handleCancel}
+            disabled={!detail?.active}
           >
             Cancelar suscripcion
           </Button>

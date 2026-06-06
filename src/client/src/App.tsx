@@ -4,8 +4,12 @@ import Footer from "@/components/layout/Footer"
 import { useAuth } from "@/contexts/AuthContext"
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, activeProfile } = useAuth()
+  const { isAuthenticated, activeProfile, isLoadingAuth } = useAuth()
   const location = useLocation()
+
+  if (isLoadingAuth) {
+    return null
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />
@@ -19,8 +23,12 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 export function App() {
-  const { isAuthenticated, activeProfile } = useAuth()
+  const { isAuthenticated, activeProfile, isLoadingAuth } = useAuth()
   const location = useLocation()
+
+  if (isLoadingAuth) {
+    return null
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />

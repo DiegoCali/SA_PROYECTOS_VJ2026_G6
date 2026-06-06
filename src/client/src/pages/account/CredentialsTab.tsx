@@ -16,13 +16,18 @@ export default function CredentialsTab() {
   const { user, updateCredentials } = useAuth()
 
   const [newEmail, setNewEmail] = useState(user?.email ?? "")
+  const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [credentialsMsg, setCredentialsMsg] = useState("")
 
-  const handleUpdateCredentials = () => {
+  const handleUpdateCredentials = async () => {
     setCredentialsMsg("")
+    if (!currentPassword) {
+      setCredentialsMsg("Debes ingresar tu contrasena actual")
+      return
+    }
     if (newPassword && newPassword !== confirmPassword) {
       setCredentialsMsg("Las contrasenas no coinciden")
       return
@@ -31,10 +36,16 @@ export default function CredentialsTab() {
       setCredentialsMsg("La contrasena debe tener al menos 6 caracteres")
       return
     }
-    updateCredentials(
+    const result = await updateCredentials(
+      currentPassword,
       newEmail !== user?.email ? newEmail : undefined,
       newPassword || undefined
     )
+    if (!result.success) {
+      setCredentialsMsg(result.error ?? "Error al actualizar credenciales")
+      return
+    }
+    setCurrentPassword("")
     setNewPassword("")
     setConfirmPassword("")
     setCredentialsMsg("Datos actualizados correctamente")
@@ -62,6 +73,24 @@ export default function CredentialsTab() {
 
         <div className="space-y-2">
           <label className="text-sm font-medium text-foreground">
+            Contrasena actual
+          </label>
+          <div className="relative">
+            <Lock className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type={showPassword ? "text" : "password"}
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Tu contrasena actual"
+              className="pr-10 pl-10"
+            />
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-foreground">
             Correo electronico
           </label>
           <div className="relative">
@@ -74,8 +103,6 @@ export default function CredentialsTab() {
             />
           </div>
         </div>
-
-        <Separator />
 
         <div className="space-y-2">
           <label className="text-sm font-medium text-foreground">

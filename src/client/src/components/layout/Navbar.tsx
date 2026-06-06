@@ -53,8 +53,8 @@ export default function Navbar() {
     return location.pathname.startsWith(path)
   }
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     navigate("/login")
   }
 
@@ -196,9 +196,11 @@ export default function Navbar() {
                         .map((profile) => (
                           <button
                             key={profile.id}
-                            onClick={() => {
-                              selectProfile(profile.id)
-                              setProfileMenuOpen(false)
+                            onClick={async () => {
+                              const result = await selectProfile(profile.id)
+                              if (result.success) {
+                                setProfileMenuOpen(false)
+                              }
                             }}
                             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted"
                           >

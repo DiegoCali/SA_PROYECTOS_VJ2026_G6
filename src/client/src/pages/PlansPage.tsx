@@ -1,65 +1,151 @@
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { Play, Check, Tv, Sparkles, Crown } from "lucide-react"
+import { Play, Check, Tv, Sparkles, Crown, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { useAuth } from "@/contexts/AuthContext"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  changeSubscriptionPlan,
+  getPlans,
+  getSubscriptionStatus,
+  type SubscriptionPlan,
+} from "@/api/subscription.api"
+import { useCurrency } from "@/contexts/CurrencyContext"
+import { CURRENCIES } from "@/data/currencies"
 
-const plans = [
-  {
-    id: "basico",
-    name: "Basico",
-    price: 49,
-    description: "Perfecto para empezar",
-    icon: Tv,
-    features: [
-      "Catalogo completo",
-      "Calidad HD (720p)",
-      "1 dispositivo",
-      "Movil y tablet",
-    ],
-  },
-  {
-    id: "estandar",
-    name: "Estandar",
-    price: 79,
-    description: "La mejor opcion familiar",
-    icon: Sparkles,
-    popular: true,
-    features: [
-      "Todo lo de Basico",
-      "Full HD (1080p)",
-      "2 dispositivos",
-      "Descargas offline (10)",
-      "Smart TV",
-    ],
-  },
-  {
-    id: "premium",
-    name: "Premium",
-    price: 129,
-    description: "Experiencia sin limites",
-    icon: Crown,
-    features: [
-      "Todo lo de Estandar",
-      "4K Ultra HD + HDR",
-      "4 dispositivos",
-      "Descargas ilimitadas",
-      "Contenido exclusivo",
-    ],
-  },
-]
+const PLAN_ICONS = {
+  basico: Tv,
+  estandar: Sparkles,
+  premium: Crown,
+} as const
+
+function getPlanIcon(planName: string) {
+  const normalizedName = planName.toLowerCase()
+  if (normalizedName.includes("premium")) return PLAN_ICONS.premium
+  if (normalizedName.includes("estandar")) return PLAN_ICONS.estandar
+  return PLAN_ICONS.basico
+}
+
+function getPlanFeatures(plan: SubscriptionPlan) {
+  return [
+    `Hasta ${plan.maxPerfiles} perfil${plan.maxPerfiles === 1 ? "" : "es"}`,
+    `Calidad ${plan.calidadVideo}`,
+    plan.descripcion,
+  ]
+}
+
+function getCurrencySymbol(code: string) {
+  return CURRENCIES.find((currency) => currency.code === code)?.symbol ?? code
+}
 
 export default function PlansPage() {
-  const { user } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const {
+    currency,
+    currencies,
+    exchangeRates,
+    isLoadingRates,
+    setCurrency,
+  } = useCurrency()
   const source = searchParams.get("source") ?? "registro"
 
-  const [selectedPlan, setSelectedPlan] = useState(user?.plan ?? "basico")
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([])
+  const [selectedPlan, setSelectedPlan] = useState("")
+  const [activePlanId, setActivePlanId] = useState("")
+  const [error, setError] = useState("")
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [successMessage, setSuccessMessage] = useState("")
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadPlans() {
+      setIsLoading(true)
+      setError("")
+
+      try {
+        const response = await getPlans(currency.code)
+        if (cancelled) return
+
+        const activePlans = response.plans.filter((plan) => plan.activo)
+        let activePlanId = ""
+
+        try {
+          const status = await getSubscriptionStatus()
+          activePlanId = status.active ? status.planId : ""
+        } catch {
+          activePlanId = ""
+        }
+
+        setPlans(activePlans)
+        setActivePlanId(activePlanId)
+        setSelectedPlan((currentSelectedPlan) =>
+          currentSelectedPlan && activePlans.some((plan) => plan.id === currentSelectedPlan)
+            ? currentSelectedPlan
+            : activePlanId && activePlans.some((plan) => plan.id === activePlanId)
+              ? activePlanId
+              : activePlans[0]?.id ?? ""
+        )
+      } catch (loadError) {
+        if (cancelled) return
+
+        setPlans([])
+        setSelectedPlan("")
+        setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los planes")
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void loadPlans()
+
+    return () => {
+      cancelled = true
+    }
+  }, [currency.code])
+
+  const selectedPlanData = useMemo(
+    () => plans.find((plan) => plan.id === selectedPlan),
+    [plans, selectedPlan]
+  )
 
   const handleContinue = () => {
-    navigate(`/pago?plan=${selectedPlan}&source=${source}`)
+    if (!selectedPlan) return
+    navigate(`/pago?plan=${selectedPlan}&source=${source}&currency=${currency.code}`)
+  }
+
+  const handleChangePlan = async () => {
+    if (!selectedPlan || !selectedPlanData) return
+    if (selectedPlan === activePlanId) {
+      setError("Ya tienes ese plan activo")
+      return
+    }
+
+    setIsSubmitting(true)
+    setError("")
+    setSuccessMessage("")
+
+    try {
+      const response = await changeSubscriptionPlan(selectedPlan)
+      setActivePlanId(selectedPlan)
+      setSuccessMessage(response.message || `Plan cambiado a ${selectedPlanData.nombre}`)
+      setTimeout(() => navigate("/cuenta"), 1200)
+    } catch (changeError) {
+      setError(
+        changeError instanceof Error ? changeError.message : "No se pudo cambiar el plan"
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -95,10 +181,79 @@ export default function PlansPage() {
           <p className="mt-3 text-muted-foreground">
             Sin contratos. Cancela cuando quieras.
           </p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <span className="text-sm text-muted-foreground">Moneda:</span>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  {currency.flag} {currency.country}
+                  <ChevronDown className="h-4 w-4 opacity-60" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="center"
+                className="w-44 rounded-xl border border-border bg-card shadow-md before:hidden"
+              >
+                {currencies.map((item) => (
+                  <DropdownMenuItem
+                    key={item.code}
+                    onClick={() => setCurrency(item.code)}
+                    className="gap-2 rounded-lg"
+                  >
+                    <Check
+                      className={`h-4 w-4 ${currency.code === item.code ? "opacity-100" : "opacity-0"}`}
+                    />
+                    {item.flag} {item.country}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-border/60 bg-card p-4 text-sm">
+            <p className="font-medium text-foreground">Tipo de cambio de referencia</p>
+            <p className="mt-1 text-muted-foreground">
+              Moneda base del sistema: <span className="font-medium text-foreground">GTQ</span>
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              {currencies
+                .filter((item) => item.code !== "GTQ")
+                .map((item) => (
+                  <Badge
+                    key={item.code}
+                    variant={item.code === currency.code ? "default" : "secondary"}
+                    className="rounded-full px-3 py-1"
+                  >
+                    1 GTQ = {isLoadingRates ? "..." : `${(exchangeRates[item.code] ?? 1).toFixed(4)} ${item.code}`}
+                  </Badge>
+                ))}
+            </div>
+          </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-500">
+            {error}
+          </div>
+        )}
+
+        {successMessage && (
+          <div className="mb-6 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-600">
+            {successMessage}
+          </div>
+        )}
+
+        {isLoading && (
+          <div className="py-12 text-center text-muted-foreground">
+            Cargando planes...
+          </div>
+        )}
+
+        {!isLoading && plans.length > 0 && (
+          <div className="grid gap-6 md:grid-cols-3">
           {plans.map((plan) => {
+            const Icon = getPlanIcon(plan.nombre)
             const isSelected = selectedPlan === plan.id
             return (
               <button
@@ -110,7 +265,13 @@ export default function PlansPage() {
                     : "border-border bg-card hover:border-primary/40"
                 }`}
               >
-                {plan.popular && (
+                {plan.id === activePlanId && (
+                  <div className="absolute top-4 left-4">
+                    <Badge variant="secondary">Plan actual</Badge>
+                  </div>
+                )}
+
+                {plan.maxPerfiles >= 3 && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <Badge className="bg-primary text-primary-foreground shadow">
                       Mas Popular
@@ -125,47 +286,71 @@ export default function PlansPage() {
                 )}
 
                 <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                  <plan.icon className="h-6 w-6 text-primary" />
+                  <Icon className="h-6 w-6 text-primary" />
                 </div>
 
                 <h2 className="text-xl font-bold text-foreground">
-                  {plan.name}
+                  {plan.nombre}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {plan.description}
+                  {plan.descripcion}
                 </p>
 
                 <div className="my-4">
                   <span className="text-3xl font-bold text-foreground">
-                    Q{plan.price}
+                    {getCurrencySymbol(plan.codigoMoneda)}
+                    {plan.precioMonto.toFixed(2)}
                   </span>
                   <span className="text-muted-foreground">/mes</span>
                 </div>
 
                 <ul className="space-y-2">
-                  {plan.features.map((f) => (
+                  {getPlanFeatures(plan).map((feature) => (
                     <li
-                      key={f}
+                      key={feature}
                       className="flex items-center gap-2 text-sm text-foreground"
                     >
                       <Check className="h-4 w-4 flex-shrink-0 text-primary" />
-                      {f}
+                      {feature}
                     </li>
                   ))}
                 </ul>
               </button>
             )
           })}
-        </div>
+          </div>
+        )}
+
+        {!isLoading && plans.length === 0 && !error && (
+          <div className="py-12 text-center text-muted-foreground">
+            No hay planes disponibles en este momento.
+          </div>
+        )}
 
         <div className="mt-10 flex flex-col items-center gap-3">
-          <Button
-            size="lg"
-            className="w-full max-w-sm text-base"
-            onClick={handleContinue}
-          >
-            Continuar con plan {plans.find((p) => p.id === selectedPlan)?.name}
-          </Button>
+          {source === "cuenta" ? (
+            <Button
+              size="lg"
+              className="w-full max-w-sm text-base"
+              onClick={handleChangePlan}
+              disabled={!selectedPlanData || isSubmitting || selectedPlan === activePlanId}
+            >
+              {isSubmitting
+                ? "Actualizando plan..."
+                : selectedPlan === activePlanId
+                  ? `Ya tienes ${selectedPlanData?.nombre ?? "este plan"}`
+                  : `Cambiar a ${selectedPlanData?.nombre ?? "plan seleccionado"}`}
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              className="w-full max-w-sm text-base"
+              onClick={handleContinue}
+              disabled={!selectedPlanData}
+            >
+              Continuar con plan {selectedPlanData?.nombre ?? "seleccionado"}
+            </Button>
+          )}
           {source === "registro" && (
             <button
               onClick={() => navigate("/seleccionar-perfil")}

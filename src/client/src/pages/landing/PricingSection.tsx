@@ -88,7 +88,14 @@ export default function PricingSection() {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
     "monthly"
   )
-  const { currency, currencies, setCurrency, formatPrice } = useCurrency()
+  const {
+    currency,
+    currencies,
+    exchangeRates,
+    isLoadingRates,
+    setCurrency,
+    formatPrice,
+  } = useCurrency()
 
   const getPrice = (plan: Plan) => {
     if (billingCycle === "yearly") return Math.round(plan.price * 10)
@@ -136,6 +143,30 @@ export default function PricingSection() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-border/60 bg-background/70 p-4 text-sm">
+            <p className="font-medium text-foreground">Tipo de cambio de referencia</p>
+            <p className="mt-1 text-muted-foreground">
+              Moneda base del sistema: <span className="font-medium text-foreground">GTQ</span>
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              {currencies
+                .filter((item) => item.code !== "GTQ")
+                .map((item) => {
+                  const rate = exchangeRates[item.code]
+
+                  return (
+                    <Badge
+                      key={item.code}
+                      variant={item.code === currency.code ? "default" : "secondary"}
+                      className="rounded-full px-3 py-1"
+                    >
+                      1 GTQ = {isLoadingRates ? "..." : `${(rate ?? 1).toFixed(4)} ${item.code}`}
+                    </Badge>
+                  )
+                })}
+            </div>
           </div>
 
           <div className="mt-4 flex items-center justify-center gap-4">

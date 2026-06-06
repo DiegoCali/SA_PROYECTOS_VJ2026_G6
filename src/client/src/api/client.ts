@@ -1,40 +1,65 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? ""
+import { buildApiUrl } from "@/api/config"
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const token = (() => {
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(buildApiUrl(path), init)
+
+  if (!res.ok) {
+    let message = `API ${res.status}: ${path}`
+
     try {
-      return (
-        JSON.parse(localStorage.getItem("quetxal-session") ?? "{}").token ?? ""
-      )
+      const data = (await res.json()) as { message?: string; error?: string }
+      message = data.message || data.error || message
     } catch {
-      return ""
+      // Ignore non-JSON error bodies.
     }
-  })()
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (!res.ok) throw new Error(`API ${res.status}: ${path}`)
+
+    throw new ApiError(res.status, message)
+  }
+
   return res.json() as Promise<T>
 }
 
+export async function apiGet<T>(path: string): Promise<T> {
+  return request<T>(path, {
+    credentials: "include",
+  })
+}
+
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const token = (() => {
-    try {
-      return (
-        JSON.parse(localStorage.getItem("quetxal-session") ?? "{}").token ?? ""
-      )
-    } catch {
-      return ""
-    }
-  })()
-  const res = await fetch(`${API_BASE}${path}`, {
+  return request<T>(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
+    credentials: "include",
     body: JSON.stringify(body),
   })
-  if (!res.ok) throw new Error(`API ${res.status}: ${path}`)
-  return res.json() as Promise<T>
+}
+
+export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(body),
+  })
+}
+
+export async function apiDelete<T>(path: string): Promise<T> {
+  return request<T>(path, {
+    method: "DELETE",
+    credentials: "include",
+  })
 }

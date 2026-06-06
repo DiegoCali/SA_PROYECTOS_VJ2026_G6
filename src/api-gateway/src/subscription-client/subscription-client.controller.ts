@@ -1,5 +1,8 @@
-import { Body, Controller, Get, Headers, HttpException, HttpStatus, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpException, HttpStatus, Post, Query, Req } from '@nestjs/common';
 import { SubscriptionClientService } from './subscription-client.service.js';
+import type { Request } from 'express';
+
+const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || 'qtv_session';
 
 @Controller()
 export class SubscriptionClientController {
@@ -21,6 +24,7 @@ export class SubscriptionClientController {
   @Post('subscriptions/pay')
   async pay(
     @Headers('authorization') authorization: string,
+    @Req() request: Request,
     @Body() body: {
       plan_id: string;
       currency?: string;
@@ -30,7 +34,7 @@ export class SubscriptionClientController {
       expiry_year: string;
     },
   ): Promise<object> {
-    const userId = this.extractUserId(authorization);
+    const userId = this.extractUserId(request, authorization);
     const response = await this.subscriptionClientService.processPayment(
       userId,
       body.plan_id,
@@ -47,20 +51,20 @@ export class SubscriptionClientController {
   }
 
   @Get('subscriptions/status')
-  async getStatus(@Headers('authorization') authorization: string): Promise<object> {
-    const userId = this.extractUserId(authorization);
+  async getStatus(@Headers('authorization') authorization: string, @Req() request: Request): Promise<object> {
+    const userId = this.extractUserId(request, authorization);
     return this.subscriptionClientService.getStatus(userId);
   }
 
   @Get('subscriptions/detail')
-  async getDetail(@Headers('authorization') authorization: string): Promise<object> {
-    const userId = this.extractUserId(authorization);
+  async getDetail(@Headers('authorization') authorization: string, @Req() request: Request): Promise<object> {
+    const userId = this.extractUserId(request, authorization);
     return this.subscriptionClientService.getDetail(userId);
   }
 
   @Post('subscriptions/cancel')
-  async cancel(@Headers('authorization') authorization: string): Promise<object> {
-    const userId = this.extractUserId(authorization);
+  async cancel(@Headers('authorization') authorization: string, @Req() request: Request): Promise<object> {
+    const userId = this.extractUserId(request, authorization);
     const response = await this.subscriptionClientService.cancel(userId);
     if (!response.success) {
       throw new HttpException(response.message || 'No se pudo cancelar', HttpStatus.BAD_REQUEST);
@@ -71,9 +75,10 @@ export class SubscriptionClientController {
   @Post('subscriptions/change-plan')
   async changePlan(
     @Headers('authorization') authorization: string,
+    @Req() request: Request,
     @Body() body: { new_plan_id: string },
   ): Promise<object> {
-    const userId = this.extractUserId(authorization);
+    const userId = this.extractUserId(request, authorization);
     const response = await this.subscriptionClientService.changePlan(userId, body.new_plan_id);
     if (!response.success) {
       throw new HttpException(response.message || 'No se pudo cambiar el plan', HttpStatus.BAD_REQUEST);
@@ -91,8 +96,8 @@ export class SubscriptionClientController {
     return token;
   }
 
-  private extractUserId(authorization: string): string {
-    const token = this.extractBearerToken(authorization);
+  private extractUserId(request: Request, authorization: string): string {
+    const token = this.extractToken(request, authorization);
     try {
       const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
       if (!payload.sub) throw new Error('Sin claim sub');
@@ -100,5 +105,47 @@ export class SubscriptionClientController {
     } catch {
       throw new HttpException('Token inválido o expirado', HttpStatus.UNAUTHORIZED);
     }
+  }
+
+  private extractToken(request: Request, authorization = ''): string {
+    const bearerToken = this.tryExtractBearerToken(authorization);
+    if (bearerToken) {
+      return bearerToken;
+    }
+
+    const cookies = this.parseCookies(request.headers.cookie || '');
+    const cookieToken = cookies[SESSION_COOKIE_NAME];
+    if (!cookieToken) {
+      throw new HttpException('Se requiere token de sesión', HttpStatus.UNAUTHORIZED);
+    }
+
+    return cookieToken;
+  }
+
+  private tryExtractBearerToken(authorization = ''): string | null {
+    const [scheme, token] = authorization.split(' ');
+    if (scheme === 'Bearer' && token) {
+      return token;
+    }
+
+    return null;
+  }
+
+  private parseCookies(cookieHeader: string): Record<string, string> {
+    return cookieHeader
+      .split(';')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .reduce<Record<string, string>>((cookies, entry) => {
+        const separatorIndex = entry.indexOf('=');
+        if (separatorIndex === -1) {
+          return cookies;
+        }
+
+        const key = entry.slice(0, separatorIndex).trim();
+        const value = decodeURIComponent(entry.slice(separatorIndex + 1).trim());
+        cookies[key] = value;
+        return cookies;
+      }, {});
   }
 }
