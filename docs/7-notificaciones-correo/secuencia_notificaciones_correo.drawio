@@ -1,159 +1,202 @@
 <mxfile host="65bd71144e">
     <diagram id="cdu07-notificaciones-secuencia" name="Diagrama de Secuencia">
-        <mxGraphModel dx="2100" dy="1126" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1100" background="#ffffff" math="0" shadow="0">
+        <mxGraphModel dx="1500" dy="804" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1220" background="#ffffff" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
-                <mxCell id="title" value="Diagrama de secuencia - CDU-07 Gestión de Notificaciones por Correo" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontStyle=1;fontSize=18;strokeColor=none;fillColor=none;" parent="1" vertex="1">
-                    <mxGeometry x="300" y="20" width="900" height="40" as="geometry"/>
+                <mxCell id="title" value="Diagrama de secuencia - CDU07 Gestion de Notificaciones por Correo" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontStyle=1;fontSize=20;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                    <mxGeometry x="360" y="20" width="1180" height="40" as="geometry"/>
                 </mxCell>
-                <mxCell id="actor-sistema" value="Sistema" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" parent="1" vertex="1">
-                    <mxGeometry x="105" y="80" width="30" height="60" as="geometry"/>
+                <mxCell id="origin" value="Microservicio origen&lt;br&gt;Auth / Subscription / Catalog" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="85" width="80" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="modulo-origen" value="API Gateway" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="405" y="80" width="50" height="50" as="geometry"/>
+                <mxCell id="controller" value="NotificationController&lt;br&gt;gRPC" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="85" width="80" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="servicio-notificaciones" value="Servicio de notificaciones por correo" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=11;" parent="1" vertex="1">
-                    <mxGeometry x="765" y="80" width="50" height="50" as="geometry"/>
+                <mxCell id="service" value="NotificationService" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="580" y="85" width="80" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="proveedor-correo" value="Proveedor de correo" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="1135" y="80" width="50" height="50" as="geometry"/>
+                <mxCell id="validation-template" value="Validation + Template" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="830" y="85" width="90" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="life-sistema" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                <mxCell id="workflow" value="NotificationWorkflowService" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="1090" y="85" width="100" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="repository" value="NotificationRepository&lt;br&gt;/ PostgreSQL" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="1370" y="85" width="90" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="mail" value="MailService&lt;br&gt;/ SMTP" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#000000;fillColor=#ffffff;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="1640" y="85" width="80" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="life-origin" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="120" y="205" as="sourcePoint"/>
-                        <mxPoint x="120" y="1030" as="targetPoint"/>
+                        <mxPoint x="120" y="170" as="sourcePoint"/>
+                        <mxPoint x="120" y="1140" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="life-origen" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                <mxCell id="life-controller" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="430" y="155" as="sourcePoint"/>
-                        <mxPoint x="430" y="1030" as="targetPoint"/>
+                        <mxPoint x="370" y="170" as="sourcePoint"/>
+                        <mxPoint x="370" y="1140" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="life-servicio" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                <mxCell id="life-service" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="790" y="155" as="sourcePoint"/>
-                        <mxPoint x="790" y="1030" as="targetPoint"/>
+                        <mxPoint x="620" y="170" as="sourcePoint"/>
+                        <mxPoint x="620" y="1140" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="life-proveedor" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                <mxCell id="life-validation-template" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="1160" y="155" as="sourcePoint"/>
-                        <mxPoint x="1160" y="1030" as="targetPoint"/>
+                        <mxPoint x="875" y="170" as="sourcePoint"/>
+                        <mxPoint x="875" y="1140" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="act-origen-main" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="422" y="230" width="16" height="680" as="geometry"/>
+                <mxCell id="life-workflow" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1140" y="170" as="sourcePoint"/>
+                        <mxPoint x="1140" y="1140" as="targetPoint"/>
+                    </mxGeometry>
                 </mxCell>
-                <mxCell id="act-origen-self-1" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="438" y="300" width="16" height="70" as="geometry"/>
+                <mxCell id="life-repository" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1415" y="170" as="sourcePoint"/>
+                        <mxPoint x="1415" y="1140" as="targetPoint"/>
+                    </mxGeometry>
                 </mxCell>
-                <mxCell id="act-origen-self-2" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="438" y="420" width="16" height="70" as="geometry"/>
+                <mxCell id="life-mail" value="" style="endArrow=none;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1680" y="170" as="sourcePoint"/>
+                        <mxPoint x="1680" y="1140" as="targetPoint"/>
+                    </mxGeometry>
                 </mxCell>
-                <mxCell id="act-servicio-main" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="782" y="610" width="16" height="280" as="geometry"/>
+                <mxCell id="act-origin" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
+                    <mxGeometry x="112" y="220" width="16" height="815" as="geometry"/>
                 </mxCell>
-                <mxCell id="act-servicio-validar" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="798" y="675" width="16" height="55" as="geometry"/>
+                <mxCell id="act-controller" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
+                    <mxGeometry x="362" y="235" width="16" height="785" as="geometry"/>
                 </mxCell>
-                <mxCell id="act-servicio-generar" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="798" y="755" width="16" height="55" as="geometry"/>
+                <mxCell id="act-service" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
+                    <mxGeometry x="612" y="300" width="16" height="600" as="geometry"/>
                 </mxCell>
-                <mxCell id="act-proveedor" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
-                    <mxGeometry x="1152" y="835" width="16" height="70" as="geometry"/>
+                <mxCell id="act-validation-template" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
+                    <mxGeometry x="867" y="380" width="16" height="205" as="geometry"/>
                 </mxCell>
-                <mxCell id="msg-1" value="1. notificarEvento(evento)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                <mxCell id="act-workflow" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
+                    <mxGeometry x="1132" y="600" width="16" height="255" as="geometry"/>
+                </mxCell>
+                <mxCell id="act-repository" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
+                    <mxGeometry x="1407" y="650" width="16" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="act-mail" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#ffffff;" parent="1" vertex="1">
+                    <mxGeometry x="1672" y="730" width="16" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="msg-1" value="1. RPC especifico del evento" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
                     <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
-                        <mxPoint x="120" y="230" as="sourcePoint"/>
-                        <mxPoint x="422" y="230" as="targetPoint"/>
-                        <mxPoint as="offset"/>
+                        <mxPoint x="128" y="235" as="sourcePoint"/>
+                        <mxPoint x="362" y="235" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-2" value="1.1 determinarSiRequiereNotificacion(evento)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="438" y="300" as="sourcePoint"/>
-                        <mxPoint x="438" y="370" as="targetPoint"/>
-                        <Array as="points">
-                            <mxPoint x="530" y="300"/>
-                            <mxPoint x="530" y="370"/>
-                        </Array>
+                <mxCell id="msg-2" value="1.1 delegar metodo del servicio" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="378" y="300" as="sourcePoint"/>
+                        <mxPoint x="612" y="300" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-3" value="1.2 clasificarTipoNotificacion(evento)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="438" y="420" as="sourcePoint"/>
-                        <mxPoint x="438" y="490" as="targetPoint"/>
-                        <Array as="points">
-                            <mxPoint x="530" y="420"/>
-                            <mxPoint x="530" y="490"/>
-                        </Array>
+                <mxCell id="msg-3" value="1.2 normalizar solicitud" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="628" y="380" as="sourcePoint"/>
+                        <mxPoint x="867" y="380" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-5" value="1.4 solicitarEnvioNotificacion(tipo, destinatario, datos)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry x="-0.03" y="14" relative="1" as="geometry">
-                        <mxPoint x="438" y="610" as="sourcePoint"/>
-                        <mxPoint x="782" y="610" as="targetPoint"/>
-                        <mxPoint as="offset"/>
+                <mxCell id="msg-3-return" value="normalizedRequest" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="867" y="415" as="sourcePoint"/>
+                        <mxPoint x="628" y="415" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-6" value="1.4.1 validarDatosCorreo(destinatario)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="798" y="675" as="sourcePoint"/>
-                        <mxPoint x="798" y="730" as="targetPoint"/>
-                        <Array as="points">
-                            <mxPoint x="920" y="675"/>
-                            <mxPoint x="920" y="730"/>
-                        </Array>
+                <mxCell id="msg-4" value="1.3 validar datos minimos" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="628" y="455" as="sourcePoint"/>
+                        <mxPoint x="867" y="455" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-7" value="1.4.2 generarCorreoElectronico(tipo, datos)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="798" y="755" as="sourcePoint"/>
-                        <mxPoint x="798" y="810" as="targetPoint"/>
-                        <Array as="points">
-                            <mxPoint x="930" y="755"/>
-                            <mxPoint x="930" y="810"/>
-                        </Array>
+                <mxCell id="msg-4-return" value="validationError / datos validos" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="867" y="490" as="sourcePoint"/>
+                        <mxPoint x="628" y="490" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-8" value="1.5 enviarCorreo(destinatario, asunto, contenido)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry x="-0.03" y="12" relative="1" as="geometry">
-                        <mxPoint x="798" y="835" as="sourcePoint"/>
-                        <mxPoint x="1152" y="835" as="targetPoint"/>
-                        <mxPoint as="offset"/>
+                <mxCell id="msg-5" value="1.4 construir subject, text, html" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="628" y="530" as="sourcePoint"/>
+                        <mxPoint x="867" y="530" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-9" value="1.5.1 procesarEnvio()" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint x="1168" y="865" as="sourcePoint"/>
-                        <mxPoint x="1168" y="905" as="targetPoint"/>
-                        <Array as="points">
-                            <mxPoint x="1260" y="865"/>
-                            <mxPoint x="1260" y="905"/>
-                        </Array>
+                <mxCell id="msg-5-return" value="EmailContent" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="867" y="565" as="sourcePoint"/>
+                        <mxPoint x="628" y="565" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-10" value="1.5.2 confirmacionEnvio()" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry x="-0.03" y="-14" relative="1" as="geometry">
-                        <mxPoint x="1152" y="905" as="sourcePoint"/>
-                        <mxPoint x="798" y="905" as="targetPoint"/>
-                        <mxPoint as="offset"/>
+                <mxCell id="msg-6" value="1.5 sendSingle / sendBulk" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="628" y="600" as="sourcePoint"/>
+                        <mxPoint x="1132" y="600" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-11" value="1.6 resultadoNotificacion(estado)" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry x="-0.03" y="-16" relative="1" as="geometry">
-                        <mxPoint x="782" y="950" as="sourcePoint"/>
-                        <mxPoint x="438" y="950" as="targetPoint"/>
-                        <mxPoint as="offset"/>
+                <mxCell id="msg-7" value="1.5.1 createAttempt(PENDIENTE)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="1148" y="650" as="sourcePoint"/>
+                        <mxPoint x="1407" y="650" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-12" value="1.7 resultadoProceso(estado)" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
-                    <mxGeometry x="-0.03" y="-16" relative="1" as="geometry">
-                        <mxPoint x="422" y="1000" as="sourcePoint"/>
-                        <mxPoint x="120" y="1000" as="targetPoint"/>
-                        <mxPoint as="offset"/>
+                <mxCell id="msg-8" value="notificationId" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="1407" y="700" as="sourcePoint"/>
+                        <mxPoint x="1148" y="700" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="msg-9" value="1.5.2 send(to, subject, content)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="1148" y="745" as="sourcePoint"/>
+                        <mxPoint x="1672" y="745" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="msg-10" value="resultado SMTP" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="1672" y="800" as="sourcePoint"/>
+                        <mxPoint x="1148" y="800" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="msg-11" value="1.5.3 markSent(ENVIADO) / markFailed(FALLIDO)" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
+                        <mxPoint x="1148" y="830" as="sourcePoint"/>
+                        <mxPoint x="1407" y="830" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="msg-11-return" value="estado actualizado" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="1407" y="870" as="sourcePoint"/>
+                        <mxPoint x="1148" y="870" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="msg-12" value="1.6 resultado interno" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="1132" y="910" as="sourcePoint"/>
+                        <mxPoint x="628" y="910" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="msg-13" value="1.7 NotificationResponse / BulkNotificationResponse" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="612" y="960" as="sourcePoint"/>
+                        <mxPoint x="378" y="960" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="msg-14" value="1.8 respuesta gRPC" style="endArrow=open;html=1;rounded=0;dashed=1;strokeColor=#000000;" parent="1" edge="1">
+                    <mxGeometry x="-0.03" y="-12" relative="1" as="geometry">
+                        <mxPoint x="362" y="1005" as="sourcePoint"/>
+                        <mxPoint x="128" y="1005" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
             </root>
