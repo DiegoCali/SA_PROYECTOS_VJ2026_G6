@@ -2,21 +2,45 @@
 
 Este módulo expande el caso de uso **CDU01 - Autenticación, sesiones y multiperfil** identificado en la primera descomposición del core de Quetxal TV.
 
+Para documentarlo con mayor claridad, el CDU expandido quedó separado en dos diagramas de casos de uso: uno para **auth/sesiones** y otro para **multiperfil**.
+
 ## Casos de Uso
 
-![casos de uso](./CDU01_Auth_sesiones_multiperfil.svg)
+### Auth y sesiones
+
+![casos de uso auth](./CDU01_Auth_sesiones.svg)
+
+### Multiperfil
+
+![casos de uso multiperfil](./CDU01_Multiperfil.svg)
 
 ## Diagrama de Secuencias
 
-![secuencias](./secuencias.svg)
+### Auth y sesiones
 
-El diagrama de secuencia representa el flujo integrado del CDU01: registro de cuenta, solicitud de confirmación de registro, referencia externa a **CDU02 - Gestión de planes y suscripciones**, inicio de sesión, creación de sesión segura, consulta de perfiles, creación de perfil y selección del perfil activo.
+![secuencias auth](./secuencias_auth_sesiones.svg)
+
+### Multiperfil
+
+![secuencias multiperfil](./secuencias_multiperfil.svg)
+
+Los diagramas de secuencia separan el flujo de **auth/sesiones** del flujo de **multiperfil**. En `auth/sesiones` se documentan registro, confirmación, referencia externa a **CDU02 - Gestión de planes y suscripciones**, inicio de sesión, creación de sesión segura, cierre de sesión y actualización de credenciales.
+
+En `multiperfil` se documentan consulta de perfiles, creación de perfil y selección del perfil activo, conectando explícitamente la validación de sesión con **Autenticación y sesiones service** y las operaciones de perfiles con **Multiperfil service**.
 
 ## Diagrama de Actividades
 
-![actividades](./actividades.svg)
+### Auth y sesiones
 
-El diagrama de actividades muestra el flujo de decisión del CDU01 mediante carriles por responsable: Usuario/Visitante, Autenticación sesiones y multiperfil, Notificaciones service, Gestión planes service y Multiperfil service. Incluye las validaciones de registro, suscripción activa, credenciales, sesión activa, límite de perfiles y pertenencia del perfil seleccionado.
+![actividades auth](./actividades_auth_sesiones.svg)
+
+### Multiperfil
+
+![actividades multiperfil](./actividades_multiperfil.svg)
+
+Los diagramas de actividades separan las decisiones de **auth/sesiones** y **multiperfil** por carril responsable. En `auth/sesiones` se cubren registro, confirmación, referencia a suscripción, inicio/cierre de sesión y actualización de credenciales.
+
+En `multiperfil` se cubren consulta de perfiles, creación de perfil y selección del perfil activo, con validación de sesión, validación de límite y validación de pertenencia del perfil antes de activarlo en la sesión.
 
 ## Diagrama de Entidades y Relaciones
 
@@ -171,6 +195,112 @@ La suscripción se maneja a nivel de cuenta, no por perfil. Por eso el diagrama 
 | CDU01.14 | Validar límite de perfiles | CDU01.6 |
 | CDU01.15 | Validar pertenencia de perfil | CDU01.7, CDU01.8 |
 | CDU01.16 | Activar perfil en sesión | CDU01.8 |
+
+## Subcasos: tablas individuales
+
+### CDU01.9 — Solicitar confirmación de registro
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Enviar correo con token de confirmación para validar la propiedad del email (invocado por `CDU01.1`). |
+| Actores | Visitante; `auth-service`; `notification-service`. |
+| Precondiciones | Cuenta creada en estado "pendiente" o "sin confirmar"; correo válido. |
+| Postcondiciones | Token de confirmación creado y enviado; cuenta inactiva hasta confirmar. |
+| Flujo principal | 1. `auth-service` genera token con TTL.<br>2. Registra token (o huella) en BD.<br>3. Solicita a `notification-service` enviar correo con `/confirm?token=…`.<br>4. Usuario confirma mediante enlace y cuenta se activa. |
+| Flujos alternos | Token expirado → reenvío; correo no entregado → reintentos y notificación. |
+| Reglas de negocio | Token expira (p. ej. 24 h); no permitir acciones de cuenta hasta confirmar. |
+| Seguridad | Token no predecible; enlaces HTTPS; limitar reenvíos/rate limiting. |
+
+### CDU01.10 — Validar credenciales
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Verificar identidad en inicio de sesión o antes de cambios de credenciales. |
+| Actores | Visitante/Usuario; `auth-service`. |
+| Precondiciones | Usuario existe y contraseña almacenada como hash. |
+| Postcondiciones | Resultado de validación; en éxito, permitir continuar con el flujo invocante. |
+| Flujo principal | 1. Cliente envía correo + contraseña.<br>2. `auth-service` busca usuario y verifica estado.<br>3. Compara contraseña con hash (bcrypt/argon2) de forma segura. |
+| Flujos alternos | Credenciales incorrectas → rechazo genérico (401/403); intentos repetidos → bloqueo temporal. |
+| Reglas de negocio | Solo cuentas activas pueden iniciar sesión; registrar intentos fallidos. |
+| Seguridad | Hashing fuerte; comparaciones resistentes a timing attacks; no revelar existencia de emails. |
+
+### CDU01.11 — Crear sesión segura
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Generar y persistir una sesión segura y entregar cookie o token seguro. |
+| Actores | `auth-service`; API Gateway; cliente. |
+| Precondiciones | Credenciales validadas y cuenta activa. |
+| Postcondiciones | Registro en `sesiones_usuario`; cliente recibe cookie `HttpOnly; Secure; SameSite` o token con refresh. |
+| Flujo principal | 1. Crear registro de sesión (`id_sesion`, `user_id`, `issued_at`, `expires_at`, `revoked=false`).<br>2. Emitir token/cookie asociado.<br>3. Entregar al cliente. |
+| Flujos alternos | Persistencia falla → 5xx; política sobre sesiones concurrentes (permitir/revocar). |
+| Reglas de negocio | Cookies `HttpOnly`/`Secure`/`SameSite`; sesiones revocadas no deben aceptarse. |
+| Seguridad | Mitigaciones CSRF; fingerprinting mínimo (IP/UA); refresh tokens y revocación. |
+
+### CDU01.12 — Auditar cambio de credenciales
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Registrar cambios sensibles (correo/contraseña) para trazabilidad y cumplimiento. |
+| Actores | Usuario; `auth-service`; BD (triggers/tabla de auditoría). |
+| Precondiciones | Usuario autenticado y verificado. |
+| Postcondiciones | Evento de auditoría registrado con detalles del cambio. |
+| Flujo principal | 1. Validar identidad (contraseña actual o MFA).<br>2. Actualizar credenciales (hash nuevo).<br>3. Registrar evento en `audit_cred_changes` o mediante trigger. |
+| Flujos alternos | Correo nuevo en uso → rechazo; falta de confirmación → rechazo. |
+| Reglas de negocio | Todo cambio debe registrarse; no almacenar valores en texto plano. |
+| Seguridad | Triggers DB para inmutabilidad si se requiere; cifrado y control de acceso en la tabla de auditoría. |
+
+### CDU01.13 — Validar sesión activa
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Confirmar que la sesión presentada es válida, no revocada y no expirada (invocado por otros subcasos). |
+| Actores | API Gateway; `auth-service`; servicios consumidores (`multiperfil service`, etc.). |
+| Precondiciones | Petición contiene cookie o token identificador de sesión. |
+| Postcondiciones | Si es válida, se propaga identidad y claims; si no, 401. |
+| Flujo principal | 1. API Gateway extrae token/cookie y solicita validación a `auth-service`.<br>2. `auth-service` verifica `sesiones_usuario` (`revoked=false`, `expires_at`).<br>3. Devuelve `user_id` y claims si es válido. |
+| Flujos alternos | Sesión expirada/revocada → 401 y limpieza del cliente. |
+| Reglas de negocio | Validación centralizada en API Gateway para coherencia. |
+| Seguridad | Cache con TTL corto; revocación debe ser efectiva inmediatamente. |
+
+### CDU01.14 — Validar límite de perfiles
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Asegurar que la cuenta no exceda el número máximo de perfiles permitido por la suscripción. |
+| Actores | Usuario; `multiperfil service`; `subscription-service` (CDU02). |
+| Precondiciones | Cuenta autenticada con suscripción activa. |
+| Postcondiciones | Permitir o rechazar la creación según el límite del plan. |
+| Flujo principal | 1. Validar sesión (CDU01.13).<br>2. Consultar `subscription-service` para obtener límite.<br>3. Contar perfiles existentes y comparar con límite. |
+| Flujos alternos | `subscription-service` no disponible → fallback policy; condiciones de carrera → usar transacción/lock. |
+| Reglas de negocio | Límite aplica por cuenta (máx. 5 por defecto). |
+| Seguridad | Validar límite en backend; operaciones idempotentes/atomizadas para evitar condiciones de carrera. |
+
+### CDU01.15 — Validar pertenencia de perfil
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Garantizar que solo el propietario de la cuenta pueda modificar/activar/eliminar un perfil. |
+| Actores | Usuario; `multiperfil service`; `auth-service`. |
+| Precondiciones | Usuario autenticado y `profile_id` objetivo presente. |
+| Postcondiciones | Si pertenece → operación permitida; si no → 403 Forbidden. |
+| Flujo principal | 1. Validar sesión y obtener `account_id`.<br>2. Consultar `perfiles` y verificar `perfiles.account_id == account_id`.<br>3. Proceder si coincide. |
+| Flujos alternos | Perfil no existe → 404; perfil eliminado → 404/410. |
+| Reglas de negocio | Solo el dueño puede administrar sus perfiles. |
+| Seguridad | Minimizar datos en respuestas de fallo; loguear accesos inválidos. |
+
+### CDU01.16 — Activar perfil en sesión
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Asignar un `profile_id` como activo para la sesión actual y propagar ese contexto a los servicios consumidores. |
+| Actores | Usuario; `multiperfil service`; `auth-service`; API Gateway; servicios consumidores (`history-service`, `rating-service`, etc.). |
+| Precondiciones | Usuario autenticado y perfil pertenece a la cuenta (CDU01.15). |
+| Postcondiciones | `sesiones_usuario.active_profile_id` actualizado o token con claim `profile_id` emitido; servicios reciben el contexto. |
+| Flujo principal | 1. Validar sesión (CDU01.13) y pertenencia (CDU01.15).<br>2. Actualizar sesión o emitir token con claim `profile_id`.<br>3. Confirmar al cliente y propagar `profile_id`. |
+| Flujos alternos | Perfil inválido → 400/404; error de persistencia → 5xx. |
+| Reglas de negocio | Historial, preferencias y calificaciones se aíslan por `profile_id`. |
+| Seguridad | Propagar `profile_id` en claims firmados o headers internos; validar ownership en backend por cada request si procede. |
 
 ## Caso externo incluido
 

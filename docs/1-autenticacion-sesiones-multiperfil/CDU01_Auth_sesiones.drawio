@@ -1,0 +1,76 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36" version="29.2.9">
+  <diagram name="CDU Auth Sesiones" id="M030v0ITLrfYYaMz0CCR">
+    <mxGraphModel dx="2066" dy="2328" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=19;" value="CDU01 - Autenticación y sesiones" vertex="1">
+          <mxGeometry height="760" width="1180" x="220" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-2" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Visitante" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-3" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="60" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-4" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.1 - Registrarse" vertex="1">
+          <mxGeometry height="70" width="180" x="560" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-5" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.2 - Iniciar sesión" vertex="1">
+          <mxGeometry height="70" width="180" x="390" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-6" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.3 - Cerrar sesión" vertex="1">
+          <mxGeometry height="70" width="180" x="360" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-7" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.4 - Actualizar credenciales" vertex="1">
+          <mxGeometry height="70" width="210" x="617" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-8" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.9 - Solicitar confirmación&lt;div&gt;de registro&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="210" x="1060" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-9" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.10 - Validar credenciales" vertex="1">
+          <mxGeometry height="70" width="210" x="960" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-10" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.11 - Crear sesión segura" vertex="1">
+          <mxGeometry height="70" width="210" x="510" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-11" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU01.12 - Auditar cambio&lt;div&gt;de credenciales&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="220" x="1030" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-12" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="CDU02 - Gestión de planes&lt;div&gt;y suscripciones&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="220" x="840" y="-30" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-13" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-2" style="endArrow=classic;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-14" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-2" style="endArrow=classic;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-15" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-3" style="endArrow=classic;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-16" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-3" style="endArrow=classic;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-17" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-4" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-8" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-18" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-4" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-12" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-19" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-5" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-9" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-20" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-5" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-10" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-21" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-7" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-9" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-22" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-7" style="endArrow=classic;dashed=1;endFill=1;endSize=12;html=1;rounded=0;curved=1;" target="koqnrHoyWo7c-__FZ1rK-11" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
