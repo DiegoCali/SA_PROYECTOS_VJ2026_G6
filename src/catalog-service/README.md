@@ -7,7 +7,7 @@ Este microservicio se encarga de la lógica de negocio correspondiente a catalog
 - `Dockerfile`: Receta para construir la imagen del servicio.
 - `docker-compose.yml`: Orquestación local para levantar el servicio y su DB.
 
-## 📋 Requisitos Previos
+## Requisitos Previos
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows)
 - [Git](https://git-scm.com/) (opcional)
