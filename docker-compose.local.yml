@@ -74,7 +74,9 @@ services:
       - ./src/subscription-service/ddl:/docker-entrypoint-initdb.d
 
   catalog-service:
-    build: ./src/catalog-service
+    build:
+      context: .
+      dockerfile: src/catalog-service/Dockerfile
     ports:
       - "50053:50053"
     env_file: ./src/catalog-service/.env.docker

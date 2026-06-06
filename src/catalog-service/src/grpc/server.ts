@@ -1,5 +1,5 @@
 import path from 'path';
-import { Server, ServerCredentials } from '@grpc/grpc-js';
+import { Server, ServerCredentials, loadPackageDefinition } from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import { getGenres, getFilters, searchContent, getContentDetail } from '../services/catalog.service.js';
 
@@ -13,10 +13,8 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
   oneofs: true,
 });
 
-const catalogProto = protoLoader.loadSync(PROTO_PATH) as any;
-const catalogPkg = (catalogProto as any).catalog;
-
-const catalogService = catalogPkg.CatalogService.service;
+const catalogProto = loadPackageDefinition(packageDefinition);
+const catalogService = (catalogProto as any).catalog.CatalogService.service;
 
 const handlers = {
   GetGenres: async (_call: any, callback: any) => {

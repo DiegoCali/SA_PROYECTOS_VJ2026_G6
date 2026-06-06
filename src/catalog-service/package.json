@@ -4,8 +4,9 @@
   "main": "dist/server.js",
   "scripts": {
     "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../protobufs/catalog_service.proto','src/proto/catalog_service.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
+    "copy:proto:dist": "node -e \"try{const fs=require('fs');fs.mkdirSync('dist/proto',{recursive:true});fs.copyFileSync('src/proto/catalog_service.proto','dist/proto/catalog_service.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
     "prebuild": "npm run sync:proto",
-    "build": "tsc",
+    "build": "tsc && npm run copy:proto:dist",
     "start": "node dist/server.js",
     "prestart:dev": "npm run sync:proto",
     "dev": "tsx watch src/server.ts"
