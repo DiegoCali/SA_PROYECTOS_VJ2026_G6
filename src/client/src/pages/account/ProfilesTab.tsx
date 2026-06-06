@@ -11,11 +11,11 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { useAuth } from "@/contexts/AuthContext"
-import { MAX_PROFILES, isImageAvatar, getInitialLetter } from "@/types/auth"
+import { isImageAvatar, getInitialLetter } from "@/types/auth"
 import AvatarSelector from "@/components/features/AvatarSelector"
 
 export default function ProfilesTab() {
-  const { profiles, addProfile, editProfile, deleteProfile } = useAuth()
+  const { profiles, maxProfilesAllowed, addProfile, editProfile, deleteProfile } = useAuth()
 
   const [newProfileName, setNewProfileName] = useState("")
   const [newProfileAvatar, setNewProfileAvatar] = useState("")
@@ -27,12 +27,12 @@ export default function ProfilesTab() {
 
   const [profileMsg, setProfileMsg] = useState("")
 
-  const handleAddProfile = () => {
+  const handleAddProfile = async () => {
     if (!newProfileName.trim()) {
       setProfileMsg("El nombre es obligatorio")
       return
     }
-    const result = addProfile(newProfileName.trim(), newProfileAvatar, false)
+    const result = await addProfile(newProfileName.trim(), newProfileAvatar, false)
     if (result.success) {
       setNewProfileName("")
       setNewProfileAvatar("")
@@ -52,20 +52,28 @@ export default function ProfilesTab() {
     }
   }
 
-  const handleEditProfile = () => {
+  const handleEditProfile = async () => {
     if (!editingProfileId || !editName.trim()) return
-    editProfile(editingProfileId, editName.trim(), editAvatar)
+    const result = await editProfile(editingProfileId, editName.trim(), editAvatar)
+    if (!result.success) {
+      setProfileMsg(result.error ?? "Error")
+      return
+    }
     setEditingProfileId(null)
     setProfileMsg("Perfil actualizado")
     setTimeout(() => setProfileMsg(""), 2000)
   }
 
-  const handleDeleteProfile = (id: string) => {
+  const handleDeleteProfile = async (id: string) => {
     if (profiles.length <= 1) {
       setProfileMsg("Debe haber al menos un perfil")
       return
     }
-    deleteProfile(id)
+    const result = await deleteProfile(id)
+    if (!result.success) {
+      setProfileMsg(result.error ?? "Error")
+      return
+    }
     setProfileMsg("Perfil eliminado")
     setTimeout(() => setProfileMsg(""), 2000)
   }
@@ -81,11 +89,14 @@ export default function ProfilesTab() {
       <Card>
         <CardHeader>
           <CardTitle>
-            Perfiles ({profiles.length}/{MAX_PROFILES})
+            Perfiles ({profiles.length}/{maxProfilesAllowed})
           </CardTitle>
           <CardDescription>
             Administra los perfiles de tu cuenta
           </CardDescription>
+          <p className="text-sm text-muted-foreground">
+            Tu suscripcion permite hasta {maxProfilesAllowed} perfil{maxProfilesAllowed === 1 ? "" : "es"}.
+          </p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -173,7 +184,7 @@ export default function ProfilesTab() {
             ))}
           </div>
 
-          {profiles.length < MAX_PROFILES && !showAddProfile && (
+          {profiles.length < maxProfilesAllowed && !showAddProfile && (
             <Button
               variant="outline"
               className="w-full gap-2"

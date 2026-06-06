@@ -4,13 +4,14 @@ import { Plus, Pencil, Trash2, Play } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useAuth } from "@/contexts/AuthContext"
-import { MAX_PROFILES, isImageAvatar, getInitialLetter } from "@/types/auth"
+import { isImageAvatar, getInitialLetter } from "@/types/auth"
 import ProfileFormPanel from "./profile-select/ProfileFormPanel"
 
 export default function ProfileSelectPage() {
   const {
     profiles,
     activeProfile,
+    maxProfilesAllowed,
     selectProfile,
     addProfile,
     editProfile,
@@ -23,17 +24,22 @@ export default function ProfileSelectPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState("")
 
-  const handleSelectProfile = (profileId: string) => {
-    selectProfile(profileId)
-    navigate("/catalogo")
+  const handleSelectProfile = async (profileId: string) => {
+    const result = await selectProfile(profileId)
+    if (result.success) {
+      navigate("/catalogo")
+      return
+    }
+
+    setError(result.error ?? "No se pudo seleccionar el perfil")
   }
 
-  const handleAdd = (name: string, avatar: string, isKids: boolean) => {
+  const handleAdd = async (name: string, avatar: string, isKids: boolean) => {
     if (!name.trim()) {
       setError("El nombre es obligatorio")
       return
     }
-    const result = addProfile(name.trim(), avatar, isKids)
+    const result = await addProfile(name.trim(), avatar, isKids)
     if (result.success) {
       setIsAdding(false)
       setError("")
@@ -42,14 +48,19 @@ export default function ProfileSelectPage() {
     }
   }
 
-  const handleEdit = (profileId: string) => (name: string, avatar: string) => {
+  const handleEdit = (profileId: string) => async (name: string, avatar: string) => {
     if (!name.trim()) {
       setError("El nombre es obligatorio")
       return
     }
-    editProfile(profileId, name.trim(), avatar)
-    setEditingId(null)
-    setError("")
+    const result = await editProfile(profileId, name.trim(), avatar)
+    if (result.success) {
+      setEditingId(null)
+      setError("")
+      return
+    }
+
+    setError(result.error ?? "Error al actualizar perfil")
   }
 
   const startEdit = (profileId: string) => {
@@ -64,16 +75,19 @@ export default function ProfileSelectPage() {
     setError("")
   }
 
-  const handleDelete = (profileId: string) => {
+  const handleDelete = async (profileId: string) => {
     if (profiles.length <= 1) {
       setError("Debe haber al menos un perfil")
       return
     }
-    deleteProfile(profileId)
+    const result = await deleteProfile(profileId)
+    if (!result.success) {
+      setError(result.error ?? "Error al eliminar perfil")
+    }
   }
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     navigate("/login")
   }
 
@@ -86,6 +100,9 @@ export default function ProfileSelectPage() {
           </h1>
           <p className="mt-2 text-muted-foreground">
             Selecciona tu perfil para continuar
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Tu plan actual permite hasta {maxProfilesAllowed} perfil{maxProfilesAllowed === 1 ? "" : "es"}.
           </p>
         </div>
 
@@ -147,7 +164,7 @@ export default function ProfileSelectPage() {
             </div>
           ))}
 
-          {profiles.length < MAX_PROFILES && !isAdding && (
+          {profiles.length < maxProfilesAllowed && !isAdding && (
             <div className="flex flex-col items-center gap-2">
               <button
                 onClick={startAdd}
@@ -160,6 +177,12 @@ export default function ProfileSelectPage() {
             </div>
           )}
         </div>
+
+        {profiles.length === 0 && !isAdding && (
+          <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-5 text-center text-sm text-muted-foreground">
+            Aun no tienes perfiles creados. Crea tu primer perfil para comenzar a ver contenido.
+          </div>
+        )}
 
         {isAdding && (
           <ProfileFormPanel

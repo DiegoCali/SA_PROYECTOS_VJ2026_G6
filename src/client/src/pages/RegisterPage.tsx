@@ -16,7 +16,7 @@ export default function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
 
@@ -32,15 +32,13 @@ export default function RegisterPage() {
 
     setIsLoading(true)
 
-    setTimeout(() => {
-      const result = register(name, email, password)
-      if (result.success) {
-        navigate("/elegir-plan?source=registro")
-      } else {
-        setError(result.error ?? "Error al crear la cuenta")
-      }
-      setIsLoading(false)
-    }, 500)
+    const result = await register(name, email, password)
+    if (result.success) {
+      navigate("/elegir-plan?source=registro")
+    } else {
+      setError(result.error ?? "Error al crear la cuenta")
+    }
+    setIsLoading(false)
   }
 
   return (

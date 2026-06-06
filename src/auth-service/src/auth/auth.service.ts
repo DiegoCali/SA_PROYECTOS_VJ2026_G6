@@ -53,12 +53,12 @@ export class AuthService {
 
     const user = await this.findUserByEmail(email.trim().toLowerCase());
     if (!user || user.estado !== 'ACTIVO') {
-      throw new Error('Credenciales inválidas');
+      throw new Error('Credenciales inválidas revise contraseña y correo');
     }
 
     const isValid = await bcrypt.compare(password, user.contrasena_hash);
     if (!isValid) {
-      throw new Error('Credenciales inválidas');
+      throw new Error('Credenciales inválidas revise contraseña y correo');
     }
 
     return this.createSession(user.id);

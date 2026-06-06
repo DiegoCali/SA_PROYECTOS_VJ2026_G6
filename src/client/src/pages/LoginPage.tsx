@@ -14,37 +14,18 @@ export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
     setIsLoading(true)
 
-    setTimeout(() => {
-      const result = login(email, password)
-      if (result.success) {
-        navigate("/seleccionar-perfil")
-      } else {
-        setError(result.error ?? "Error al iniciar sesion")
-      }
-      setIsLoading(false)
-    }, 500)
-  }
-
-  const handleDemoLogin = () => {
-    setEmail("demo@quetxal.tv")
-    setPassword("123456")
-    setError("")
-    setIsLoading(true)
-
-    setTimeout(() => {
-      const result = login("demo@quetxal.tv", "123456")
-      if (result.success) {
-        navigate("/seleccionar-perfil")
-      } else {
-        setError(result.error ?? "Error al iniciar sesion")
-      }
-      setIsLoading(false)
-    }, 500)
+    const result = await login(email, password)
+    if (result.success) {
+      navigate("/seleccionar-perfil")
+    } else {
+      setError(result.error ?? "Error al iniciar sesion")
+    }
+    setIsLoading(false)
   }
 
   return (
@@ -134,16 +115,6 @@ export default function LoginPage() {
             <span className="bg-background px-4 text-muted-foreground">o</span>
           </div>
         </div>
-
-        <Button
-          variant="outline"
-          className="w-full"
-          size="lg"
-          onClick={handleDemoLogin}
-          disabled={isLoading}
-        >
-          Usar cuenta demo
-        </Button>
 
         <p className="text-center text-sm text-muted-foreground">
           No tienes cuenta?{" "}

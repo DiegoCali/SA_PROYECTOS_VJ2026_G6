@@ -1,7 +1,7 @@
 import { Play, Star, Info } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
-import { motion } from "framer-motion"
+import { motion, type Variants } from "framer-motion"
 import { useRating } from "@/contexts/RatingContext"
 import { useHistory } from "@/contexts/HistoryContext"
 import type { Movie } from "@/types/movie"
@@ -14,7 +14,7 @@ interface MovieCardProps {
   isRightmostVisible?: boolean
 }
 
-const overlayVariants = {
+const overlayVariants: Variants = {
   rest: { opacity: 0, transition: { duration: 0.1 } },
   hover: { opacity: 1, transition: { delay: 0.72, duration: 0.18 } },
 }
@@ -41,13 +41,13 @@ export default function MovieCard({
     else if (isRightmostVisible) transformOrigin = "right center"
   }
 
-  const cardVariants = {
+  const cardVariants: Variants = {
     rest: { scale: 1, zIndex: 1, transformOrigin },
     hover: {
       scale: isGridMode ? 1.05 : 1.15,
       zIndex: 50,
       transformOrigin,
-      transition: { delay: 0.5, duration: 0.2, ease: "easeOut" },
+      transition: { delay: 0.5, duration: 0.2, ease: "easeOut" as const },
     },
   }
 

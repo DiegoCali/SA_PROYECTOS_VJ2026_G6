@@ -13,29 +13,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/AuthContext"
-
-// ─── Static data ────────────────────────────────────────────────────────────
-
-const planData: Record<
-  string,
-  { name: string; price: number; features: string[] }
-> = {
-  basico: {
-    name: "Basico",
-    price: 49,
-    features: ["Catalogo completo", "HD (720p)", "1 dispositivo"],
-  },
-  estandar: {
-    name: "Estandar",
-    price: 79,
-    features: ["Full HD (1080p)", "2 dispositivos", "Descargas offline"],
-  },
-  premium: {
-    name: "Premium",
-    price: 129,
-    features: ["4K Ultra HD", "4 dispositivos", "Contenido exclusivo"],
-  },
-}
+import { getPlans, paySubscription, type SubscriptionPlan } from "@/api/subscription.api"
+import { useCurrency } from "@/contexts/CurrencyContext"
+import { CURRENCIES } from "@/data/currencies"
 
 // ─── Card helpers ────────────────────────────────────────────────────────────
 
@@ -55,6 +35,10 @@ const networkLabel: Record<NonNullable<CardNetwork>, string> = {
   visa: "VISA",
   mastercard: "MC",
   amex: "AMEX",
+}
+
+function getCurrencySymbol(code: string) {
+  return CURRENCIES.find((currency) => currency.code === code)?.symbol ?? code
 }
 
 function formatCardNumber(value: string, network: CardNetwork): string {
@@ -127,12 +111,12 @@ const stepVariants = {
 
 export default function PaymentPage() {
   const { updatePlan } = useAuth()
+  const { currency } = useCurrency()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const planId = searchParams.get("plan") ?? "basico"
+  const planId = searchParams.get("plan") ?? ""
   const source = searchParams.get("source") ?? "registro"
-
-  const plan = planData[planId] ?? planData.basico
+  const currencyCode = searchParams.get("currency") ?? currency.code
 
   const [step, setStep] = useState<Step>("form")
   const [cardHolder, setCardHolder] = useState("")
@@ -140,12 +124,48 @@ export default function PaymentPage() {
   const [expiry, setExpiry] = useState("")
   const [cvv, setCvv] = useState("")
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [submitError, setSubmitError] = useState("")
   const [countdown, setCountdown] = useState(3)
+  const [plan, setPlan] = useState<SubscriptionPlan | null>(null)
+  const [isLoadingPlan, setIsLoadingPlan] = useState(true)
 
   const expiryRef = useRef<HTMLInputElement>(null)
   const cvvRef = useRef<HTMLInputElement>(null)
 
   const network = detectNetwork(cardNumber.replace(/\s/g, ""))
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadPlan() {
+      setIsLoadingPlan(true)
+      setSubmitError("")
+
+      try {
+        const response = await getPlans(currencyCode)
+        if (cancelled) return
+
+        const selected = response.plans.find((candidatePlan) => candidatePlan.id === planId) ?? null
+        setPlan(selected)
+      } catch (loadError) {
+        if (cancelled) return
+        setPlan(null)
+        setSubmitError(
+          loadError instanceof Error ? loadError.message : "No se pudo cargar el plan"
+        )
+      } finally {
+        if (!cancelled) {
+          setIsLoadingPlan(false)
+        }
+      }
+    }
+
+    void loadPlan()
+
+    return () => {
+      cancelled = true
+    }
+  }, [currencyCode, planId])
 
   const clearError = useCallback((field: string) => {
     setErrors((prev) => {
@@ -187,8 +207,15 @@ export default function PaymentPage() {
     if (formatted.length === 5) cvvRef.current?.focus()
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitError("")
+
+    if (!plan) {
+      setSubmitError("No se encontro el plan seleccionado")
+      return
+    }
+
     const errs = validate(cardHolder, cardNumber, expiry, cvv, network)
     if (Object.keys(errs).length > 0) {
       setErrors(errs)
@@ -196,10 +223,25 @@ export default function PaymentPage() {
     }
     setErrors({})
     setStep("processing")
-    setTimeout(() => {
-      updatePlan(planId)
+
+    try {
+      const [expiryMonth, expiryYear] = expiry.split("/")
+      await paySubscription({
+        plan_id: plan.id,
+        currency: plan.codigoMoneda,
+        card_number: cardNumber.replace(/\s/g, ""),
+        card_holder: cardHolder.trim(),
+        expiry_month: expiryMonth,
+        expiry_year: `20${expiryYear}`,
+      })
+      updatePlan(plan.nombre)
       setStep("success")
-    }, 1500)
+    } catch (paymentError) {
+      setStep("form")
+      setSubmitError(
+        paymentError instanceof Error ? paymentError.message : "No se pudo procesar el pago"
+      )
+    }
   }
 
   return (
@@ -223,6 +265,25 @@ export default function PaymentPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-12 md:px-6">
+        {submitError && step === "form" && (
+          <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-500">
+            {submitError}
+          </div>
+        )}
+
+        {isLoadingPlan && (
+          <div className="py-16 text-center text-muted-foreground">
+            Cargando datos del plan...
+          </div>
+        )}
+
+        {!isLoadingPlan && !plan && (
+          <div className="py-16 text-center text-muted-foreground">
+            No se encontro el plan solicitado.
+          </div>
+        )}
+
+        {!isLoadingPlan && plan && (
         <AnimatePresence mode="wait">
           {step === "form" && (
             <motion.div
@@ -403,7 +464,8 @@ export default function PaymentPage() {
                       size="lg"
                       className="w-full text-base"
                     >
-                      Pagar Q{plan.price}/mes
+                      Pagar {getCurrencySymbol(plan.codigoMoneda)}
+                      {plan.precioMonto.toFixed(2)}/mes
                     </Button>
                   </form>
                 </div>
@@ -415,26 +477,32 @@ export default function PaymentPage() {
                       Resumen
                     </h2>
                     <div className="mb-4 flex items-center justify-between">
-                      <span className="text-foreground">Plan {plan.name}</span>
+                      <span className="text-foreground">Plan {plan.nombre}</span>
                       <span className="font-bold text-foreground">
-                        Q{plan.price}
+                        {getCurrencySymbol(plan.codigoMoneda)}
+                        {plan.precioMonto.toFixed(2)}
                       </span>
                     </div>
                     <ul className="mb-4 space-y-2 border-t border-border pt-4">
-                      {plan.features.map((f) => (
+                      {[
+                        `Hasta ${plan.maxPerfiles} perfil${plan.maxPerfiles === 1 ? "" : "es"}`,
+                        `Calidad ${plan.calidadVideo}`,
+                        plan.descripcion,
+                      ].map((feature) => (
                         <li
-                          key={f}
+                          key={feature}
                           className="flex items-center gap-2 text-sm text-muted-foreground"
                         >
                           <CheckCircle className="h-4 w-4 flex-shrink-0 text-primary" />
-                          {f}
+                          {feature}
                         </li>
                       ))}
                     </ul>
                     <div className="flex items-center justify-between border-t border-border pt-4 text-sm font-semibold">
                       <span>Total mensual</span>
                       <span className="text-lg text-foreground">
-                        Q{plan.price}
+                        {getCurrencySymbol(plan.codigoMoneda)}
+                        {plan.precioMonto.toFixed(2)}
                       </span>
                     </div>
                     <p className="mt-3 text-center text-xs text-muted-foreground">
@@ -489,7 +557,7 @@ export default function PaymentPage() {
                 <p className="mt-2 text-muted-foreground">
                   Ya tienes acceso al plan{" "}
                   <span className="font-semibold text-foreground">
-                    {plan.name}
+                    {plan.nombre}
                   </span>
                   .
                 </p>
@@ -503,6 +571,7 @@ export default function PaymentPage() {
             </motion.div>
           )}
         </AnimatePresence>
+        )}
       </main>
     </div>
   )

@@ -1,0 +1,43 @@
+const rawApiGatewayUrl = import.meta.env.VITE_API_GATEWAY_URL?.trim() ?? ""
+
+export const API_GATEWAY_URL = rawApiGatewayUrl.replace(/\/$/, "")
+
+function joinApiPath(path: string) {
+  return `${API_GATEWAY_URL}${path.startsWith("/") ? path : `/${path}`}`
+}
+
+export const API_ROUTES = {
+  health: "/api/health",
+  auth: {
+    register: "/api/auth/register",
+    login: "/api/auth/login",
+    logout: "/api/auth/logout",
+    validateSession: "/api/auth/session/validate",
+    updateCredentials: "/api/auth/credentials",
+  },
+  profiles: {
+    list: "/api/profiles",
+    create: "/api/profiles",
+    update: (profileId: string) => `/api/profiles/${profileId}`,
+    remove: (profileId: string) => `/api/profiles/${profileId}`,
+    select: (profileId: string) => `/api/profiles/${profileId}/select`,
+  },
+  subscriptions: {
+    plans: "/api/plans",
+    pay: "/api/subscriptions/pay",
+    status: "/api/subscriptions/status",
+    detail: "/api/subscriptions/detail",
+    cancel: "/api/subscriptions/cancel",
+    changePlan: "/api/subscriptions/change-plan",
+  },
+  fx: {
+    exchangeRate: (from: string, to: string) =>
+      `/api/fx-service/exchange-rate/${from}/${to}`,
+    multipleRates: "/api/fx-service/multiple-rates",
+    convert: "/api/fx-service/convert",
+  },
+} as const
+
+export function buildApiUrl(path: string) {
+  return joinApiPath(path)
+}
