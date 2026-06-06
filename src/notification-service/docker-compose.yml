@@ -1,6 +1,32 @@
 version: '3.8'
 services:
   notification-service:
-    build: .
+    build:
+      context: ../..
+      dockerfile: src/notification-service/Dockerfile
+    env_file: ./.env.example
+    ports:
+      - "3004:3004"
+      - "50054:50054"
     environment:
-      - RABBITMQ_HOST=rabbitmq
+      DB_HOST: notification-service-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DB_NAME: notification_service_db
+      HTTP_PORT: 3004
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: 50054
+    depends_on:
+      - notification-service-db
+
+  notification-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: notification_service_db
+    volumes:
+      - ./ddl:/docker-entrypoint-initdb.d
+    ports:
+      - "5436:5432"
