@@ -24,10 +24,9 @@ En esta carpeta se incluyen los diagramas del módulo. Cada diagrama debe conser
 - **Diagrama de Secuencias**
   - Archivo editable: [secuencia_notificaciones_correo.drawio](./secuencia_notificaciones_correo.drawio)
   - Archivo exportado: [secuencia_notificaciones_correo.svg](./secuencia_notificaciones_correo.svg)
-
-### Diagramas pendientes
-
 - **Diagrama Entidad-Relación**
+  - Archivo editable: [er_notificaciones_correo.drawio](./er_notificaciones_correo.drawio)
+  - Archivo exportado: [er_notificaciones_correo.svg](./er_notificaciones_correo.svg)
 
 ## CDU07 - Gestión de Notificaciones por Correo
 
@@ -42,6 +41,21 @@ En esta carpeta se incluyen los diagramas del módulo. Cada diagrama debe conser
 ### Diagrama de Secuencias
 
 ![](./secuencia_notificaciones_correo.svg)
+
+### Diagrama Entidad-Relación
+
+![](./er_notificaciones_correo.svg)
+
+### Modelo de base de datos del microservicio
+
+Según `../base_datos_normalizada.md`, el microservicio de notificaciones solo requiere persistir la trazabilidad de los correos procesados. La tabla `usuarios` aparece en el diagrama únicamente como referencia externa al `auth-service`.
+
+| Entidad | Responsabilidad |
+| ------- | --------------- |
+| `notificaciones_correo` | Registra cada notificación por correo, su destinatario, tipo, asunto, estado y fecha de envío. |
+| `usuarios` | Referencia externa para identificar al usuario destinatario mediante `usuario_id`. |
+
+No se modelan plantillas, preferencias, colas, reintentos, pagos ni contenidos dentro de este microservicio.
 
 
 ## Tabla CDU07 - Gestionar notificaciones por correo
