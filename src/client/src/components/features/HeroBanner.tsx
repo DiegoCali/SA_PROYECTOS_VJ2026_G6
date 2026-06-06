@@ -1,4 +1,5 @@
 import { Play, Info, Star } from "lucide-react"
+import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Link } from "react-router-dom"
@@ -8,8 +9,13 @@ import { useRating } from "@/contexts/RatingContext"
 
 export default function HeroBanner() {
   const featuredMovie = FEATURED_MOVIES[0]
-  const { getCommunityAverage } = useRating()
+  const { getCommunityAverage, getCommunityCount, ensureMovieRatingData } = useRating()
   const communityAvg = getCommunityAverage(featuredMovie.id)
+  const communityCount = getCommunityCount(featuredMovie.id)
+
+  useEffect(() => {
+    void ensureMovieRatingData(featuredMovie.id)
+  }, [ensureMovieRatingData, featuredMovie.id])
 
   return (
     <div className="relative mt-16 h-[70vh] min-h-[500px] w-full overflow-hidden">
@@ -46,10 +52,10 @@ export default function HeroBanner() {
               <div className="flex items-center gap-1">
                 <Star className="h-4 w-4 fill-chart-4 text-chart-4" />
                 <span className="text-sm font-medium text-foreground">
-                  {featuredMovie.rating}
+                  {communityCount > 0 ? communityAvg.toFixed(1) : "Sin calificar"}
                 </span>
               </div>
-              {communityAvg > 0 && (
+              {communityCount > 0 && (
                 <Badge variant="secondary" className="gap-1">
                   <Star className="h-3 w-3 fill-chart-4 text-chart-4" />
                   {communityAvg.toFixed(1)} comunidad

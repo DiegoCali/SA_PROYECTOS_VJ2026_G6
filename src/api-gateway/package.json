@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../protobufs/fx_service.proto','src/proto/fx_service.proto');fs.copyFileSync('../protobufs/auth.proto','src/proto/auth.proto');fs.copyFileSync('../protobufs/auth-service-subscription-service/subscription.proto','src/proto/subscription.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
+    "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../protobufs/fx_service.proto','src/proto/fx_service.proto');fs.copyFileSync('../protobufs/auth.proto','src/proto/auth.proto');fs.copyFileSync('../protobufs/auth-service-subscription-service/subscription.proto','src/proto/subscription.proto');fs.copyFileSync('../protobufs/rating.proto','src/proto/rating.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
     "prebuild": "npm run sync:proto",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

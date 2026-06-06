@@ -12,11 +12,13 @@ services:
     environment:
       - FX_SERVICE_HOST=fx-service
       - AUTH_SERVICE_HOST=auth-service
+      - RATING_SERVICE_HOST=rating-service
       - SUBSCRIPTION_SERVICE_HOST=subscription-service
       - SUBSCRIPTION_SERVICE_PORT=50052
     depends_on:
       - auth-service
       - subscription-service
+      - rating-service
       - catalog-service
 
   auth-service:
@@ -86,6 +88,12 @@ services:
   rating-service:
     build: ./src/rating-service
     env_file: ./src/rating-service/.env.example
+    ports:
+      - "50055:50055"
+    environment:
+      - DB_HOST=rating-service-db
+      - DB_PORT=5432
+      - GRPC_HOST=0.0.0.0
     depends_on:
       - rating-service-db
   rating-service-db:
