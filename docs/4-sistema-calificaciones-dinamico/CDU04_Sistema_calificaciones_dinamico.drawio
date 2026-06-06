@@ -1,0 +1,80 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="CDU04_Sistema_Calificaciones_Dinamico">
+    <mxGraphModel dx="1414" dy="895" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cdu04-boundary" parent="1" style="swimlane;startSize=0;labelBackgroundColor=default;" value="Sistema de Calificaciones Dinámico" vertex="1">
+          <mxGeometry height="500" width="620" x="260" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cdu04-1" parent="cdu04-boundary" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU04.1&lt;/div&gt;Calificar contenido" vertex="1">
+          <mxGeometry height="70" width="160" x="60" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="cdu04-2" parent="cdu04-boundary" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU04.2&lt;/div&gt;Calificar con estrellas" vertex="1">
+          <mxGeometry height="70" width="170" x="300" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="cdu04-3" parent="cdu04-boundary" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU04.3&lt;/div&gt;Recomendar con pulgar arriba/abajo" vertex="1">
+          <mxGeometry height="80" width="190" x="290" y="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cdu04-4" parent="cdu04-boundary" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU04.4&lt;/div&gt;Consultar catálogo con recomendación" vertex="1">
+          <mxGeometry height="80" width="190" x="55" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="cdu04-5" parent="cdu04-boundary" style="ellipse;whiteSpace=wrap;html=1;" value="&lt;div&gt;CDU04.5&lt;/div&gt;Calcular porcentaje global de recomendación" vertex="1">
+          <mxGeometry height="85" width="210" x="330" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="usuario" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="130" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="catalogo-externo" parent="1" style="ellipse;whiteSpace=wrap;html=1;dashed=1;" value="&lt;div&gt;CDU03&lt;/div&gt;Gestión de catálogo de contenidos" vertex="1">
+          <mxGeometry height="80" width="200" x="940" y="395" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-usuario-calificar" edge="1" parent="1" source="usuario" target="cdu04-1" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-usuario-consultar" edge="1" parent="1" source="usuario" target="cdu04-4" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-estrellas" edge="1" parent="cdu04-boundary" source="cdu04-2" target="cdu04-1" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=classic;endFill=1;entryX=1;entryY=0.25;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="label-estrellas" connectable="0" parent="edge-estrellas" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;extends&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.05" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-pulgar" edge="1" parent="cdu04-boundary" source="cdu04-3" target="cdu04-1" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=classic;endFill=1;entryX=1;entryY=0.75;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="label-pulgar" connectable="0" parent="edge-pulgar" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;extends&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.06" y="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-calificar-calculo" edge="1" parent="cdu04-boundary" source="cdu04-1" target="cdu04-5" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=classic;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="label-calificar-calculo" connectable="0" parent="edge-calificar-calculo" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;includes&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.1" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-consultar-calculo" edge="1" parent="cdu04-boundary" source="cdu04-4" target="cdu04-5" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=classic;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="label-consultar-calculo" connectable="0" parent="edge-consultar-calculo" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;includes&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.08" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-catalogo-calculo" edge="1" parent="1" source="catalogo-externo" target="cdu04-5" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=classic;endFill=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="label-catalogo-calculo" connectable="0" parent="edge-catalogo-calculo" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;includes&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" x="0.05" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

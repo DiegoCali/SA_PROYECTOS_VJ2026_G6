@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="9Y7sCTWd4BJuw0b5l-uV">
+    <mxGraphModel dx="978" dy="544" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-52" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b&gt;CDU04 - Entidad Relación: Sistema de Calificaciones Dinámico&lt;/b&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="640" x="230" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-53" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;" value="calificaciones" vertex="1">
+          <mxGeometry height="300" width="260" x="390" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-54" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="id : uuid PK" vertex="1">
+          <mxGeometry height="30" width="260" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-55" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="perfil_id : uuid FK externo" vertex="1">
+          <mxGeometry height="30" width="260" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-56" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="contenido_id : uuid FK externo" vertex="1">
+          <mxGeometry height="30" width="260" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-57" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="tipo_calificacion : varchar" vertex="1">
+          <mxGeometry height="30" width="260" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-58" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="estrellas : integer nullable" vertex="1">
+          <mxGeometry height="30" width="260" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-59" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="recomendado : boolean nullable" vertex="1">
+          <mxGeometry height="30" width="260" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-60" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="create_at : timestamp" vertex="1">
+          <mxGeometry height="30" width="260" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-61" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="update_at : timestamp" vertex="1">
+          <mxGeometry height="30" width="260" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-62" parent="Dd-OIfRC-Rcln3XBiPnI-53" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;fontStyle=2;" value="UK(perfil_id, contenido_id)" vertex="1">
+          <mxGeometry height="30" width="260" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-63" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=48;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;dashed=1;" value="perfiles&lt;div&gt;&lt;font style=&quot;font-size: 11px;&quot;&gt;Dependencia externa CDU01&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="138" width="220" x="80" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-64" parent="Dd-OIfRC-Rcln3XBiPnI-63" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="id : uuid PK" vertex="1">
+          <mxGeometry height="30" width="220" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-65" parent="Dd-OIfRC-Rcln3XBiPnI-63" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="usuario_id : uuid FK" vertex="1">
+          <mxGeometry height="30" width="220" y="78" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-66" parent="Dd-OIfRC-Rcln3XBiPnI-63" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="nombre_visible : varchar" vertex="1">
+          <mxGeometry height="30" width="220" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-67" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=48;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;dashed=1;" value="contenidos&lt;div&gt;&lt;font style=&quot;font-size: 11px;&quot;&gt;Dependencia externa CDU03&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="168" width="230" x="760" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-68" parent="Dd-OIfRC-Rcln3XBiPnI-67" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="id : uuid PK" vertex="1">
+          <mxGeometry height="30" width="230" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-69" parent="Dd-OIfRC-Rcln3XBiPnI-67" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="titulo : varchar" vertex="1">
+          <mxGeometry height="30" width="230" y="78" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-70" parent="Dd-OIfRC-Rcln3XBiPnI-67" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="tipo_contenido : varchar" vertex="1">
+          <mxGeometry height="30" width="230" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-71" parent="Dd-OIfRC-Rcln3XBiPnI-67" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="estado : varchar" vertex="1">
+          <mxGeometry height="30" width="230" y="138" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-72" edge="1" parent="1" source="Dd-OIfRC-Rcln3XBiPnI-63" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" target="Dd-OIfRC-Rcln3XBiPnI-53" value="1 : N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-73" edge="1" parent="1" source="Dd-OIfRC-Rcln3XBiPnI-67" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" target="Dd-OIfRC-Rcln3XBiPnI-53" value="1 : N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-74" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="El porcentaje global de recomendación no se persiste como tabla propia: se calcula dinámicamente desde calificaciones.recomendado y/o calificaciones.estrellas." vertex="1">
+          <mxGeometry height="95" width="460" x="330" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="Dd-OIfRC-Rcln3XBiPnI-75" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="Reglas del CDU04:&lt;br/&gt;1. Un perfil puede calificar un contenido una sola vez; posteriores acciones actualizan el registro.&lt;br/&gt;2. tipo_calificacion diferencia estrellas de recomendado.&lt;br/&gt;3. estrellas y recomendado son excluyentes según el tipo seleccionado." vertex="1">
+          <mxGeometry height="110" width="470" x="330" y="690" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
