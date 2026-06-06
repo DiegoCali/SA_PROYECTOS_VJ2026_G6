@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="cdu07-notificaciones-actividad" name="Diagrama de Actividad">
-        <mxGraphModel dx="2100" dy="1126" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="2500" background="#ffffff" math="0" shadow="0">
+        <mxGraphModel dx="1750" dy="938" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="2500" background="#ffffff" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -22,7 +22,7 @@
                 <mxCell id="header-system" value="Sistema" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="40" y="80" width="360" height="50" as="geometry"/>
                 </mxCell>
-                <mxCell id="header-origin" value="Módulo origen" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                <mxCell id="header-origin" value="API Gateway" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="400" y="80" width="770" height="50" as="geometry"/>
                 </mxCell>
                 <mxCell id="header-notification" value="Servicio de notificaciones por correo" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
@@ -40,18 +40,18 @@
                 <mxCell id="dec-requires-notification" value="¿Evento requiere notificación?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="145" y="340" width="150" height="120" as="geometry"/>
                 </mxCell>
-                <mxCell id="origin-determine" value="Determinar tipo de evento" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                <mxCell id="origin-determine" value="Determinar tipo de evento" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
                     <mxGeometry x="470" y="515" width="220" height="60" as="geometry"/>
                 </mxCell>
-                <mxCell id="2" style="edgeStyle=none;html=1;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="dec-notification-type" target="origin-new-content" edge="1">
+                <mxCell id="2" style="edgeStyle=none;html=1;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="dec-notification-type" target="origin-new-content">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="3" value="&lt;span style=&quot;font-family: monospace; font-size: 0px; text-align: start; background-color: rgb(251, 251, 251);&quot;&gt;%3CmxGraphModel%3E%3Croot%3E%3CmxCell%20id%3D%220%22%2F%3E%3CmxCell%20id%3D%221%22%20parent%3D%220%22%2F%3E%3CmxCell%20id%3D%222%22%20value%3D%22Nueva%20publicaci%C3%B3n%22%20style%3D%22edgeLabel%3Bhtml%3D1%3Balign%3Dcenter%3BverticalAlign%3Dmiddle%3Bresizable%3D0%3Bpoints%3D%5B%5D%3BfontSize%3D12%3BlabelBackgroundColor%3D%23ffffff%3B%22%20vertex%3D%221%22%20connectable%3D%220%22%20parent%3D%221%22%3E%3CmxGeometry%20x%3D%221321.58%22%20y%3D%22701%22%20as%3D%22geometry%22%2F%3E%3C%2FmxCell%3E%3C%2Froot%3E%3C%2FmxGraphModel%3E&lt;/span&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2">
+                <mxCell id="3" value="&lt;span style=&quot;font-family: monospace; font-size: 0px; text-align: start; background-color: rgb(251, 251, 251);&quot;&gt;%3CmxGraphModel%3E%3Croot%3E%3CmxCell%20id%3D%220%22%2F%3E%3CmxCell%20id%3D%221%22%20parent%3D%220%22%2F%3E%3CmxCell%20id%3D%222%22%20value%3D%22Nueva%20publicaci%C3%B3n%22%20style%3D%22edgeLabel%3Bhtml%3D1%3Balign%3Dcenter%3BverticalAlign%3Dmiddle%3Bresizable%3D0%3Bpoints%3D%5B%5D%3BfontSize%3D12%3BlabelBackgroundColor%3D%23ffffff%3B%22%20vertex%3D%221%22%20connectable%3D%220%22%20parent%3D%221%22%3E%3CmxGeometry%20x%3D%221321.58%22%20y%3D%22701%22%20as%3D%22geometry%22%2F%3E%3C%2FmxCell%3E%3C%2Froot%3E%3C%2FmxGraphModel%3E&lt;/span&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" connectable="0" vertex="1" parent="2">
                     <mxGeometry x="-0.1663" y="-1" relative="1" as="geometry">
                         <mxPoint as="offset"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="4" value="Nueva publicación" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2">
+                <mxCell id="4" value="Nueva publicación" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" connectable="0" vertex="1" parent="2">
                     <mxGeometry x="-0.2149" y="3" relative="1" as="geometry">
                         <mxPoint x="14" y="6" as="offset"/>
                     </mxGeometry>
@@ -125,7 +125,7 @@
                 <mxCell id="e-start-detect" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=1;" parent="1" source="start" target="sys-detect" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="e-detect-requires" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=1;" parent="1" source="sys-detect" target="dec-requires-notification" edge="1">
+                <mxCell id="e-detect-requires" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=1;" edge="1" parent="1" source="sys-detect" target="dec-requires-notification">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
                 <mxCell id="e-requires-no" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=1;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dec-requires-notification" target="sys-no-send" edge="1">
@@ -148,7 +148,7 @@
                         <mxPoint x="46" y="13" as="offset"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="e-determine-type" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=1;" parent="1" source="origin-determine" target="dec-notification-type" edge="1">
+                <mxCell id="e-determine-type" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=1;" edge="1" parent="1" source="origin-determine" target="dec-notification-type">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
                 <mxCell id="e-type-register" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="dec-notification-type" target="origin-register" edge="1">
