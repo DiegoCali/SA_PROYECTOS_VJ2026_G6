@@ -13,9 +13,12 @@ services:
     environment:
       - FX_SERVICE_HOST=fx-service
       - AUTH_SERVICE_HOST=auth-service
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
     depends_on:
       - fx-service
       - auth-service
+      - subscription-service
       - catalog-service
 
   auth-service:
@@ -40,12 +43,27 @@ services:
       - ./src/auth-service/ddl:/docker-entrypoint-initdb.d
 
   subscription-service:
-    build: ./src/subscription-service
-    env_file: ./src/subscription-service/.env.example
+    build:
+      context: .
+      dockerfile: src/subscription-service/Dockerfile
+    ports:
+      - "3002:3002"
+      - "50052:50052"
+    env_file:
+      - ./src/subscription-service/.env.example
+    environment:
+      - DB_HOST=subscription-service-db
+      - GRPC_HOST=0.0.0.0
+      - FX_SERVICE_HOST=fx-service
+      - FX_SERVICE_PORT=50056
+      - FX_SERVICE_ENABLED=true
     depends_on:
       - subscription-service-db
+      - fx-service
   subscription-service-db:
     image: postgres:15-alpine
+    ports:
+      - "5434:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
