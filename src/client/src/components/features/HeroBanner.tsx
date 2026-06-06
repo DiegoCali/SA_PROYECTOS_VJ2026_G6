@@ -1,15 +1,32 @@
 import { Play, Info, Star } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
-import { FEATURED_MOVIES } from "@/data/movies"
 import { useRating } from "@/contexts/RatingContext"
+import { getFeaturedMovies } from "@/api/movies.api"
+import type { Movie } from "@/types/movie"
+
+const BACKDROP_PLACEHOLDER =
+  "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1920&h=1080&fit=crop"
 
 export default function HeroBanner() {
-  const featuredMovie = FEATURED_MOVIES[0]
+  const [featuredMovie, setFeaturedMovie] = useState<Movie | null>(null)
   const { getCommunityAverage, getCommunityCount, ensureMovieRatingData } = useRating()
+
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      const movies = await getFeaturedMovies()
+      if (movies.length > 0) {
+        setFeaturedMovie(movies[0])
+      }
+    }
+    void fetchFeatured()
+  }, [])
+
+  if (!featuredMovie) return null
+
   const communityAvg = getCommunityAverage(featuredMovie.id)
   const communityCount = getCommunityCount(featuredMovie.id)
 
@@ -21,7 +38,7 @@ export default function HeroBanner() {
     <div className="relative mt-16 h-[70vh] min-h-[500px] w-full overflow-hidden">
       <div className="absolute inset-0">
         <img
-          src={featuredMovie.backdrop}
+          src={featuredMovie.backdrop || BACKDROP_PLACEHOLDER}
           alt={featuredMovie.title}
           className="h-full w-full object-cover"
         />

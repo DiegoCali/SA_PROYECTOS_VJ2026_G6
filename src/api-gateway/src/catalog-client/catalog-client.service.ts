@@ -29,7 +29,6 @@ interface ContentResponse {
     clasificacion_edad: string;
     url_poster: string;    
     generos: string[];
-    porcentaje_recomendacion: number;
 }
 
 interface GetContentResponse {

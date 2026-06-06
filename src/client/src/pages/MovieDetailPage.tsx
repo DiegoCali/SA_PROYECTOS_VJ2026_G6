@@ -14,29 +14,51 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import StarRating from "@/components/features/StarRating"
-import { getMovieById } from "@/api/movies.api"
+import { getContentDetail } from "@/api/catalog.api"
 import { useRating } from "@/contexts/RatingContext"
 import { GENRE_LABELS, type Genre } from "@/types/movie"
 import EpisodesSection from "./movie-detail/EpisodesSection"
+import type { Movie } from "@/types/movie"
 
 export default function MovieDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const movie = getMovieById(Number(id))
+  const [movie, setMovie] = useState<Movie | null>(null)
+  const [loading, setLoading] = useState(true)
   const {
     rateMovie,
     getUserRating,
     getCommunityAverage,
     getCommunityCount,
     ensureMovieRatingData,
-  } =
-    useRating()
+  } = useRating()
   const [ratingError, setRatingError] = useState("")
+
+  useEffect(() => {
+    if (!id) return
+    const fetchContent = async () => {
+      setLoading(true)
+      const detail = await getContentDetail(id)
+      if (detail) {
+        setMovie(detail.movie)
+      }
+      setLoading(false)
+    }
+    void fetchContent()
+  }, [id])
 
   useEffect(() => {
     if (!movie) return
     void ensureMovieRatingData(movie.id)
   }, [ensureMovieRatingData, movie])
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center pt-16">
+        <p className="text-muted-foreground">Cargando contenido...</p>
+      </div>
+    )
+  }
 
   if (!movie) {
     return (

@@ -31,10 +31,6 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
       c.duracion_minutos,
       c.clasificacion_edad,
       c.url_poster,
-      COALESCE(
-        (SELECT AVG(calificacion) FROM calificaciones WHERE contenido_id = c.id),
-        0
-      ) as calificacion_promedio,
       ARRAY_AGG(DISTINCT g.nombre) as generos
     FROM contenido c
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
@@ -90,10 +86,6 @@ export async function getContentDetail({ id }: { id: string }) {
   const contentResult = await pool.query(
     `SELECT 
       c.*,
-      COALESCE(
-        (SELECT AVG(calificacion) FROM calificaciones WHERE contenido_id = c.id),
-        0
-      ) as calificacion_promedio,
       ARRAY_AGG(DISTINCT g.nombre) as generos
     FROM contenido c
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id

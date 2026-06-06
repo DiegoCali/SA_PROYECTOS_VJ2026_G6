@@ -33,6 +33,12 @@ export const API_ROUTES = {
   ratings: {
     base: (contentId: number | string) => `/api/ratings/${contentId}`,
   },
+  catalog: {
+    search: "/api/search/content",
+    genres: "/api/search/genres",
+    filters: "/api/search/filters",
+    detail: (id: string) => `/api/content/${id}`,
+  },
   fx: {
     exchangeRate: (from: string, to: string) =>
       `/api/fx-service/exchange-rate/${from}/${to}`,

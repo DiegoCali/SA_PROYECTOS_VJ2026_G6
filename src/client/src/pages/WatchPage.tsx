@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 import { getMovieById } from "@/api/movies.api"
 import { useHistory } from "@/contexts/HistoryContext"
 import { getEpisodesForSeason } from "@/lib/utils"
+import type { Movie } from "@/types/movie"
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -33,8 +34,17 @@ type Quality = "1080p" | "720p" | "480p" | "Auto"
 
 export default function WatchPage() {
   const { id } = useParams<{ id: string }>()
-  const movie = getMovieById(Number(id))
   const { updateProgress, getProgress } = useHistory()
+  const [movie, setMovie] = useState<Movie | undefined>(undefined)
+
+  useEffect(() => {
+    if (!id) return
+    const fetchMovie = async () => {
+      const result = await getMovieById(id)
+      setMovie(result)
+    }
+    void fetchMovie()
+  }, [id])
 
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)

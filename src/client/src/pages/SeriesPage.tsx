@@ -1,9 +1,9 @@
-import { useState, useMemo } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { Search } from "lucide-react"
 import MovieCard from "@/components/features/MovieCard"
 import ContentFiltersBar from "@/components/features/ContentFiltersBar"
-import { getMoviesByType } from "@/api/movies.api"
-import type { Genre } from "@/types/movie"
+import { getMoviesByGenre, getMoviesByType } from "@/api/movies.api"
+import type { Genre, Movie } from "@/types/movie"
 
 const genres: Genre[] = [
   "accion",
@@ -28,30 +28,48 @@ const sortOptions = [
 export default function SeriesPage() {
   const [genreFilter, setGenreFilter] = useState("")
   const [sortBy, setSortBy] = useState("popular")
+  const [series, setSeries] = useState<Movie[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchSeries = async () => {
+      setLoading(true)
+      const results = genreFilter
+        ? await getMoviesByGenre(genreFilter)
+        : await getMoviesByType("series")
+      setSeries(results)
+      setLoading(false)
+    }
+    void fetchSeries()
+  }, [genreFilter])
 
   const filteredSeries = useMemo(() => {
-    let result = getMoviesByType("series")
-
-    if (genreFilter) {
-      result = result.filter((m) => m.genre.includes(genreFilter))
-    }
+    let result = [...series]
 
     switch (sortBy) {
       case "newest":
-        result = [...result].sort((a, b) => b.year - a.year)
+        result = result.sort((a, b) => b.year - a.year)
         break
       case "rating":
-        result = [...result].sort((a, b) => b.rating - a.rating)
+        result = result.sort((a, b) => b.rating - a.rating)
         break
       case "title":
-        result = [...result].sort((a, b) => a.title.localeCompare(b.title))
+        result = result.sort((a, b) => a.title.localeCompare(b.title))
         break
       default:
-        result = [...result].sort((a, b) => b.votes - a.votes)
+        result = result.sort((a, b) => b.votes - a.votes)
     }
 
     return result
-  }, [genreFilter, sortBy])
+  }, [series, sortBy])
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center pt-20">
+        <p className="text-muted-foreground">Cargando series...</p>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen pt-20 pb-12">
@@ -76,8 +94,8 @@ export default function SeriesPage() {
 
         {filteredSeries.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredSeries.map((series) => (
-              <MovieCard key={series.id} movie={series} mode="grid" />
+            {filteredSeries.map((s) => (
+              <MovieCard key={s.id} movie={s} mode="grid" />
             ))}
           </div>
         ) : (

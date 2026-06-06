@@ -26,32 +26,6 @@ CREATE TABLE IF NOT EXISTS contenido_generos (
     PRIMARY KEY (contenido_id, genero_id)
 );
 
--- Función para calcular porcentaje de recomendación
-CREATE OR REPLACE FUNCTION calcular_porcentaje_recomendacion(p_contenido_id UUID)
-RETURNS FLOAT AS $$
-BEGIN
-    RETURN 75.5; -- Mock por ahora
-END;
-$$ LANGUAGE plpgsql;
-
--- Vista de catálogo
-CREATE OR REPLACE VIEW vista_catalogo AS
-SELECT 
-    c.id,
-    c.titulo,
-    c.sinopsis,
-    c.tipo_contenido,
-    c.anio_estreno,
-    c.duracion_minutos,
-    c.clasificacion_edad,
-    c.url_poster,
-    calcular_porcentaje_recomendacion(c.id) as porcentaje_recomendacion,
-    ARRAY_AGG(DISTINCT g.nombre) as generos
-FROM contenido c
-LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
-LEFT JOIN generos g ON cg.genero_id = g.id
-GROUP BY c.id;
-
 -- Datos de ejemplo
 INSERT INTO generos (nombre) VALUES 
 ('Acción'), ('Comedia'), ('Drama'), ('Ciencia Ficción')

@@ -1,6 +1,6 @@
 export interface WatchProgress {
   profileId: string
-  movieId: number
+  movieId: string
   progress: number
   currentTimeMin: number
   season?: number

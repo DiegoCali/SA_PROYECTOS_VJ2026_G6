@@ -6,13 +6,13 @@ import { STORAGE_KEYS } from "@/lib/storage"
 interface HistoryContextState {
   history: WatchProgress[]
   updateProgress: (
-    movieId: number,
+    movieId: string,
     progress: number,
     currentTimeMin: number,
     season?: number,
     episode?: number
   ) => void
-  getProgress: (movieId: number) => WatchProgress | undefined
+  getProgress: (movieId: string) => WatchProgress | undefined
   getContinueWatching: () => WatchProgress[]
   clearHistory: () => void
 }
@@ -55,7 +55,7 @@ export function HistoryProvider({ children }: { children: React.ReactNode }) {
 
   const updateProgress = React.useCallback(
     (
-      movieId: number,
+      movieId: string,
       progress: number,
       currentTimeMin: number,
       season?: number,
@@ -88,7 +88,7 @@ export function HistoryProvider({ children }: { children: React.ReactNode }) {
   )
 
   const getProgress = React.useCallback(
-    (movieId: number) => {
+    (movieId: string) => {
       return profileHistory.find((h) => h.movieId === movieId)
     },
     [profileHistory]
