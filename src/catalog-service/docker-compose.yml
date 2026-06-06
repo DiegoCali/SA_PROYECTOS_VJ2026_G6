@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: admin123
     ports:
-      - "5433:5432"  # Usa 5433 en Windows para evitar conflicto
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./ddl/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -27,15 +27,17 @@ services:
     container_name: catalog_microservice
     restart: unless-stopped
     environment:
-      PORT: 8001
       DB_HOST: postgres_db
-      DB_PORT: 5432  # Puerto interno - NO CAMBIAR
+      DB_PORT: 5432
       DB_NAME: catalog_db
       DB_USER: postgres
       DB_PASSWORD: admin123
       NODE_ENV: production
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: 50053
     ports:
-      - "8001:8001"  # Puedes cambiarlo a 8002 si también hay conflicto
+      - "8001:8001"
+      - "50053:50053"
     depends_on:
       postgres_db:
         condition: service_healthy

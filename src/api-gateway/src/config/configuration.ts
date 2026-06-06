@@ -1,8 +1,4 @@
-export default () => ({
-  fxService: {
-    host: process.env.FX_SERVICE_HOST || 'localhost',
-    port: parseInt(process.env.FX_SERVICE_PORT, 10) || 50056,
-  },
+export default () => ({  
   authService: {
     host: process.env.AUTH_SERVICE_HOST || 'localhost',
     port: parseInt(process.env.AUTH_SERVICE_PORT, 10) || 50051,
@@ -11,9 +7,21 @@ export default () => ({
     host: process.env.SUBSCRIPTION_SERVICE_HOST || 'localhost',
     port: parseInt(process.env.SUBSCRIPTION_SERVICE_PORT, 10) || 50052,
   },
+  catalogService: {
+    host: process.env.CATALOG_SERVICE_HOST || 'localhost',
+    port: parseInt(process.env.CATALOG_SERVICE_PORT, 10) || 50053,
+  },
+  historyService: {
+    host: process.env.HISTORY_SERVICE_HOST || 'localhost',
+    port: parseInt(process.env.HISTORY_SERVICE_PORT, 10) || 50054,
+  },
   ratingService: {
     host: process.env.RATING_SERVICE_HOST || 'localhost',
     port: parseInt(process.env.RATING_SERVICE_PORT, 10) || 50055,
+  },
+  fxService: {
+    host: process.env.FX_SERVICE_HOST || 'localhost',
+    port: parseInt(process.env.FX_SERVICE_PORT, 10) || 50056,
   },
   http: {
     port: parseInt(process.env.HTTP_PORT, 10) || 3000,

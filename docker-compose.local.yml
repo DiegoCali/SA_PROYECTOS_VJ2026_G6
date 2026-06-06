@@ -15,6 +15,8 @@ services:
       - RATING_SERVICE_HOST=rating-service
       - SUBSCRIPTION_SERVICE_HOST=subscription-service
       - SUBSCRIPTION_SERVICE_PORT=50052
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
     depends_on:
       - auth-service
       - subscription-service
@@ -73,7 +75,12 @@ services:
 
   catalog-service:
     build: ./src/catalog-service
-    env_file: ./src/catalog-service/.env.example
+    ports:
+      - "50053:50053"
+    env_file: ./src/catalog-service/.env.docker
+    environment:
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50053
     depends_on:
       - catalog-service-db
   catalog-service-db:
