@@ -11,7 +11,7 @@ export class HealthController {
   info() {
     return {
       service: 'notification-service',
-      description: 'Microservicio de notificaciones por correo usando gRPC y SMTP',
+      description: 'Microservicio de notificaciones por correo SMTP',
     };
   }
 }

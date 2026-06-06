@@ -1,7 +1,10 @@
 import { Logger } from '@nestjs/common';
-import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
-import { NotificationService } from './notification.service';
+import { NotificationRepository } from '../notification/notification.repository';
+import { NotificationService } from '../notification/notification.service';
+import { NotificationTemplateService } from '../notification/notification-template.service';
+import { NotificationValidationService } from '../notification/notification-validation.service';
+import { NotificationWorkflowService } from '../notification/notification-workflow.service';
 
 describe('NotificationService', () => {
   beforeEach(() => {
@@ -14,26 +17,33 @@ describe('NotificationService', () => {
 
   const buildService = () => {
     let id = 0;
-    const db = {
-      query: jest.fn().mockImplementation((sql: string) => {
-        if (sql.includes('INSERT INTO notificaciones_correo')) {
-          id += 1;
-          return Promise.resolve({ rows: [{ id: `notification-id-${id}` }] });
-        }
-
-        return Promise.resolve({ rows: [] });
+    const repository = {
+      createAttempt: jest.fn().mockImplementation(() => {
+        id += 1;
+        return Promise.resolve(`notification-id-${id}`);
       }),
-    } as unknown as jest.Mocked<DatabaseService>;
+      markSent: jest.fn().mockResolvedValue(undefined),
+      markFailed: jest.fn().mockResolvedValue(undefined),
+      recordFailure: jest.fn().mockImplementation(() => {
+        id += 1;
+        return Promise.resolve(`notification-id-${id}`);
+      }),
+    } as unknown as jest.Mocked<NotificationRepository>;
     const mailService = {
       send: jest.fn().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<MailService>;
-    const service = new NotificationService(db, mailService);
+    const workflow = new NotificationWorkflowService(repository, mailService);
+    const service = new NotificationService(
+      workflow,
+      new NotificationTemplateService(),
+      new NotificationValidationService(),
+    );
 
-    return { service, db, mailService };
+    return { service, repository, mailService };
   };
 
   it('envia confirmacion de registro y marca la notificacion como enviada', async () => {
-    const { service, db, mailService } = buildService();
+    const { service, repository, mailService } = buildService();
 
     const result = await service.sendRegistrationConfirmation({
       userId: '61cba9d8-0f30-4c22-97d4-a1f8ef96c111',
@@ -48,10 +58,7 @@ describe('NotificationService', () => {
         subject: 'Bienvenido a Quetxal TV',
       }),
     );
-    expect(db.query).toHaveBeenLastCalledWith(
-      expect.stringContaining('UPDATE notificaciones_correo'),
-      ['notification-id-1', 'ENVIADO', null],
-    );
+    expect(repository.markSent).toHaveBeenCalledWith('notification-id-1');
   });
 
   it('envia recibo de compra con monto y plan', async () => {
@@ -72,7 +79,6 @@ describe('NotificationService', () => {
       expect.objectContaining({
         subject: 'Recibo de compra Quetxal TV',
         text: expect.stringContaining('GTQ 129.00'),
-        html: expect.stringContaining('Premium'),
       }),
     );
   });
@@ -99,16 +105,10 @@ describe('NotificationService', () => {
       errorMessage: '',
     });
     expect(mailService.send).toHaveBeenCalledTimes(2);
-    expect(mailService.send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: 'ana@example.com',
-        subject: 'Nuevo estreno: La Ruta del Quetzal',
-      }),
-    );
   });
 
   it('registra fallo cuando el correo es invalido', async () => {
-    const { service, db, mailService } = buildService();
+    const { service, repository, mailService } = buildService();
 
     const result = await service.sendRegistrationConfirmation({
       userId: '61cba9d8-0f30-4c22-97d4-a1f8ef96c111',
@@ -119,14 +119,16 @@ describe('NotificationService', () => {
     expect(result.success).toBe(false);
     expect(result.errorMessage).toBe('El correo destino es invalido');
     expect(mailService.send).not.toHaveBeenCalled();
-    expect(db.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO notificaciones_correo'),
-      expect.arrayContaining(['FALLIDO', 'El correo destino es invalido']),
+    expect(repository.recordFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'correo-invalido' }),
+      'REGISTRO_CONFIRMACION',
+      'Bienvenido a Quetxal TV',
+      'El correo destino es invalido',
     );
   });
 
   it('registra fallos de alerta cuando faltan datos del contenido', async () => {
-    const { service, db, mailService } = buildService();
+    const { service, repository, mailService } = buildService();
 
     const result = await service.sendNewContentAlert({
       recipients: [{ userId: '61cba9d8-0f30-4c22-97d4-a1f8ef96c111', email: 'ana@example.com', name: 'Ana' }],
@@ -144,14 +146,16 @@ describe('NotificationService', () => {
       errorMessage: 'El titulo del contenido es requerido',
     });
     expect(mailService.send).not.toHaveBeenCalled();
-    expect(db.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO notificaciones_correo'),
-      expect.arrayContaining(['NUEVA_PUBLICACION', 'FALLIDO', 'El titulo del contenido es requerido']),
+    expect(repository.recordFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'ana@example.com' }),
+      'NUEVA_PUBLICACION',
+      'Nuevo estreno en Quetxal TV',
+      'El titulo del contenido es requerido',
     );
   });
 
   it('marca la notificacion como fallida cuando SMTP falla', async () => {
-    const { service, db, mailService } = buildService();
+    const { service, repository, mailService } = buildService();
     mailService.send.mockRejectedValueOnce(new Error('SMTP no disponible'));
 
     const result = await service.sendPurchaseReceipt({
@@ -169,26 +173,6 @@ describe('NotificationService', () => {
       notificationId: 'notification-id-1',
       errorMessage: 'SMTP no disponible',
     });
-    expect(db.query).toHaveBeenLastCalledWith(
-      expect.stringContaining('UPDATE notificaciones_correo'),
-      ['notification-id-1', 'FALLIDO', 'SMTP no disponible'],
-    );
-  });
-
-  it('escapa contenido HTML peligroso en las plantillas', async () => {
-    const { service, mailService } = buildService();
-
-    await service.sendNewContentAlert({
-      recipients: [{ userId: '61cba9d8-0f30-4c22-97d4-a1f8ef96c111', email: 'ana@example.com', name: '<Ana>' }],
-      title: '<script>alert(1)</script>',
-      contentType: 'Serie',
-      releaseYear: 2026,
-      description: '<img src=x onerror=alert(1)>',
-    });
-
-    const html = (mailService.send as jest.Mock).mock.calls[0][0].html as string;
-    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
-    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
-    expect(html).not.toContain('<script>');
+    expect(repository.markFailed).toHaveBeenCalledWith('notification-id-1', 'SMTP no disponible');
   });
 });

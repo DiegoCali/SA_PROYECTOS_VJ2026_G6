@@ -2,6 +2,8 @@ export const REGISTRATION_CONFIRMATION = 'REGISTRO_CONFIRMACION';
 export const PURCHASE_RECEIPT = 'RECIBO_COMPRA';
 export const NEW_CONTENT_ALERT = 'NUEVA_PUBLICACION';
 
+export type NotificationStatus = 'PENDIENTE' | 'ENVIADO' | 'FALLIDO';
+
 export interface RegistrationConfirmationRequest {
   userId: string;
   email: string;
