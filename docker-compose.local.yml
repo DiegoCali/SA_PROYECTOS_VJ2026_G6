@@ -2,8 +2,9 @@ version: '3.8'
 
 services:
   api-gateway:
-    build: ./src/api-gateway
-    env_file: ./src/api-gateway/.env.example
+    build:
+      context: .
+      dockerfile: src/api-gateway/Dockerfile
     ports:
       - "3000:3000"
     env_file:
@@ -97,16 +98,32 @@ services:
       - ./src/rating-service/ddl:/docker-entrypoint-initdb.d
 
   fx-service:
-    build: ./src/fx-service
-    env_file: ./src/fx-service/.env.example
+    build:
+      context: .
+      dockerfile: src/fx-service/Dockerfile
+    container_name: fx-service
+    ports:
+      - "3001:3001"
+      - "50056:50056"
+    env_file:
+      - ./src/fx-service/.env.docker
+    environment:
+      - REDIS_HOST=redis
+      - GRPC_HOST=0.0.0.0
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
 
   history-service:
-    build: ./src/history-service
+    build:
+      context: .
+      dockerfile: src/history-service/Dockerfile
     env_file: ./src/history-service/.env.example
+    environment:
+      - DATABASE_URL=postgres://postgres:password@history-service-db:5432/history_service_db?sslmode=disable
     depends_on:
-      - history-service-db
+      history-service-db:
+        condition: service_healthy
   history-service-db:
     image: postgres:15-alpine
     environment:
@@ -115,6 +132,11 @@ services:
       POSTGRES_DB: history_service_db
     volumes:
       - ./src/history-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   notification-service:
     build: ./src/notification-service
@@ -129,6 +151,17 @@ services:
       - "15672:15672"
 
   redis:
-    image: redis:alpine
+    image: redis:7-alpine
+    container_name: fx-redis
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_data:
