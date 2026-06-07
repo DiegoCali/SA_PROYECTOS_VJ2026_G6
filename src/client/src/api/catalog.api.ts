@@ -58,7 +58,7 @@ export function mapContentToMovie(item: CatalogItem): Movie {
     backdrop: BACKDROP_PLACEHOLDER,
     rating: item.porcentaje_recomendacion ? item.porcentaje_recomendacion / 20 : 0,
     votes: 0,
-    genre: (item.generos || []).map((g) => g.toLowerCase().replace(/\s+/g, "-")),
+    genre: (item.generos || []).filter(Boolean).map((g) => g.toLowerCase().replace(/\s+/g, "-")),
     description: item.sinopsis,
     maturityRating: item.clasificacion_edad,
     type: item.tipo_contenido === "serie" ? "series" : "movie",
@@ -83,13 +83,13 @@ export async function searchContent(params?: {
   const response = await apiGet<SearchResponse>(url)
 
   if (!response.success) return []
-  return response.data.map(mapContentToMovie)
+  return (response.data ?? []).map(mapContentToMovie)
 }
 
 export async function getGenres(): Promise<string[]> {
   const response = await apiGet<GenresResponse>(API_ROUTES.catalog.genres)
   if (!response.success) return []
-  return response.data.map((g) => g.nombre)
+  return (response.data ?? []).map((g) => g.nombre)
 }
 
 export async function getFilters(): Promise<{ generos: string[]; anios: number[] }> {

@@ -34,16 +34,21 @@ export default function MoviesPage() {
   useEffect(() => {
     const fetchMovies = async () => {
       setLoading(true)
-      const results = genreFilter
-        ? await getMoviesByGenre(genreFilter)
-        : (await import("@/api/movies.api")).getMoviesByType("movie")
-      setMovies(results)
+      try {
+        const results = genreFilter
+          ? await getMoviesByGenre(genreFilter)
+          : (await import("@/api/movies.api")).getMoviesByType("movie")
+        setMovies(Array.isArray(results) ? results : [])
+      } catch {
+        setMovies([])
+      }
       setLoading(false)
     }
     void fetchMovies()
   }, [genreFilter])
 
   const filteredMovies = useMemo(() => {
+    if (!Array.isArray(movies)) return []
     let result = [...movies]
 
     switch (sortBy) {

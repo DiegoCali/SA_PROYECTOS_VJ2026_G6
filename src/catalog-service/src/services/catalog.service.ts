@@ -31,7 +31,7 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
       c.duracion_minutos,
       c.clasificacion_edad,
       c.url_poster,
-      ARRAY_AGG(DISTINCT g.nombre) as generos
+      ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos
     FROM contenido c
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
     LEFT JOIN generos g ON cg.genero_id = g.id
@@ -53,8 +53,10 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
     paramIndex++;
   }
 
+  let havingClause = '';
+
   if (genero) {
-    sql += ` AND $${paramIndex} = ANY(ARRAY_AGG(g.nombre))`;
+    havingClause = `HAVING $${paramIndex} = ANY(ARRAY_AGG(g.nombre) FILTER (WHERE g.nombre IS NOT NULL))`;
     params.push(genero);
     paramIndex++;
   }
@@ -71,7 +73,7 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
     paramIndex++;
   }
 
-  sql += ` GROUP BY c.id ORDER BY c.titulo LIMIT 50`;
+  sql += ` GROUP BY c.id ${havingClause} ORDER BY c.titulo LIMIT 50`;
 
   const result = await pool.query(sql, params);
 
@@ -86,7 +88,7 @@ export async function getContentDetail({ id }: { id: string }) {
   const contentResult = await pool.query(
     `SELECT 
       c.*,
-      ARRAY_AGG(DISTINCT g.nombre) as generos
+      ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos
     FROM contenido c
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
     LEFT JOIN generos g ON cg.genero_id = g.id

@@ -34,10 +34,14 @@ export default function SeriesPage() {
   useEffect(() => {
     const fetchSeries = async () => {
       setLoading(true)
-      const results = genreFilter
-        ? await getMoviesByGenre(genreFilter)
-        : await getMoviesByType("series")
-      setSeries(results)
+      try {
+        const results = genreFilter
+          ? await getMoviesByGenre(genreFilter)
+          : await getMoviesByType("series")
+        setSeries(results ?? [])
+      } catch {
+        setSeries([])
+      }
       setLoading(false)
     }
     void fetchSeries()

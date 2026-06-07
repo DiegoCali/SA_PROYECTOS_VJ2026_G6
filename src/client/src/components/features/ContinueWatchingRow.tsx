@@ -6,11 +6,17 @@ import { useHistory } from "@/contexts/HistoryContext"
 import type { Movie } from "@/types/movie"
 
 export default function ContinueWatchingRow() {
-  const { getContinueWatching } = useHistory()
-  const continueWatching = getContinueWatching()
+  const { history } = useHistory()
   const [movies, setMovies] = useState<{ movie: Movie; wp: { movieId: string; progress: number; season?: number; episode?: number; currentTimeMin: number } }[]>([])
 
   useEffect(() => {
+    const continueWatching = history
+      .filter((h) => h.progress > 0 && h.progress < 95)
+      .sort(
+        (a, b) =>
+          new Date(b.lastWatched).getTime() - new Date(a.lastWatched).getTime()
+      )
+
     if (continueWatching.length === 0) {
       setMovies([])
       return
@@ -27,7 +33,7 @@ export default function ContinueWatchingRow() {
       setMovies(results.filter(Boolean) as typeof movies)
     }
     void fetchMovies()
-  }, [continueWatching])
+  }, [history])
 
   if (movies.length === 0) return null
 

@@ -25,14 +25,16 @@ export default function HeroBanner() {
     void fetchFeatured()
   }, [])
 
+  useEffect(() => {
+    if (featuredMovie) {
+      void ensureMovieRatingData(featuredMovie.id)
+    }
+  }, [ensureMovieRatingData, featuredMovie])
+
   if (!featuredMovie) return null
 
   const communityAvg = getCommunityAverage(featuredMovie.id)
   const communityCount = getCommunityCount(featuredMovie.id)
-
-  useEffect(() => {
-    void ensureMovieRatingData(featuredMovie.id)
-  }, [ensureMovieRatingData, featuredMovie.id])
 
   return (
     <div className="relative mt-16 h-[70vh] min-h-[500px] w-full overflow-hidden">
