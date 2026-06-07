@@ -9,6 +9,7 @@ RUN pnpm install --frozen-lockfile
 
 COPY src/notification-service/ .
 COPY src/protobufs/auth-service-notification-service/notification.proto /protobufs/auth-service-notification-service/notification.proto
+COPY src/protobufs/auth.proto /protobufs/auth.proto
 
 RUN pnpm run build
 

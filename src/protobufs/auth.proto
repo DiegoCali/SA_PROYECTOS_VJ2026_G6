@@ -13,6 +13,7 @@ service AuthService {
   rpc UpdateProfile (UpdateProfileRequest) returns (ProfileResponse);
   rpc DeleteProfile (ProfileRequest) returns (OperationResponse);
   rpc SelectProfile (ProfileRequest) returns (SelectProfileResponse);
+  rpc GetUser (UserRequest) returns (UserResponse);
 }
 
 message RegisterUserRequest {
@@ -116,4 +117,15 @@ message SelectProfileResponse {
   string access_token = 3;
   int64 expires_at = 4;
   string error_message = 5;
+}
+
+message UserRequest {
+  string user_id = 1;
+}
+
+message UserResponse {
+  string user_id = 1;
+  string name = 2;
+  string email = 3;
+  string error_message = 4;
 }

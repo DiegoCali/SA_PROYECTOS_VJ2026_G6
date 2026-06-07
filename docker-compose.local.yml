@@ -62,9 +62,13 @@ services:
       - FX_SERVICE_HOST=fx-service
       - FX_SERVICE_PORT=50056
       - FX_SERVICE_ENABLED=true
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50054
+      - NOTIFICATION_SERVICE_ENABLED=true
     depends_on:
       - subscription-service-db
       - fx-service
+      - notification-service
   subscription-service-db:
     image: postgres:15-alpine
     ports:
@@ -167,13 +171,17 @@ services:
     build:
       context: .
       dockerfile: src/notification-service/Dockerfile
-    env_file: ./src/notification-service/.env.example
+    env_file: ./src/notification-service/.env
     ports:
       - "3004:3004"
       - "50054:50054"
     environment:
       - DB_HOST=notification-service-db
+      - DB_PORT=5432
       - GRPC_HOST=0.0.0.0
+      - AUTH_SERVICE_HOST=auth-service
+      - AUTH_SERVICE_PORT=50051
+      - AUTH_SERVICE_ENABLED=true
     depends_on:
       - notification-service-db
   notification-service-db:

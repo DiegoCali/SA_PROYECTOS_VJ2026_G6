@@ -18,4 +18,9 @@ export default () => ({
     port: parseInt(process.env.FX_SERVICE_PORT, 10) || 50056,
     enabled: process.env.FX_SERVICE_ENABLED !== 'false',
   },
+  notificationService: {
+    host: process.env.NOTIFICATION_SERVICE_HOST || 'notification-service',
+    port: parseInt(process.env.NOTIFICATION_SERVICE_PORT, 10) || 50054,
+    enabled: process.env.NOTIFICATION_SERVICE_ENABLED !== 'false',
+  },
 });
