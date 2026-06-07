@@ -97,7 +97,9 @@ export class CatalogClientService implements OnModuleInit {
     }
 
     async searchContent(q?: string, tipo?: string, genero?: string, anio_desde?: number, anio_hasta?: number): Promise<GetContentResponse> {
-        return firstValueFrom(this.catalogGrpc.searchContent({ q, tipo, genero, anio_desde, anio_hasta }));
+        const response = firstValueFrom(this.catalogGrpc.searchContent({ q, tipo, genero, anio_desde, anio_hasta }));
+        response.then(r => this.logger.log(`searchContent response: ${JSON.stringify(r.data?.[0])}`));
+        return response;
     }
 
     async getContentDetail(id: string): Promise<GetContentDetailResponse> {

@@ -18,6 +18,13 @@ import { CatalogClientController } from './catalog-client.controller.js';
             package: 'catalog',
             protoPath: join(__dirname, '..', 'proto', 'catalog_service.proto'),
             url: `${configService.get<string>('catalogService.host')}:${configService.get<number>('catalogService.port')}`,
+            loader: {
+              keepCase: true,
+              longs: String,
+              enums: String,
+              defaults: true,
+              oneofs: true,
+            },
           },
         }),
       },

@@ -52,6 +52,7 @@ const handlers = {
         anio_desde: call.request.anio_desde,
         anio_hasta: call.request.anio_hasta,
       });
+      console.log('SearchContent result:', JSON.stringify(result.data?.[0]));
       callback(null, result);
     } catch (error) {
       console.error('Error in SearchContent:', error);

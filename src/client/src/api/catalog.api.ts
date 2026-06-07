@@ -55,7 +55,7 @@ export function mapContentToMovie(item: CatalogItem): Movie {
     year: item.anio_estreno,
     duration: item.duracion_minutos ? `${Math.floor(item.duracion_minutos / 60)}h ${item.duracion_minutos % 60}min` : "",
     poster: item.url_poster,
-    backdrop: BACKDROP_PLACEHOLDER,
+    backdrop: item.url_poster || BACKDROP_PLACEHOLDER,
     rating: item.porcentaje_recomendacion ? item.porcentaje_recomendacion / 20 : 0,
     votes: 0,
     genre: (item.generos || []).filter(Boolean).map((g) => g.toLowerCase().replace(/\s+/g, "-")),

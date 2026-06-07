@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react"
 import { Search } from "lucide-react"
 import MovieCard from "@/components/features/MovieCard"
 import ContentFiltersBar from "@/components/features/ContentFiltersBar"
-import { getMoviesByGenre } from "@/api/movies.api"
+import { getMoviesByGenre, getMoviesByType } from "@/api/movies.api"
 import type { Genre, Movie } from "@/types/movie"
 
 const genres: Genre[] = [
@@ -37,7 +37,7 @@ export default function MoviesPage() {
       try {
         const results = genreFilter
           ? await getMoviesByGenre(genreFilter)
-          : (await import("@/api/movies.api")).getMoviesByType("movie")
+          : await getMoviesByType("movie")
         setMovies(Array.isArray(results) ? results : [])
       } catch {
         setMovies([])

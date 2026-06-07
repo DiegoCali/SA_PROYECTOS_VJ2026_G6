@@ -38,7 +38,7 @@ export default function SeriesPage() {
         const results = genreFilter
           ? await getMoviesByGenre(genreFilter)
           : await getMoviesByType("series")
-        setSeries(results ?? [])
+        setSeries(Array.isArray(results) ? results : [])
       } catch {
         setSeries([])
       }
