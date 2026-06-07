@@ -1,197 +1,257 @@
-<mxfile host="app.diagrams.net">
-  <diagram id="8AflyL9U9TUx6UkE7I-b" name="Página-2">
-    <mxGraphModel dx="2054" dy="1159" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="FuotVgPszdgEpRo1tm2p-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=20;fontStyle=1;" value="Diagrama de Actividades - CDU01 Auth y sesiones" vertex="1">
-          <mxGeometry height="30" width="760" x="30" y="20" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-2" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Usuario/Visitante&lt;/b&gt;&lt;/font&gt;" vertex="1">
-          <mxGeometry height="30" width="220" x="70" y="60" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-3" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Autenticación y sesiones&lt;/b&gt;&lt;/font&gt;" vertex="1">
-          <mxGeometry height="30" width="250" x="420" y="60" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-4" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Notificaciones service&lt;/b&gt;&lt;/font&gt;" vertex="1">
-          <mxGeometry height="30" width="220" x="780" y="60" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-5" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Gestión planes service&lt;/b&gt;&lt;/font&gt;" vertex="1">
-          <mxGeometry height="30" width="230" x="1110" y="60" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-6" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="340" y="60" as="sourcePoint" />
-            <mxPoint x="340" y="1840" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-7" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="730" y="60" as="sourcePoint" />
-            <mxPoint x="730" y="1840" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-8" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1060" y="60" as="sourcePoint" />
-            <mxPoint x="1060" y="1840" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-9" parent="1" style="ellipse;fillColor=strokeColor;html=1;" vertex="1">
-          <mxGeometry height="30" width="30" x="175" y="120" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-10" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.1 - Solicitar registro" vertex="1">
-          <mxGeometry height="55" width="190" x="95" y="190" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-11" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Validar datos y correo único" vertex="1">
-          <mxGeometry height="55" width="200" x="445" y="190" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-12" parent="1" style="rhombus;whiteSpace=wrap;html=1;" value="¿Datos válidos?" vertex="1">
-          <mxGeometry height="80" width="140" x="475" y="290" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-13" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Rechazar registro" vertex="1">
-          <mxGeometry height="50" width="170" x="105" y="305" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-14" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Crear cuenta y cifrar contraseña" vertex="1">
-          <mxGeometry height="55" width="220" x="435" y="425" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-15" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.9 - Solicitar confirmación" vertex="1">
-          <mxGeometry height="55" width="210" x="785" y="425" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-16" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU02 - Gestionar planes y suscripciones" vertex="1">
-          <mxGeometry height="55" width="220" x="1100" y="535" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-56" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="FuotVgPszdgEpRo1tm2p-20">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-17" parent="1" style="rhombus;whiteSpace=wrap;html=1;" value="¿Suscripción activa?" vertex="1">
-          <mxGeometry height="90" width="140" x="1140" y="650" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-18" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Bloquear uso hasta contratar suscripción" vertex="1">
-          <mxGeometry height="55" width="230" x="1095" y="800" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-19" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.2 - Iniciar sesión" vertex="1">
-          <mxGeometry height="55" width="170" x="105" y="590" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-20" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.10 - Validar credenciales" vertex="1">
-          <mxGeometry height="55" width="220" x="430" y="570" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-21" parent="1" style="rhombus;whiteSpace=wrap;html=1;" value="¿Credenciales válidas?" vertex="1">
-          <mxGeometry height="90" width="140" x="475" y="700" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-22" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Rechazar acceso" vertex="1">
-          <mxGeometry height="50" width="170" x="105" y="720" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-23" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.11 - Crear sesión segura" vertex="1">
-          <mxGeometry height="55" width="230" x="430" y="860" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-24" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.3 - Cerrar sesión" vertex="1">
-          <mxGeometry height="55" width="170" x="105" y="1040" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-25" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Revocar sesión activa" vertex="1">
-          <mxGeometry height="55" width="180" x="455" y="1040" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-26" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.4 - Actualizar credenciales" vertex="1">
-          <mxGeometry height="55" width="200" x="90" y="1240" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-27" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.10 - Validar credenciales actuales" vertex="1">
-          <mxGeometry height="55" width="260" x="415" y="1240" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-28" parent="1" style="rhombus;whiteSpace=wrap;html=1;" value="¿Identidad confirmada?" vertex="1">
-          <mxGeometry height="90" width="140" x="475" y="1350" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-29" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Rechazar actualización" vertex="1">
-          <mxGeometry height="50" width="170" x="105" y="1370" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-30" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="Actualizar credenciales" vertex="1">
-          <mxGeometry height="55" width="180" x="455" y="1500" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-31" parent="1" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" value="CDU01.12 - Auditar cambio de credenciales" vertex="1">
-          <mxGeometry height="55" width="270" x="410" y="1615" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-32" parent="1" style="ellipse;shape=endState;fillColor=strokeColor;html=1;" vertex="1">
-          <mxGeometry height="30" width="30" x="525" y="1750" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-33" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-10">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-34" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-11">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-35" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-12">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-36" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-13" value="NO">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-37" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-14" value="SI">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-38" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-15">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-39" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-16">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-40" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-17">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-41" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-18" value="NO">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-42" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-20">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-43" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-21">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-44" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-22" value="NO">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-45" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-23" value="SI">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-47" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-24">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="545" y="970" />
-              <mxPoint x="190" y="970" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-48" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-25">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-49" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-26">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="545" y="1170" />
-              <mxPoint x="190" y="1170" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-50" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-27">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-51" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-28">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-52" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-29" value="NO">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-53" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-30" value="SI">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-54" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-31">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-55" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" target="FuotVgPszdgEpRo1tm2p-32">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="FuotVgPszdgEpRo1tm2p-57" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="SI" vertex="1">
-          <mxGeometry height="30" width="60" x="920" y="640" as="geometry" />
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
+<mxfile host="65bd71144e">
+    <diagram id="8AflyL9U9TUx6UkE7I-b" name="Página-2">
+        <mxGraphModel dx="2024" dy="1126" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" background="#ffffff" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-1" value="Diagrama de Actividades - CDU01 Auth y sesiones" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=20;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="20" width="760" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-2" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Usuario/Visitante&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" parent="1" vertex="1">
+                    <mxGeometry x="70" y="60" width="220" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-header" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;API Gateway&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="60" width="200" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-3" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Autenticación y sesiones&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" parent="1" vertex="1">
+                    <mxGeometry x="600" y="60" width="250" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-4" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Notificaciones service&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" parent="1" vertex="1">
+                    <mxGeometry x="1010" y="60" width="220" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-5" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Gestión planes service&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" parent="1" vertex="1">
+                    <mxGeometry x="1340" y="60" width="230" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="sep-user-gw" value="" style="endArrow=none;html=1;rounded=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="310" y="60" as="sourcePoint"/>
+                        <mxPoint x="310" y="1840" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sep-gw-auth" value="" style="endArrow=none;html=1;rounded=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="560" y="60" as="sourcePoint"/>
+                        <mxPoint x="560" y="1840" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-7" value="" style="endArrow=none;html=1;rounded=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="960" y="60" as="sourcePoint"/>
+                        <mxPoint x="960" y="1840" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-8" value="" style="endArrow=none;html=1;rounded=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1290" y="60" as="sourcePoint"/>
+                        <mxPoint x="1290" y="1840" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-9" style="ellipse;fillColor=strokeColor;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="175" y="120" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-10" value="CDU01.1 - Solicitar registro" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="95" y="190" width="190" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-reg" value="Reenviar POST /api/auth/register" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="190" width="200" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-11" value="Validar datos y correo único" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="675" y="190" width="200" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-12" value="¿Datos válidos?" style="rhombus;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="705" y="290" width="140" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="3" value="" style="edgeStyle=none;html=1;" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-13" target="2">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-13" value="Rechazar registro" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="105" y="305" width="170" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-14" value="Crear cuenta y cifrar contraseña" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="665" y="425" width="220" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-cookie-reg" value="Retornar token + cookie sesión" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="510" width="200" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-15" value="CDU01.9 - Solicitar confirmación" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="1015" y="425" width="210" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-16" value="CDU02 - Gestionar planes y suscripciones" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="1330" y="535" width="220" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-17" value="¿Suscripción activa?" style="rhombus;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="1370" y="650" width="140" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-18" value="Bloquear uso hasta contratar suscripción" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="1325" y="800" width="230" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-19" value="CDU01.2 - Iniciar sesión" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="105" y="590" width="170" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-login" value="Reenviar POST /api/auth/login" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="590" width="200" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-20" value="CDU01.10 - Validar credenciales" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="660" y="570" width="220" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-21" value="¿Credenciales válidas?" style="rhombus;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="705" y="700" width="140" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="5" value="" style="edgeStyle=none;html=1;" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-22" target="4">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-22" value="Rechazar acceso" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="105" y="720" width="170" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-23" value="CDU01.11 - Crear sesión segura" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="660" y="860" width="230" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-cookie-login" value="Set cookie qtv_session" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="860" width="200" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-24" value="CDU01.3 - Cerrar sesión" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="105" y="1040" width="170" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-logout" value="Reenviar POST /api/auth/logout + token" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="325" y="1040" width="210" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-25" value="Revocar sesión activa" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="685" y="1040" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-clear" value="Limpiar cookie qtv_session" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="330" y="1130" width="200" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-26" value="CDU01.4 - Actualizar credenciales" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="90" y="1240" width="200" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-upd" value="Reenviar PATCH /api/auth/credentials + token" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="320" y="1240" width="220" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-27" value="CDU01.10 - Validar credenciales actuales" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="645" y="1240" width="260" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-28" value="¿Identidad confirmada?" style="rhombus;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="705" y="1350" width="140" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="7" value="" style="edgeStyle=none;html=1;" edge="1" parent="1" source="FuotVgPszdgEpRo1tm2p-29" target="6">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-29" value="Rechazar actualización" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="105" y="1370" width="170" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-30" value="Actualizar credenciales" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="685" y="1500" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-31" value="CDU01.12 - Auditar cambio de credenciales" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="640" y="1615" width="270" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-32" style="ellipse;shape=endState;fillColor=strokeColor;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="755" y="1750" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-9" target="FuotVgPszdgEpRo1tm2p-10" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-reg-gw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-10" target="gw-reg" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-gw-validar" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="gw-reg" target="FuotVgPszdgEpRo1tm2p-11" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-11" target="FuotVgPszdgEpRo1tm2p-12" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-36" value="NO" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-12" target="FuotVgPszdgEpRo1tm2p-13" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-37" value="SI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-12" target="FuotVgPszdgEpRo1tm2p-14" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-crear-gw-cookie" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-14" target="gw-cookie-reg" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-gw-cookie-notif" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="gw-cookie-reg" target="FuotVgPszdgEpRo1tm2p-15" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-15" target="FuotVgPszdgEpRo1tm2p-16" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-16" target="FuotVgPszdgEpRo1tm2p-17" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-41" value="NO" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-17" target="FuotVgPszdgEpRo1tm2p-18" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-login-gw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-19" target="gw-login" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-gw-credenciales" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="gw-login" target="FuotVgPszdgEpRo1tm2p-20" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-43" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-20" target="FuotVgPszdgEpRo1tm2p-21" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-44" value="NO" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-21" target="FuotVgPszdgEpRo1tm2p-22" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-45" value="SI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-21" target="FuotVgPszdgEpRo1tm2p-23" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-crear-session-gw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-23" target="gw-cookie-login" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-gw-cookie-cerrar" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="gw-cookie-login" target="FuotVgPszdgEpRo1tm2p-24" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-cerrar-gw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-24" target="gw-logout" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-gw-revocar" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="gw-logout" target="FuotVgPszdgEpRo1tm2p-25" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-revocar-gw-clear" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-25" target="gw-clear" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="775" y="1160"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e-gw-clear-upd" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="gw-clear" target="FuotVgPszdgEpRo1tm2p-26" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-upd-gw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-26" target="gw-upd" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-gw-validar-actuales" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="gw-upd" target="FuotVgPszdgEpRo1tm2p-27" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-51" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-27" target="FuotVgPszdgEpRo1tm2p-28" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-52" value="NO" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-28" target="FuotVgPszdgEpRo1tm2p-29" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-53" value="SI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-28" target="FuotVgPszdgEpRo1tm2p-30" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-54" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-30" target="FuotVgPszdgEpRo1tm2p-31" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-55" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" parent="1" source="FuotVgPszdgEpRo1tm2p-31" target="FuotVgPszdgEpRo1tm2p-32" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="FuotVgPszdgEpRo1tm2p-56" value="SI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="FuotVgPszdgEpRo1tm2p-17" target="FuotVgPszdgEpRo1tm2p-20" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="2" style="ellipse;shape=endState;fillColor=strokeColor;html=1;" vertex="1" parent="1">
+                    <mxGeometry x="175" y="390" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="4" style="ellipse;shape=endState;fillColor=strokeColor;html=1;" vertex="1" parent="1">
+                    <mxGeometry x="175" y="800" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="6" style="ellipse;shape=endState;fillColor=strokeColor;html=1;" vertex="1" parent="1">
+                    <mxGeometry x="175" y="1450" width="30" height="30" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
 </mxfile>
