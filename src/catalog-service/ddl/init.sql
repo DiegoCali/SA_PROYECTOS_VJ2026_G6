@@ -26,6 +26,40 @@ CREATE TABLE IF NOT EXISTS contenido_generos (
     PRIMARY KEY (contenido_id, genero_id)
 );
 
+-- Tabla de personas (reparto)
+CREATE TABLE IF NOT EXISTS personas (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    nombre VARCHAR(255) NOT NULL,
+    biografia TEXT
+);
+
+-- Tabla de relación contenido-reparto
+CREATE TABLE IF NOT EXISTS reparto_contenido (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contenido_id UUID REFERENCES contenido(id) ON DELETE CASCADE,
+    reparto_id UUID REFERENCES personas(id) ON DELETE CASCADE,
+    rol_nombre VARCHAR(100),
+    personaje_nombre VARCHAR(255)
+);
+
+-- Tabla de temporadas
+CREATE TABLE IF NOT EXISTS temporadas (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contenido_id UUID REFERENCES contenido(id) ON DELETE CASCADE,
+    numero_temporada INTEGER NOT NULL,
+    titulo VARCHAR(255),
+    anio_estreno INTEGER
+);
+
+-- Tabla de episodios
+CREATE TABLE IF NOT EXISTS episodios (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    temporada_id UUID REFERENCES temporadas(id) ON DELETE CASCADE,
+    numero_episodio INTEGER NOT NULL,
+    titulo VARCHAR(255),
+    sinopsis TEXT
+);
+
 -- Géneros
 INSERT INTO generos (nombre) VALUES 
 ('Acción'), ('Comedia'), ('Drama'), ('Ciencia Ficción'), ('Terror'),

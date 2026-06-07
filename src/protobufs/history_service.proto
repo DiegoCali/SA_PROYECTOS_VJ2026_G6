@@ -20,6 +20,7 @@ message PlaybackPoint {
   string contenido_id = 1;
   optional string episodio_id = 2;
   int32 progreso_segundos = 3;
+  int32 duracion_total_segundos = 6;
   bool completado = 4;
   string ultima_reproduccion_en = 5;
 }
@@ -33,6 +34,7 @@ message PlaybackSummary {
   string contenido_id = 1;
   optional string episodio_id = 2;
   int32 progreso_segundos = 3;
+  int32 duracion_total_segundos = 6;
   bool completado = 4;
   string ultima_reproduccion_en = 5;
 }
@@ -46,6 +48,7 @@ message SaveProgressRequest {
   string contenido_id = 2;
   optional string episodio_id = 3;
   int32 progreso_segundos = 4;
+  int32 duracion_total_segundos = 6;
   bool completado = 5;
 }
 

@@ -13,7 +13,7 @@ export default () => ({
   },
   historyService: {
     host: process.env.HISTORY_SERVICE_HOST || 'localhost',
-    port: parseInt(process.env.HISTORY_SERVICE_PORT, 10) || 50054,
+    port: parseInt(process.env.HISTORY_SERVICE_PORT, 10) || 50057,
   },
   ratingService: {
     host: process.env.RATING_SERVICE_HOST || 'localhost',

@@ -17,11 +17,14 @@ services:
       - SUBSCRIPTION_SERVICE_PORT=50052
       - CATALOG_SERVICE_HOST=catalog-service
       - CATALOG_SERVICE_PORT=50053
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
     depends_on:
       - auth-service
       - subscription-service
       - rating-service
       - catalog-service
+      - history-service
 
   auth-service:
     build:
@@ -135,9 +138,14 @@ services:
     build:
       context: .
       dockerfile: src/history-service/Dockerfile
+    ports:
+      - "50057:50057"
     env_file: ./src/history-service/.env.example
     environment:
       - DATABASE_URL=postgres://postgres:password@history-service-db:5432/history_service_db?sslmode=disable
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50057
+      - CATALOG_ADDR=catalog-service:50053
     depends_on:
       history-service-db:
         condition: service_healthy

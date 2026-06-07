@@ -29,13 +29,16 @@ export default function HistoryPage() {
 
   useEffect(() => {
     const fetchWatched = async () => {
+      console.log('[HistoryPage] history:', JSON.stringify(history))
       setLoading(true)
       const items = history
-        .filter((h) => h.progress > 0)
+        .filter((h) => h.currentTimeSec > 0 || h.progress > 0 || h.completed)
         .sort(
           (a, b) =>
             new Date(b.lastWatched).getTime() - new Date(a.lastWatched).getTime()
         )
+
+      console.log('[HistoryPage] filtered items:', items.length, JSON.stringify(items))
 
       const results = await Promise.all(
         items.map(async (h) => {

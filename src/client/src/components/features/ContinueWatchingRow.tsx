@@ -10,13 +10,15 @@ export default function ContinueWatchingRow() {
   const [movies, setMovies] = useState<{ movie: Movie; wp: { movieId: string; progress: number; season?: number; episode?: number; currentTimeMin: number } }[]>([])
 
   useEffect(() => {
+    console.log('[ContinueWatchingRow] history:', JSON.stringify(history))
     const continueWatching = history
-      .filter((h) => h.progress > 0 && h.progress < 95)
+      .filter((h) => (h.currentTimeSec > 0 || h.progress > 0) && !h.completed && h.progress < 95)
       .sort(
         (a, b) =>
           new Date(b.lastWatched).getTime() - new Date(a.lastWatched).getTime()
       )
 
+    console.log('[ContinueWatchingRow] continueWatching count:', continueWatching.length, JSON.stringify(continueWatching))
     if (continueWatching.length === 0) {
       setMovies([])
       return

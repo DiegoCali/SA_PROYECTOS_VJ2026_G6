@@ -39,6 +39,10 @@ export const API_ROUTES = {
     filters: "/api/search/filters",
     detail: (id: string) => `/api/content/${id}`,
   },
+  history: {
+    progress: (contentId: string) => `/api/history/progress/${contentId}`,
+    recent: "/api/history/recent",
+  },
   fx: {
     exchangeRate: (from: string, to: string) =>
       `/api/fx-service/exchange-rate/${from}/${to}`,

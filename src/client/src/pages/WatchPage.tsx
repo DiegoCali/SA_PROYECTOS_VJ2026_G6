@@ -163,13 +163,14 @@ export default function WatchPage() {
   useEffect(() => {
     const saveInterval = setInterval(() => {
       if (movie && progressRef.current > 0) {
-        const currentTimeMin = videoRef.current
-          ? Math.floor(videoRef.current.currentTime / 60)
+        const currentTimeSec = videoRef.current
+          ? Math.floor(videoRef.current.currentTime)
           : 0
         updateProgress(
           movie.id,
           progressRef.current,
-          currentTimeMin,
+          currentTimeSec,
+          videoRef.current?.duration || 0,
           movie.type === "series" ? season : undefined,
           movie.type === "series" ? episode : undefined
         )
@@ -180,13 +181,14 @@ export default function WatchPage() {
     return () => {
       clearInterval(saveInterval)
       if (movie && progressRef.current > 0) {
-        const currentTimeMin = videoEl
-          ? Math.floor(videoEl.currentTime / 60)
+        const currentTimeSec = videoEl
+          ? Math.floor(videoEl.currentTime)
           : 0
         updateProgress(
           movie.id,
           progressRef.current,
-          currentTimeMin,
+          currentTimeSec,
+          videoEl?.duration || 0,
           movie.type === "series" ? season : undefined,
           movie.type === "series" ? episode : undefined
         )

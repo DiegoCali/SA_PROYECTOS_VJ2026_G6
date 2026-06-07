@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS historial_reproduccion (
     contenido_id    UUID NOT NULL,
     episodio_id     UUID,
     progreso_segundos INTEGER NOT NULL DEFAULT 0,
+    duracion_total_segundos INTEGER NOT NULL DEFAULT 0,
     completado      BOOLEAN NOT NULL DEFAULT FALSE,
     ultima_reproduccion_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -74,10 +75,10 @@ DECLARE
 BEGIN
     INSERT INTO historial_reproduccion (
         perfil_id, contenido_id, episodio_id,
-        progreso_segundos, completado, ultima_reproduccion_en
+        progreso_segundos, duracion_total_segundos, completado, ultima_reproduccion_en
     ) VALUES (
         p_perfil_id, p_contenido_id, p_episodio_id,
-        p_progreso_segundos, p_completado, NOW()
+        p_progreso_segundos, p_progreso_segundos, p_completado, NOW()
     )
     ON CONFLICT (
         perfil_id,
@@ -86,6 +87,7 @@ BEGIN
     )
     DO UPDATE SET
         progreso_segundos        = EXCLUDED.progreso_segundos,
+        duracion_total_segundos  = GREATEST(historial_reproduccion.duracion_total_segundos, EXCLUDED.duracion_total_segundos),
         completado               = EXCLUDED.completado,
         ultima_reproduccion_en   = EXCLUDED.ultima_reproduccion_en
     RETURNING id INTO v_id;
@@ -102,6 +104,7 @@ CREATE OR REPLACE FUNCTION consultar_progreso(
 RETURNS TABLE(
     id                   UUID,
     progreso_segundos    INTEGER,
+    duracion_total_segundos INTEGER,
     completado           BOOLEAN,
     ultima_reproduccion_en TIMESTAMPTZ
 )
@@ -110,7 +113,7 @@ STABLE
 AS $$
 BEGIN
     RETURN QUERY
-    SELECT h.id, h.progreso_segundos, h.completado, h.ultima_reproduccion_en
+    SELECT h.id, h.progreso_segundos, h.duracion_total_segundos, h.completado, h.ultima_reproduccion_en
     FROM historial_reproduccion h
     WHERE h.perfil_id = p_perfil_id
       AND h.contenido_id = p_contenido_id
@@ -128,6 +131,7 @@ RETURNS TABLE(
     contenido_id         UUID,
     episodio_id          UUID,
     progreso_segundos    INTEGER,
+    duracion_total_segundos INTEGER,
     completado           BOOLEAN,
     ultima_reproduccion_en TIMESTAMPTZ
 )
@@ -137,10 +141,9 @@ AS $$
 BEGIN
     RETURN QUERY
     SELECT h.id, h.contenido_id, h.episodio_id,
-           h.progreso_segundos, h.completado, h.ultima_reproduccion_en
+           h.progreso_segundos, h.duracion_total_segundos, h.completado, h.ultima_reproduccion_en
     FROM historial_reproduccion h
     WHERE h.perfil_id = p_perfil_id
-      AND h.completado = FALSE
     ORDER BY h.ultima_reproduccion_en DESC
     LIMIT p_limite;
 END;
@@ -163,3 +166,6 @@ BEGIN
     RETURN v_id;
 END;
 $$;
+
+-- Migration: add duracion_total_segundos column if not exists
+ALTER TABLE historial_reproduccion ADD COLUMN IF NOT EXISTS duracion_total_segundos INTEGER NOT NULL DEFAULT 0;
