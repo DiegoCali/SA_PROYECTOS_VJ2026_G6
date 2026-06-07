@@ -7,6 +7,7 @@ import { useHistory } from "@/contexts/HistoryContext"
 import { useAuth } from "@/contexts/AuthContext"
 import { getMovieById } from "@/api/movies.api"
 import HistoryCard from "@/components/features/HistoryCard"
+import type { Movie } from "@/types/movie"
 
 type Filter = "todos" | "peliculas" | "series" | "completados"
 
@@ -22,19 +23,33 @@ export default function HistoryPage() {
   const { activeProfile } = useAuth()
   const [filter, setFilter] = useState<Filter>("todos")
   const [confirmClear, setConfirmClear] = useState(false)
+  const [watched, setWatched] = useState<{ wp: { movieId: string; progress: number; season?: number; episode?: number; currentTimeMin: number; lastWatched: string; completed: boolean }; movie: Movie }[]>([])
+  const [loading, setLoading] = useState(true)
   const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const watched = useMemo(() => {
-    return history
-      .filter((h) => h.progress > 0)
-      .sort(
-        (a, b) =>
-          new Date(b.lastWatched).getTime() - new Date(a.lastWatched).getTime()
+  useEffect(() => {
+    const fetchWatched = async () => {
+      console.log('[HistoryPage] history:', JSON.stringify(history))
+      setLoading(true)
+      const items = history
+        .filter((h) => h.currentTimeSec > 0 || h.progress > 0 || h.completed)
+        .sort(
+          (a, b) =>
+            new Date(b.lastWatched).getTime() - new Date(a.lastWatched).getTime()
+        )
+
+      console.log('[HistoryPage] filtered items:', items.length, JSON.stringify(items))
+
+      const results = await Promise.all(
+        items.map(async (h) => {
+          const movie = await getMovieById(h.movieId)
+          return movie ? { wp: h, movie } : null
+        })
       )
-      .flatMap((h) => {
-        const movie = getMovieById(h.movieId)
-        return movie ? [{ wp: h, movie }] : []
-      })
+      setWatched(results.filter(Boolean) as typeof watched)
+      setLoading(false)
+    }
+    void fetchWatched()
   }, [history])
 
   const filtered = useMemo(() => {
@@ -68,6 +83,14 @@ export default function HistoryPage() {
       if (clearTimerRef.current) clearTimeout(clearTimerRef.current)
     }
   }, [])
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center pt-20">
+        <p className="text-muted-foreground">Cargando historial...</p>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen pt-20 pb-16">

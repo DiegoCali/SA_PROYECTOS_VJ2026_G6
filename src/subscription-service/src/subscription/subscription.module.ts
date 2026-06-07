@@ -5,6 +5,7 @@ import { join } from 'path';
 import { SubscriptionController } from './subscription.controller.js';
 import { SubscriptionService } from './subscription.service.js';
 import { FxClientService } from './fx-client.service.js';
+import { NotificationClientService } from './notification-client.service.js';
 
 @Module({
   imports: [
@@ -22,10 +23,23 @@ import { FxClientService } from './fx-client.service.js';
           },
         }),
       },
+      {
+        name: 'NOTIFICATION_SERVICE',
+        imports: [ConfigModule],
+        inject: [ConfigService],
+        useFactory: (configService: ConfigService) => ({
+          transport: Transport.GRPC,
+          options: {
+            package: 'notification',
+            protoPath: join(__dirname, '..', 'proto', 'notification.proto'),
+            url: `${configService.get<string>('notificationService.host')}:${configService.get<number>('notificationService.port')}`,
+          },
+        }),
+      },
     ]),
   ],
   controllers: [SubscriptionController],
-  providers: [SubscriptionService, FxClientService],
+  providers: [SubscriptionService, FxClientService, NotificationClientService],
   exports: [SubscriptionService],
 })
 export class SubscriptionModule {}

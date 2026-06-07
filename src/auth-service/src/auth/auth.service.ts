@@ -280,7 +280,7 @@ export class AuthService {
     return result.rows[0] || null;
   }
 
-  private async findUserById(id: string): Promise<UserRecord | null> {
+  async findUserById(id: string): Promise<UserRecord | null> {
     const result = await this.db.query<UserRecord>(
       'SELECT id, nombre, correo, contrasena_hash, estado FROM usuarios WHERE id = $1',
       [id],

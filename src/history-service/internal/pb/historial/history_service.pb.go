@@ -82,14 +82,15 @@ func (x *GetPlaybackProgressRequest) GetEpisodioId() string {
 }
 
 type PlaybackPoint struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	ContenidoId          string                 `protobuf:"bytes,1,opt,name=contenido_id,json=contenidoId,proto3" json:"contenido_id,omitempty"`
-	EpisodioId           *string                `protobuf:"bytes,2,opt,name=episodio_id,json=episodioId,proto3,oneof" json:"episodio_id,omitempty"`
-	ProgresoSegundos     int32                  `protobuf:"varint,3,opt,name=progreso_segundos,json=progresoSegundos,proto3" json:"progreso_segundos,omitempty"`
-	Completado           bool                   `protobuf:"varint,4,opt,name=completado,proto3" json:"completado,omitempty"`
-	UltimaReproduccionEn string                 `protobuf:"bytes,5,opt,name=ultima_reproduccion_en,json=ultimaReproduccionEn,proto3" json:"ultima_reproduccion_en,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	ContenidoId           string                 `protobuf:"bytes,1,opt,name=contenido_id,json=contenidoId,proto3" json:"contenido_id,omitempty"`
+	EpisodioId            *string                `protobuf:"bytes,2,opt,name=episodio_id,json=episodioId,proto3,oneof" json:"episodio_id,omitempty"`
+	ProgresoSegundos      int32                  `protobuf:"varint,3,opt,name=progreso_segundos,json=progresoSegundos,proto3" json:"progreso_segundos,omitempty"`
+	DuracionTotalSegundos int32                  `protobuf:"varint,6,opt,name=duracion_total_segundos,json=duracionTotalSegundos,proto3" json:"duracion_total_segundos,omitempty"`
+	Completado            bool                   `protobuf:"varint,4,opt,name=completado,proto3" json:"completado,omitempty"`
+	UltimaReproduccionEn  string                 `protobuf:"bytes,5,opt,name=ultima_reproduccion_en,json=ultimaReproduccionEn,proto3" json:"ultima_reproduccion_en,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *PlaybackPoint) Reset() {
@@ -139,6 +140,13 @@ func (x *PlaybackPoint) GetEpisodioId() string {
 func (x *PlaybackPoint) GetProgresoSegundos() int32 {
 	if x != nil {
 		return x.ProgresoSegundos
+	}
+	return 0
+}
+
+func (x *PlaybackPoint) GetDuracionTotalSegundos() int32 {
+	if x != nil {
+		return x.DuracionTotalSegundos
 	}
 	return 0
 }
@@ -210,14 +218,15 @@ func (x *ListRecentHistoryRequest) GetLimit() int32 {
 }
 
 type PlaybackSummary struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	ContenidoId          string                 `protobuf:"bytes,1,opt,name=contenido_id,json=contenidoId,proto3" json:"contenido_id,omitempty"`
-	EpisodioId           *string                `protobuf:"bytes,2,opt,name=episodio_id,json=episodioId,proto3,oneof" json:"episodio_id,omitempty"`
-	ProgresoSegundos     int32                  `protobuf:"varint,3,opt,name=progreso_segundos,json=progresoSegundos,proto3" json:"progreso_segundos,omitempty"`
-	Completado           bool                   `protobuf:"varint,4,opt,name=completado,proto3" json:"completado,omitempty"`
-	UltimaReproduccionEn string                 `protobuf:"bytes,5,opt,name=ultima_reproduccion_en,json=ultimaReproduccionEn,proto3" json:"ultima_reproduccion_en,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	ContenidoId           string                 `protobuf:"bytes,1,opt,name=contenido_id,json=contenidoId,proto3" json:"contenido_id,omitempty"`
+	EpisodioId            *string                `protobuf:"bytes,2,opt,name=episodio_id,json=episodioId,proto3,oneof" json:"episodio_id,omitempty"`
+	ProgresoSegundos      int32                  `protobuf:"varint,3,opt,name=progreso_segundos,json=progresoSegundos,proto3" json:"progreso_segundos,omitempty"`
+	DuracionTotalSegundos int32                  `protobuf:"varint,6,opt,name=duracion_total_segundos,json=duracionTotalSegundos,proto3" json:"duracion_total_segundos,omitempty"`
+	Completado            bool                   `protobuf:"varint,4,opt,name=completado,proto3" json:"completado,omitempty"`
+	UltimaReproduccionEn  string                 `protobuf:"bytes,5,opt,name=ultima_reproduccion_en,json=ultimaReproduccionEn,proto3" json:"ultima_reproduccion_en,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *PlaybackSummary) Reset() {
@@ -267,6 +276,13 @@ func (x *PlaybackSummary) GetEpisodioId() string {
 func (x *PlaybackSummary) GetProgresoSegundos() int32 {
 	if x != nil {
 		return x.ProgresoSegundos
+	}
+	return 0
+}
+
+func (x *PlaybackSummary) GetDuracionTotalSegundos() int32 {
+	if x != nil {
+		return x.DuracionTotalSegundos
 	}
 	return 0
 }
@@ -330,14 +346,15 @@ func (x *ListRecentHistoryResponse) GetHistorial() []*PlaybackSummary {
 }
 
 type SaveProgressRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	PerfilId         string                 `protobuf:"bytes,1,opt,name=perfil_id,json=perfilId,proto3" json:"perfil_id,omitempty"`
-	ContenidoId      string                 `protobuf:"bytes,2,opt,name=contenido_id,json=contenidoId,proto3" json:"contenido_id,omitempty"`
-	EpisodioId       *string                `protobuf:"bytes,3,opt,name=episodio_id,json=episodioId,proto3,oneof" json:"episodio_id,omitempty"`
-	ProgresoSegundos int32                  `protobuf:"varint,4,opt,name=progreso_segundos,json=progresoSegundos,proto3" json:"progreso_segundos,omitempty"`
-	Completado       bool                   `protobuf:"varint,5,opt,name=completado,proto3" json:"completado,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	PerfilId              string                 `protobuf:"bytes,1,opt,name=perfil_id,json=perfilId,proto3" json:"perfil_id,omitempty"`
+	ContenidoId           string                 `protobuf:"bytes,2,opt,name=contenido_id,json=contenidoId,proto3" json:"contenido_id,omitempty"`
+	EpisodioId            *string                `protobuf:"bytes,3,opt,name=episodio_id,json=episodioId,proto3,oneof" json:"episodio_id,omitempty"`
+	ProgresoSegundos      int32                  `protobuf:"varint,4,opt,name=progreso_segundos,json=progresoSegundos,proto3" json:"progreso_segundos,omitempty"`
+	DuracionTotalSegundos int32                  `protobuf:"varint,6,opt,name=duracion_total_segundos,json=duracionTotalSegundos,proto3" json:"duracion_total_segundos,omitempty"`
+	Completado            bool                   `protobuf:"varint,5,opt,name=completado,proto3" json:"completado,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *SaveProgressRequest) Reset() {
@@ -394,6 +411,13 @@ func (x *SaveProgressRequest) GetEpisodioId() string {
 func (x *SaveProgressRequest) GetProgresoSegundos() int32 {
 	if x != nil {
 		return x.ProgresoSegundos
+	}
+	return 0
+}
+
+func (x *SaveProgressRequest) GetDuracionTotalSegundos() int32 {
+	if x != nil {
+		return x.DuracionTotalSegundos
 	}
 	return 0
 }
@@ -467,12 +491,13 @@ const file_history_service_proto_rawDesc = "" +
 	"\fcontenido_id\x18\x02 \x01(\tR\vcontenidoId\x12$\n" +
 	"\vepisodio_id\x18\x03 \x01(\tH\x00R\n" +
 	"episodioId\x88\x01\x01B\x0e\n" +
-	"\f_episodio_id\"\xeb\x01\n" +
+	"\f_episodio_id\"\xa3\x02\n" +
 	"\rPlaybackPoint\x12!\n" +
 	"\fcontenido_id\x18\x01 \x01(\tR\vcontenidoId\x12$\n" +
 	"\vepisodio_id\x18\x02 \x01(\tH\x00R\n" +
 	"episodioId\x88\x01\x01\x12+\n" +
-	"\x11progreso_segundos\x18\x03 \x01(\x05R\x10progresoSegundos\x12\x1e\n" +
+	"\x11progreso_segundos\x18\x03 \x01(\x05R\x10progresoSegundos\x126\n" +
+	"\x17duracion_total_segundos\x18\x06 \x01(\x05R\x15duracionTotalSegundos\x12\x1e\n" +
 	"\n" +
 	"completado\x18\x04 \x01(\bR\n" +
 	"completado\x124\n" +
@@ -480,25 +505,27 @@ const file_history_service_proto_rawDesc = "" +
 	"\f_episodio_id\"M\n" +
 	"\x18ListRecentHistoryRequest\x12\x1b\n" +
 	"\tperfil_id\x18\x01 \x01(\tR\bperfilId\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\xed\x01\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\xa5\x02\n" +
 	"\x0fPlaybackSummary\x12!\n" +
 	"\fcontenido_id\x18\x01 \x01(\tR\vcontenidoId\x12$\n" +
 	"\vepisodio_id\x18\x02 \x01(\tH\x00R\n" +
 	"episodioId\x88\x01\x01\x12+\n" +
-	"\x11progreso_segundos\x18\x03 \x01(\x05R\x10progresoSegundos\x12\x1e\n" +
+	"\x11progreso_segundos\x18\x03 \x01(\x05R\x10progresoSegundos\x126\n" +
+	"\x17duracion_total_segundos\x18\x06 \x01(\x05R\x15duracionTotalSegundos\x12\x1e\n" +
 	"\n" +
 	"completado\x18\x04 \x01(\bR\n" +
 	"completado\x124\n" +
 	"\x16ultima_reproduccion_en\x18\x05 \x01(\tR\x14ultimaReproduccionEnB\x0e\n" +
 	"\f_episodio_id\"U\n" +
 	"\x19ListRecentHistoryResponse\x128\n" +
-	"\thistorial\x18\x01 \x03(\v2\x1a.historial.PlaybackSummaryR\thistorial\"\xd8\x01\n" +
+	"\thistorial\x18\x01 \x03(\v2\x1a.historial.PlaybackSummaryR\thistorial\"\x90\x02\n" +
 	"\x13SaveProgressRequest\x12\x1b\n" +
 	"\tperfil_id\x18\x01 \x01(\tR\bperfilId\x12!\n" +
 	"\fcontenido_id\x18\x02 \x01(\tR\vcontenidoId\x12$\n" +
 	"\vepisodio_id\x18\x03 \x01(\tH\x00R\n" +
 	"episodioId\x88\x01\x01\x12+\n" +
-	"\x11progreso_segundos\x18\x04 \x01(\x05R\x10progresoSegundos\x12\x1e\n" +
+	"\x11progreso_segundos\x18\x04 \x01(\x05R\x10progresoSegundos\x126\n" +
+	"\x17duracion_total_segundos\x18\x06 \x01(\x05R\x15duracionTotalSegundos\x12\x1e\n" +
 	"\n" +
 	"completado\x18\x05 \x01(\bR\n" +
 	"completadoB\x0e\n" +

@@ -83,6 +83,19 @@ export class AuthController {
     }
   }
 
+  @GrpcMethod('AuthService', 'GetUser')
+  async getUser(request: { userId: string }) {
+    try {
+      const user = await this.authService.findUserById(request.userId);
+      if (!user) {
+        return { userId: '', name: '', email: '', errorMessage: 'Usuario no encontrado' };
+      }
+      return { userId: user.id, name: user.nombre, email: user.correo, errorMessage: '' };
+    } catch (error) {
+      return { userId: '', name: '', email: '', errorMessage: (error as Error).message };
+    }
+  }
+
   private async handleSession(work: () => Promise<unknown>) {
     try {
       return await work();

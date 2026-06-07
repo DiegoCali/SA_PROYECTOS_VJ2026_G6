@@ -8,6 +8,7 @@ RUN npm install
 COPY src/subscription-service/ .
 COPY src/protobufs/auth-service-subscription-service/subscription.proto src/proto/subscription.proto
 COPY src/protobufs/fx_service.proto src/proto/fx_service.proto
+COPY src/protobufs/auth-service-notification-service/notification.proto src/proto/notification.proto
 
 RUN npm run build
 

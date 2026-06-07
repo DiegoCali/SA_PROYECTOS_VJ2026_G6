@@ -1,17 +1,41 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Play } from "lucide-react"
 import { getMovieById } from "@/api/movies.api"
 import { useHistory } from "@/contexts/HistoryContext"
+import type { Movie } from "@/types/movie"
 
 export default function ContinueWatchingRow() {
-  const { getContinueWatching } = useHistory()
-  const continueWatching = getContinueWatching()
+  const { history } = useHistory()
+  const [movies, setMovies] = useState<{ movie: Movie; wp: { movieId: string; progress: number; season?: number; episode?: number; currentTimeMin: number } }[]>([])
 
-  if (continueWatching.length === 0) return null
+  useEffect(() => {
+    console.log('[ContinueWatchingRow] history:', JSON.stringify(history))
+    const continueWatching = history
+      .filter((h) => (h.currentTimeSec > 0 || h.progress > 0) && !h.completed && h.progress < 95)
+      .sort(
+        (a, b) =>
+          new Date(b.lastWatched).getTime() - new Date(a.lastWatched).getTime()
+      )
 
-  const movies = continueWatching
-    .map((wp) => getMovieById(wp.movieId))
-    .filter((m): m is NonNullable<typeof m> => m != null)
+    console.log('[ContinueWatchingRow] continueWatching count:', continueWatching.length, JSON.stringify(continueWatching))
+    if (continueWatching.length === 0) {
+      setMovies([])
+      return
+    }
+
+    const fetchMovies = async () => {
+      const results = await Promise.all(
+        continueWatching.map(async (wp) => {
+          const movie = await getMovieById(wp.movieId)
+          if (!movie) return null
+          return { movie, wp }
+        })
+      )
+      setMovies(results.filter(Boolean) as typeof movies)
+    }
+    void fetchMovies()
+  }, [history])
 
   if (movies.length === 0) return null
 
@@ -22,12 +46,11 @@ export default function ContinueWatchingRow() {
           Seguir Viendo
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {movies.map((movie) => {
-            const wp = continueWatching.find((w) => w.movieId === movie.id)
-            const progress = wp?.progress ?? 0
-            const timeInfo = wp?.season
+          {movies.map(({ movie, wp }) => {
+            const progress = wp.progress ?? 0
+            const timeInfo = wp.season
               ? `S${wp.season}:E${wp.episode} - ${wp.currentTimeMin}min`
-              : `${wp?.currentTimeMin ?? 0}min`
+              : `${wp.currentTimeMin ?? 0}min`
 
             return (
               <Link

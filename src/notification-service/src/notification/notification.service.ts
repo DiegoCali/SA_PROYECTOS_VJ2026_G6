@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { AuthClientService } from './auth-client.service';
 import { NotificationTemplateService } from './notification-template.service';
 import { NotificationValidationService } from './notification-validation.service';
 import { NotificationWorkflowService } from './notification-workflow.service';
@@ -19,10 +20,13 @@ const NEW_CONTENT_ALERT_SUBJECT = 'Nuevo estreno en Quetxal TV';
 
 @Injectable()
 export class NotificationService {
+  private readonly logger = new Logger(NotificationService.name);
+
   constructor(
     private readonly workflow: NotificationWorkflowService,
     private readonly templates: NotificationTemplateService,
     private readonly validation: NotificationValidationService,
+    private readonly authClient: AuthClientService,
   ) {}
 
   async sendRegistrationConfirmation(
@@ -39,6 +43,15 @@ export class NotificationService {
   }
 
   async sendPurchaseReceipt(request: PurchaseReceiptRequest): Promise<NotificationResponse> {
+    if (!request.email || !request.name) {
+      this.logger.log(`Purchase receipt missing email/name, querying auth-service for userId=${request.userId}`);
+      const user = await this.authClient.getUser(request.userId);
+      if (user) {
+        request.email = user.email;
+        request.name = user.name;
+      }
+    }
+
     return this.workflow.sendSingle({
       request,
       type: PURCHASE_RECEIPT,

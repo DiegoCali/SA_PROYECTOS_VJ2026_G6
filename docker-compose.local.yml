@@ -15,11 +15,16 @@ services:
       - RATING_SERVICE_HOST=rating-service
       - SUBSCRIPTION_SERVICE_HOST=subscription-service
       - SUBSCRIPTION_SERVICE_PORT=50052
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
     depends_on:
       - auth-service
       - subscription-service
       - rating-service
       - catalog-service
+      - history-service
 
   auth-service:
     build:
@@ -57,9 +62,13 @@ services:
       - FX_SERVICE_HOST=fx-service
       - FX_SERVICE_PORT=50056
       - FX_SERVICE_ENABLED=true
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50054
+      - NOTIFICATION_SERVICE_ENABLED=true
     depends_on:
       - subscription-service-db
       - fx-service
+      - notification-service
   subscription-service-db:
     image: postgres:15-alpine
     ports:
@@ -72,8 +81,15 @@ services:
       - ./src/subscription-service/ddl:/docker-entrypoint-initdb.d
 
   catalog-service:
-    build: ./src/catalog-service
-    env_file: ./src/catalog-service/.env.example
+    build:
+      context: .
+      dockerfile: src/catalog-service/Dockerfile
+    ports:
+      - "50053:50053"
+    env_file: ./src/catalog-service/.env.docker
+    environment:
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50053
     depends_on:
       - catalog-service-db
   catalog-service-db:
@@ -126,9 +142,14 @@ services:
     build:
       context: .
       dockerfile: src/history-service/Dockerfile
+    ports:
+      - "50057:50057"
     env_file: ./src/history-service/.env.example
     environment:
       - DATABASE_URL=postgres://postgres:password@history-service-db:5432/history_service_db?sslmode=disable
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50057
+      - CATALOG_ADDR=catalog-service:50053
     depends_on:
       history-service-db:
         condition: service_healthy
@@ -150,13 +171,17 @@ services:
     build:
       context: .
       dockerfile: src/notification-service/Dockerfile
-    env_file: ./src/notification-service/.env.example
+    env_file: ./src/notification-service/.env
     ports:
       - "3004:3004"
       - "50054:50054"
     environment:
       - DB_HOST=notification-service-db
+      - DB_PORT=5432
       - GRPC_HOST=0.0.0.0
+      - AUTH_SERVICE_HOST=auth-service
+      - AUTH_SERVICE_PORT=50051
+      - AUTH_SERVICE_ENABLED=true
     depends_on:
       - notification-service-db
   notification-service-db:

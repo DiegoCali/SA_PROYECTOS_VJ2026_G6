@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 import { FxClientService } from './fx-client.service.js';
+import { NotificationClientService } from './notification-client.service.js';
 
 interface Plan {
   id: string;
@@ -20,6 +21,7 @@ export class SubscriptionService {
   constructor(
     private readonly db: DatabaseService,
     private readonly fxClient: FxClientService,
+    private readonly notificationClient: NotificationClientService,
   ) {}
 
   // ── Existentes ───────────────────────────────────────────────────────────
@@ -184,6 +186,8 @@ export class SubscriptionService {
       });
 
       this.logger.log(`Pago simulado exitoso: usuario=${userId}, plan=${plan.nombre}, monto=${precio} ${currency}`);
+
+      this.notificationClient.sendPurchaseReceipt(userId, plan.nombre, Math.round(precio * 100) / 100, currency, paymentId);
 
       return {
         success: true,

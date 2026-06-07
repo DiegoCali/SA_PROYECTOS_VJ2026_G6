@@ -29,6 +29,11 @@ export default () => {
     http: {
       port: parseNumber(process.env.HTTP_PORT || process.env.PORT, 3004),
     },
+    authService: {
+      host: process.env.AUTH_SERVICE_HOST || 'auth-service',
+      port: parseNumber(process.env.AUTH_SERVICE_PORT, 50051),
+      enabled: (process.env.AUTH_SERVICE_ENABLED || 'true') === 'true',
+    },
     smtp: {
       host: process.env.SMTP_HOST || process.env.EMAIL_HOST || 'smtp.gmail.com',
       port: smtpPort,

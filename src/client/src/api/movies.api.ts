@@ -1,41 +1,45 @@
-import { ALL_MOVIES } from "@/data/movies"
+import { searchContent, getContentById } from "@/api/catalog.api"
 import type { Movie } from "@/types/movie"
 
-export function getMovies(): Movie[] {
-  return ALL_MOVIES
+export async function getMovies(): Promise<Movie[]> {
+  return searchContent()
 }
 
-export function getMovieById(id: number): Movie | undefined {
-  return ALL_MOVIES.find((m) => m.id === id)
+export async function getMovieById(id: string): Promise<Movie | undefined> {
+  return getContentById(id)
 }
 
-export function getMoviesByType(type: "movie" | "series"): Movie[] {
-  return ALL_MOVIES.filter((m) => m.type === type)
+export async function getMoviesByType(type: "movie" | "series"): Promise<Movie[]> {
+  return searchContent({ tipo: type === "series" ? "serie" : "pelicula" })
 }
 
-export function getMoviesByGenre(genre: string): Movie[] {
-  return ALL_MOVIES.filter((m) => m.genre.includes(genre))
+export async function getMoviesByGenre(genre: string): Promise<Movie[]> {
+  const genreMap: Record<string, string> = {
+    accion: "Acción",
+    drama: "Drama",
+    comedia: "Comedia",
+    terror: "Terror",
+    "ciencia-ficcion": "Ciencia Ficción",
+    romance: "Romance",
+    animacion: "Animación",
+    documental: "Documental",
+    thriller: "Thriller",
+    fantasia: "Fantasía",
+  }
+  return searchContent({ genero: genreMap[genre] || genre })
 }
 
-export function getFeaturedMovies(): Movie[] {
-  return ALL_MOVIES.filter((m) => [1, 4, 11, 3, 8, 10].includes(m.id))
+export async function getFeaturedMovies(): Promise<Movie[]> {
+  const results = await searchContent()
+  return results.slice(0, 6)
 }
 
-export function getTrendingMovies(): Movie[] {
-  return ALL_MOVIES.filter((m) => [11, 1, 6, 13, 4, 8].includes(m.id))
+export async function getTrendingMovies(): Promise<Movie[]> {
+  const results = await searchContent()
+  return results.slice(0, 6)
 }
 
-export function getNewReleases(): Movie[] {
-  return ALL_MOVIES.filter((m) => m.year === 2024)
+export async function getNewReleases(): Promise<Movie[]> {
+  const results = await searchContent()
+  return results.filter((m) => m.year >= 2020).slice(0, 8)
 }
-
-// When connecting to the API gateway, replace the above with:
-// export async function getMovies(): Promise<Movie[]> {
-//   return apiGet<Movie[]>("/movies")
-// }
-// export async function getMovieById(id: number): Promise<Movie | undefined> {
-//   return apiGet<Movie>(`/movies/${id}`)
-// }
-// export async function getMoviesByType(type: "movie" | "series"): Promise<Movie[]> {
-//   return apiGet<Movie[]>(`/movies?type=${type}`)
-// }

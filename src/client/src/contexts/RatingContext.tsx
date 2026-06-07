@@ -18,12 +18,12 @@ interface RatingSummary {
 interface RatingContextState {
   ratings: Rating[]
   userRatings: Rating[]
-  rateMovie: (movieId: number, value: number) => Promise<void>
-  getUserRating: (movieId: number) => Rating | undefined
-  getCommunityAverage: (movieId: number) => number
-  getCommunityCount: (movieId: number) => number
-  getRecommendationPercentage: (movieId: number) => number
-  ensureMovieRatingData: (movieId: number) => Promise<void>
+  rateMovie: (movieId: string, value: number) => Promise<void>
+  getUserRating: (movieId: string) => Rating | undefined
+  getCommunityAverage: (movieId: string) => number
+  getCommunityCount: (movieId: string) => number
+  getRecommendationPercentage: (movieId: string) => number
+  ensureMovieRatingData: (movieId: string) => Promise<void>
 }
 
 const RatingContext = React.createContext<RatingContextState | undefined>(undefined)
@@ -43,16 +43,16 @@ function toTimestamp(value: number | { low: number; high: number; unsigned: bool
 
 export function RatingProvider({ children }: { children: React.ReactNode }) {
   const { activeProfile } = useAuth()
-  const [ratingsByMovieId, setRatingsByMovieId] = React.useState<Record<number, Rating>>({})
-  const [summariesByMovieId, setSummariesByMovieId] = React.useState<Record<number, RatingSummary>>({})
-  const loadingRef = React.useRef<Set<number>>(new Set())
+  const [ratingsByMovieId, setRatingsByMovieId] = React.useState<Record<string, Rating>>({})
+  const [summariesByMovieId, setSummariesByMovieId] = React.useState<Record<string, RatingSummary>>({})
+  const loadingRef = React.useRef<Set<string>>(new Set())
 
   React.useEffect(() => {
     setRatingsByMovieId({})
   }, [activeProfile?.id])
 
   const ensureMovieRatingData = React.useCallback(
-    async (movieId: number) => {
+    async (movieId: string) => {
       if (loadingRef.current.has(movieId)) {
         return
       }
@@ -109,7 +109,7 @@ export function RatingProvider({ children }: { children: React.ReactNode }) {
   )
 
   const rateMovie = React.useCallback(
-    async (movieId: number, value: number) => {
+    async (movieId: string, value: number) => {
       if (!activeProfile) return
 
       const response = await rateMovieRequest(movieId, value)
@@ -145,22 +145,22 @@ export function RatingProvider({ children }: { children: React.ReactNode }) {
   )
 
   const getUserRating = React.useCallback(
-    (movieId: number) => ratingsByMovieId[movieId],
+    (movieId: string) => ratingsByMovieId[movieId],
     [ratingsByMovieId]
   )
 
   const getCommunityAverage = React.useCallback(
-    (movieId: number) => summariesByMovieId[movieId]?.average ?? 0,
+    (movieId: string) => summariesByMovieId[movieId]?.average ?? 0,
     [summariesByMovieId]
   )
 
   const getCommunityCount = React.useCallback(
-    (movieId: number) => summariesByMovieId[movieId]?.count ?? 0,
+    (movieId: string) => summariesByMovieId[movieId]?.count ?? 0,
     [summariesByMovieId]
   )
 
   const getRecommendationPercentage = React.useCallback(
-    (movieId: number) => summariesByMovieId[movieId]?.recommendationPercentage ?? 0,
+    (movieId: string) => summariesByMovieId[movieId]?.recommendationPercentage ?? 0,
     [summariesByMovieId]
   )
 

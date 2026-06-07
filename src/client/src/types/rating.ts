@@ -1,6 +1,6 @@
 export interface Rating {
   profileId: string
-  movieId: number
+  movieId: string
   value: number
   timestamp: string
 }

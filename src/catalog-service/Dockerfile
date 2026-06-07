@@ -2,20 +2,23 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY src/catalog-service/package*.json ./
 RUN npm install
 
-COPY . .
+COPY src/catalog-service/ .
+COPY src/protobufs/catalog_service.proto src/proto/catalog_service.proto
+
 RUN npm run build
 
 FROM node:20-alpine
 
 WORKDIR /app
 
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/node_modules ./node_modules
+COPY src/catalog-service/package*.json ./
+RUN npm install --omit=dev
 
-EXPOSE 8001
+COPY --from=builder /app/dist ./dist
+
+EXPOSE 50053
 
 CMD ["node", "dist/server.js"]
