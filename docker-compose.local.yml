@@ -211,5 +211,14 @@ services:
       timeout: 5s
       retries: 5
 
+  client:
+    build:
+      context: .
+      dockerfile: src/client/Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
 volumes:
   redis_data:

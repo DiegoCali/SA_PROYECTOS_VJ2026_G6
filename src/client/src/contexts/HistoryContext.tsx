@@ -1,7 +1,8 @@
 import * as React from "react"
 import type { WatchProgress } from "@/types/history"
 import { useAuth } from "@/contexts/AuthContext"
-import { getPlaybackProgress, saveProgress, listRecentHistory } from "@/api/history.api"
+import type { PlaybackPoint } from "@/api/history.api"
+import { saveProgress, listRecentHistory } from "@/api/history.api"
 
 interface HistoryContextState {
   history: WatchProgress[]
@@ -47,7 +48,6 @@ function apiProgressToLocal(
 export function HistoryProvider({ children }: { children: React.ReactNode }) {
   const { activeProfile } = useAuth()
   const [history, setHistory] = React.useState<WatchProgress[]>([])
-  const loadingRef = React.useRef<Set<string>>(new Set())
 
   const fetchHistory = React.useCallback(async () => {
     if (!activeProfile) {
@@ -59,7 +59,7 @@ export function HistoryProvider({ children }: { children: React.ReactNode }) {
     try {
       const response = await listRecentHistory(50)
       console.log('[HistoryContext] listRecentHistory response:', JSON.stringify(response))
-      const items: WatchProgress[] = (response.historial || []).map((h) => {
+      const items: WatchProgress[] = (response.historial || []).map((h: PlaybackPoint) => {
         const mapped = apiProgressToLocal(activeProfile.id, h)
         console.log('[HistoryContext] Mapped item:', JSON.stringify(mapped))
         return mapped
@@ -81,44 +81,13 @@ export function HistoryProvider({ children }: { children: React.ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProfile?.id])
 
-  const fetchProgress = React.useCallback(
-    async (movieId: string, episodioId?: string) => {
-      const key = episodioId ? `${movieId}:${episodioId}` : movieId
-      if (!activeProfile || loadingRef.current.has(key)) {
-        return undefined
-      }
-      loadingRef.current.add(key)
-      try {
-        const point = await getPlaybackProgress(movieId, episodioId)
-        const item = apiProgressToLocal(activeProfile.id, point)
-        setHistory((prev) => {
-          const existing = prev.findIndex(
-            (h) => h.profileId === activeProfile.id && h.movieId === movieId && h.episode === episodioId
-          )
-          if (existing >= 0) {
-            const updated = [...prev]
-            updated[existing] = item
-            return updated
-          }
-          return [...prev, item]
-        })
-        return item
-      } catch {
-        return undefined
-      } finally {
-        loadingRef.current.delete(key)
-      }
-    },
-    [activeProfile]
-  )
-
   const updateProgress = React.useCallback(
     (
       movieId: string,
       progress: number,
       currentTimeSec: number,
       durationTotalSec: number,
-      season?: number,
+      _season?: number,
       episode?: number
     ) => {
       if (!activeProfile) {
