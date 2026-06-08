@@ -8,7 +8,7 @@ services:
     ports:
       - "3000:3000"
     env_file:
-      - ./src/api-gateway/.env.docker
+      - ./src/api-gateway/.env.example
     environment:
       - FX_SERVICE_HOST=fx-service
       - AUTH_SERVICE_HOST=auth-service
@@ -86,7 +86,7 @@ services:
       dockerfile: src/catalog-service/Dockerfile
     ports:
       - "50053:50053"
-    env_file: ./src/catalog-service/.env.docker
+    env_file: ./src/catalog-service/.env.example
     environment:
       - GRPC_HOST=0.0.0.0
       - GRPC_PORT=50053
@@ -130,7 +130,7 @@ services:
       - "3001:3001"
       - "50056:50056"
     env_file:
-      - ./src/fx-service/.env.docker
+      - ./src/fx-service/.env.example
     environment:
       - REDIS_HOST=redis
       - GRPC_HOST=0.0.0.0
@@ -171,7 +171,7 @@ services:
     build:
       context: .
       dockerfile: src/notification-service/Dockerfile
-    env_file: ./src/notification-service/.env
+    env_file: ./src/notification-service/.env.example
     ports:
       - "3004:3004"
       - "50054:50054"
@@ -215,6 +215,7 @@ services:
     build:
       context: .
       dockerfile: src/client/Dockerfile
+    env_file: ./src/client/.env.example
     ports:
       - "5173:80"
     depends_on:
