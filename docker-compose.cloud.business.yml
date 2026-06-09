@@ -1,0 +1,184 @@
+# ============================================================
+# docker-compose.cloud.business.yml
+# VM2 - Capa de Negocio
+# Servicios: auth, subscription, catalog, rating, fx,
+#            notification, history, redis
+# ============================================================
+# Variables (.env.cloud.business):
+#   DOCKERHUB_USER=tuusuario
+#   VM2_PRIVATE_IP=10.0.0.10
+#   VM3_PRIVATE_IP=10.0.0.20
+#   DB_PASSWORD=tu_password_seguro
+#   JWT_SECRET=tu_secret_produccion
+#   SMTP_USER=correo@gmail.com
+#   SMTP_PASSWORD=tu_app_password
+# ============================================================
+
+version: '3.8'
+
+services:
+  auth-service:
+    image: ${DOCKERHUB_USER}/auth-service:V1.0.0
+    ports:
+      - "50051:50051"
+    env_file: .env
+    environment:
+      - DB_HOST=${VM3_PRIVATE_IP}
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=auth_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50051
+      - HTTP_PORT=3000
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRES_SECONDS=86400
+      - JWT_ISSUER=quetxal-auth-service
+      - JWT_AUDIENCE=quetxal-services
+      - NOTIFICATION_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - NOTIFICATION_SERVICE_PORT=50054
+      - NOTIFICATION_SERVICE_ENABLED=true
+      - SUBSCRIPTION_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - SUBSCRIPTION_SERVICE_PORT=50052
+      - SUBSCRIPTION_SERVICE_ENABLED=true
+      - SESSION_COOKIE_NAME=qtv_session
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
+      - ENV=production
+    restart: unless-stopped
+
+  subscription-service:
+    image: ${DOCKERHUB_USER}/subscription-service:V1.0.0
+    ports:
+      - "50052:50052"
+      - "3002:3002"
+    env_file: .env
+    environment:
+      - DB_HOST=${VM3_PRIVATE_IP}
+      - DB_PORT=5433
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=subscription_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50052
+      - HTTP_PORT=3002
+      - NODE_ENV=production
+      - FX_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - FX_SERVICE_PORT=50056
+      - FX_SERVICE_ENABLED=true
+      - NOTIFICATION_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - NOTIFICATION_SERVICE_PORT=50054
+      - NOTIFICATION_SERVICE_ENABLED=true
+    restart: unless-stopped
+
+  catalog-service:
+    image: ${DOCKERHUB_USER}/catalog-service:V1.0.0
+    ports:
+      - "50053:50053"
+    env_file: .env
+    environment:
+      - DB_HOST=${VM3_PRIVATE_IP}
+      - DB_PORT=5434
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=catalog_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50053
+    restart: unless-stopped
+
+  notification-service:
+    image: ${DOCKERHUB_USER}/notification-service:V1.0.0
+    ports:
+      - "50054:50054"
+      - "3004:3004"
+    env_file: .env
+    environment:
+      - DB_HOST=${VM3_PRIVATE_IP}
+      - DB_PORT=5437
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=notification_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50054
+      - HTTP_PORT=3004
+      - AUTH_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - AUTH_SERVICE_PORT=50051
+      - AUTH_SERVICE_ENABLED=true
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_SECURE=false
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_USER}
+      - SMTP_CONNECTION_TIMEOUT=10000
+      - SMTP_GREETING_TIMEOUT=10000
+      - SMTP_SOCKET_TIMEOUT=15000
+    restart: unless-stopped
+
+  rating-service:
+    image: ${DOCKERHUB_USER}/rating-service:V1.0.0
+    ports:
+      - "50055:50055"
+    env_file: .env
+    environment:
+      - DB_HOST=${VM3_PRIVATE_IP}
+      - DB_PORT=5435
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=rating_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50055
+      - PORT=50055
+      - ENV=production
+    restart: unless-stopped
+
+  fx-service:
+    image: ${DOCKERHUB_USER}/fx-service:V1.0.0
+    ports:
+      - "50056:50056"
+      - "3001:3001"
+    env_file: .env
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50056
+      - HTTP_PORT=3001
+      - FX_API_BASE_URL=https://open.er-api.com/v6/latest
+      - FX_API_TIMEOUT=10000
+      - CACHE_TTL=360
+      - FALLBACK_TTL=86400
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  history-service:
+    image: ${DOCKERHUB_USER}/history-service:V1.0.0
+    ports:
+      - "50057:50057"
+    env_file: .env
+    environment:
+      - DATABASE_URL=postgres://postgres:${DB_PASSWORD}@${VM3_PRIVATE_IP}:5436/history_service_db?sslmode=disable
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50057
+      - CATALOG_ADDR=${VM2_PRIVATE_IP}:50053
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  redis_data:
