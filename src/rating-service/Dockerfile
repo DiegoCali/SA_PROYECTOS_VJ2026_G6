@@ -5,10 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY src/rating-service/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app ./app
-COPY proto ./proto
+COPY src/rating-service/app ./app
+COPY src/rating-service/proto ./proto
 
 CMD ["python", "-m", "app.main"]

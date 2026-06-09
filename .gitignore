@@ -331,7 +331,14 @@ poetry.toml
 # LSP config files
 pyrightconfig.json
 
+# Deploy temp directory
+deploy/
+
+# Cloud env files (only .example files are tracked)
+.env.cloud.presentation
+.env.cloud.business
+.env.cloud.data
+
 # End of https://www.toptal.com/developers/gitignore/api/node,go,python
 
 *.*.bkp
-.*

@@ -1,0 +1,43 @@
+# ============================================================
+# docker-compose.cloud.presentation.yml
+# VM1 - Capa de Presentación
+# Servicios: client (frontend) + api-gateway
+# ============================================================
+# Variables (.env.cloud.presentation):
+#   DOCKERHUB_USER=tuusuario
+#   VM2_PRIVATE_IP=10.0.0.10
+#   CORS_ALLOWED_ORIGINS=https://tudominio.com
+# ============================================================
+
+version: '3.8'
+
+services:
+  client:
+    image: ${DOCKERHUB_USER}/client:latest
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+  api-gateway:
+    image: ${DOCKERHUB_USER}/api-gateway:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - AUTH_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - AUTH_SERVICE_PORT=50051
+      - SUBSCRIPTION_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - SUBSCRIPTION_SERVICE_PORT=50052
+      - CATALOG_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - CATALOG_SERVICE_PORT=50053
+      - HISTORY_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - HISTORY_SERVICE_PORT=50057
+      - RATING_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - RATING_SERVICE_PORT=50055
+      - FX_SERVICE_HOST=${VM2_PRIVATE_IP}
+      - FX_SERVICE_PORT=50056
+      - HTTP_PORT=3000
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-*}
+      - SESSION_COOKIE_NAME=qtv_session
+      - SESSION_COOKIE_SECURE=true
+      - SESSION_COOKIE_SAMESITE=Strict
+    restart: unless-stopped

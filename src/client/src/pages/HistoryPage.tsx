@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext"
 import { getMovieById } from "@/api/movies.api"
 import HistoryCard from "@/components/features/HistoryCard"
 import type { Movie } from "@/types/movie"
+import type { WatchProgress } from "@/types/history"
 
 type Filter = "todos" | "peliculas" | "series" | "completados"
 
@@ -23,7 +24,7 @@ export default function HistoryPage() {
   const { activeProfile } = useAuth()
   const [filter, setFilter] = useState<Filter>("todos")
   const [confirmClear, setConfirmClear] = useState(false)
-  const [watched, setWatched] = useState<{ wp: { movieId: string; progress: number; season?: number; episode?: number; currentTimeMin: number; lastWatched: string; completed: boolean }; movie: Movie }[]>([])
+  const [watched, setWatched] = useState<{ wp: WatchProgress; movie: Movie }[]>([])
   const [loading, setLoading] = useState(true)
   const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
