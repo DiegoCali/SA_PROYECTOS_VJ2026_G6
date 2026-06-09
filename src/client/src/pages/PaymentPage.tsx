@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/AuthContext"
-import { getPlans, paySubscription, type SubscriptionPlan } from "@/api/subscription.api"
+import { getPlans, getSubscriptionStatus, paySubscription, type SubscriptionPlan } from "@/api/subscription.api"
 import { useCurrency } from "@/contexts/CurrencyContext"
 import { CURRENCIES } from "@/data/currencies"
 
@@ -234,7 +234,8 @@ export default function PaymentPage() {
         expiry_month: expiryMonth,
         expiry_year: `20${expiryYear}`,
       })
-      updatePlan(plan.nombre)
+      const status = await getSubscriptionStatus()
+      updatePlan(plan.nombre, status.maxProfiles)
       setStep("success")
     } catch (paymentError) {
       setStep("form")

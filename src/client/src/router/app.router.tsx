@@ -14,6 +14,7 @@ import LandingPage from "@/pages/LandingPage"
 import PlansPage from "@/pages/PlansPage"
 import PaymentPage from "@/pages/PaymentPage"
 import ErrorPage from "@/pages/ErrorPage"
+import SearchPage from "@/pages/SearchPage"
 
 export const appRouter = createBrowserRouter([
   {
@@ -83,6 +84,17 @@ export const appRouter = createBrowserRouter([
       {
         index: true,
         element: <HistoryPage />,
+      },
+    ],
+  },
+  {
+    path: "/buscar",
+    element: <App />,
+    errorElement: <ErrorPage />,
+    children: [
+      {
+        index: true,
+        element: <SearchPage />,
       },
     ],
   },

@@ -109,9 +109,7 @@ export default function Navbar() {
             onSubmit={(e) => {
               e.preventDefault()
               if (searchValue.trim()) {
-                navigate(
-                  `/peliculas?q=${encodeURIComponent(searchValue.trim())}`
-                )
+                navigate(`/buscar?q=${encodeURIComponent(searchValue.trim())}`)
                 setSearchValue("")
               }
             }}
@@ -272,7 +270,17 @@ export default function Navbar() {
             className="overflow-hidden border-b border-border bg-card md:hidden"
           >
             <div className="space-y-3 p-4">
-              <div className="relative sm:hidden">
+              <form
+                className="relative sm:hidden"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (searchValue.trim()) {
+                    navigate(`/buscar?q=${encodeURIComponent(searchValue.trim())}`)
+                    setSearchValue("")
+                    setMobileMenuOpen(false)
+                  }
+                }}
+              >
                 <Input
                   type="text"
                   placeholder="Buscar peliculas, series..."
@@ -280,10 +288,13 @@ export default function Navbar() {
                   onChange={(e) => setSearchValue(e.target.value)}
                   className="h-10 w-full rounded-full pr-12 pl-4"
                 />
-                <button className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary">
+                <button
+                  type="submit"
+                  className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary"
+                >
                   <Search className="h-4 w-4 text-primary-foreground" />
                 </button>
-              </div>
+              </form>
 
               <div className="space-y-1">
                 {navLinks.map((link) => (

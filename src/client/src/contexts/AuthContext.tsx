@@ -38,7 +38,7 @@ interface AuthContextState {
     email?: string,
     password?: string
   ) => AuthActionResult
-  updatePlan: (planId: string) => void
+  updatePlan: (planId: string, maxProfiles?: number) => void
 }
 
 const AuthContext = React.createContext<AuthContextState | undefined>(undefined)
@@ -318,9 +318,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const updatePlan = React.useCallback(
-    (planId: string) => {
+    (planId: string, maxProfiles?: number) => {
       if (!user) return
       setUser({ ...user, plan: planId })
+      if (maxProfiles !== undefined) setMaxProfilesAllowed(maxProfiles)
     },
     [user]
   )

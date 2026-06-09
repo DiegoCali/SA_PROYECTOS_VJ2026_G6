@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
 import {
   Play,
-  Share2,
   Star,
   Clock,
   Calendar,
@@ -70,7 +69,7 @@ export default function MovieDetailPage() {
           El contenido que buscas no existe o fue removido.
         </p>
         <Button asChild className="mt-4">
-          <Link to="/">Volver al inicio</Link>
+          <Link to="/catalogo">Volver al inicio</Link>
         </Button>
       </div>
     )
@@ -190,10 +189,6 @@ export default function MovieDetailPage() {
                   <Play className="h-5 w-5 fill-current" />
                   Reproducir
                 </Link>
-              </Button>
-              <Button size="lg" variant="outline" className="gap-2">
-                <Share2 className="h-5 w-5" />
-                Compartir
               </Button>
             </div>
 

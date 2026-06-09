@@ -55,6 +55,8 @@ export interface SubscriptionDetailResponse {
   estado: string
   iniciadoEn: number | { low: number; high: number; unsigned: boolean }
   proximoCobroEn: number | { low: number; high: number; unsigned: boolean }
+  planPendienteId: string
+  planPendienteNombre: string
   errorMessage: string
 }
 

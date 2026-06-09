@@ -1,6 +1,6 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { Check, X, ChevronDown, Crown, Sparkles, Tv } from "lucide-react"
+import { Check, ChevronDown, Crown, Sparkles, Tv } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,87 +19,63 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { motion } from "framer-motion"
 import { useCurrency } from "@/contexts/CurrencyContext"
+import { getPlans, type SubscriptionPlan } from "@/api/subscription.api"
+import { CURRENCIES } from "@/data/currencies"
 
-interface Plan {
-  id: string
-  name: string
-  price: number
-  period: string
-  description: string
-  features: string[]
-  notIncluded?: string[]
-  popular?: boolean
-  icon: React.ElementType
+const PLAN_ICONS = {
+  basico: Tv,
+  estandar: Sparkles,
+  premium: Crown,
+} as const
+
+function getPlanIcon(planName: string) {
+  const name = planName.toLowerCase()
+  if (name.includes("premium")) return PLAN_ICONS.premium
+  if (name.includes("estandar")) return PLAN_ICONS.estandar
+  return PLAN_ICONS.basico
 }
 
-const plans: Plan[] = [
-  {
-    id: "basico",
-    name: "Basico",
-    price: 49,
-    period: "mes",
-    description: "Perfecto para empezar a disfrutar",
-    icon: Tv,
-    features: [
-      "Acceso a todo el catalogo",
-      "Calidad HD (720p)",
-      "1 dispositivo simultaneo",
-      "Ver en movil y tablet",
-    ],
-    notIncluded: ["Calidad 4K", "Descargas offline", "Contenido exclusivo"],
-  },
-  {
-    id: "estandar",
-    name: "Estandar",
-    price: 79,
-    period: "mes",
-    description: "La mejor opcion para familias",
-    icon: Sparkles,
-    popular: true,
-    features: [
-      "Todo lo del plan Basico",
-      "Calidad Full HD (1080p)",
-      "2 dispositivos simultaneos",
-      "Descargas offline (hasta 10)",
-      "Ver en Smart TV",
-    ],
-    notIncluded: ["Calidad 4K", "Contenido exclusivo"],
-  },
-  {
-    id: "premium",
-    name: "Premium",
-    price: 129,
-    period: "mes",
-    description: "La experiencia completa sin limites",
-    icon: Crown,
-    features: [
-      "Todo lo del plan Estandar",
-      "Calidad 4K Ultra HD + HDR",
-      "4 dispositivos simultaneos",
-      "Descargas offline ilimitadas",
-      "Contenido exclusivo Premium",
-      "Estrenos anticipados",
-      "Sin anuncios",
-    ],
-  },
-]
+function getCurrencySymbol(code: string) {
+  return CURRENCIES.find((c) => c.code === code)?.symbol ?? code
+}
 
 export default function PricingSection() {
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
-    "monthly"
-  )
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly")
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
   const {
     currency,
     currencies,
     exchangeRates,
     isLoadingRates,
     setCurrency,
-    formatPrice,
   } = useCurrency()
 
-  const getPrice = (plan: Plan) => {
-    if (billingCycle === "yearly") return Math.round(plan.price * 10)
-    return plan.price
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadPlans() {
+      setIsLoading(true)
+      try {
+        const response = await getPlans(currency.code)
+        if (!cancelled) {
+          setPlans(response.plans.filter((p) => p.activo))
+        }
+      } catch {
+        if (!cancelled) setPlans([])
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+
+    void loadPlans()
+    return () => { cancelled = true }
+  }, [currency.code])
+
+  const getDisplayPrice = (plan: SubscriptionPlan) => {
+    const base = plan.precioMonto
+    return billingCycle === "yearly" ? Math.round(base * 10) : base
   }
 
   return (
@@ -148,21 +124,20 @@ export default function PricingSection() {
           <div className="mt-4 rounded-2xl border border-border/60 bg-background/70 p-4 text-sm">
             <p className="font-medium text-foreground">Tipo de cambio de referencia</p>
             <p className="mt-1 text-muted-foreground">
-              Moneda base del sistema: <span className="font-medium text-foreground">GTQ</span>
+              Moneda base del sistema: <span className="font-medium text-foreground">USD</span>
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               {currencies
-                .filter((item) => item.code !== "GTQ")
+                .filter((item) => item.code !== "USD")
                 .map((item) => {
                   const rate = exchangeRates[item.code]
-
                   return (
                     <Badge
                       key={item.code}
                       variant={item.code === currency.code ? "default" : "secondary"}
                       className="rounded-full px-3 py-1"
                     >
-                      1 GTQ = {isLoadingRates ? "..." : `${(rate ?? 1).toFixed(4)} ${item.code}`}
+                      1 USD = {isLoadingRates ? "..." : `${(rate ?? 1).toFixed(4)} ${item.code}`}
                     </Badge>
                   )
                 })}
@@ -193,90 +168,101 @@ export default function PricingSection() {
           </div>
         </div>
 
-        <div className="grid gap-8 pt-4 md:grid-cols-3">
-          {plans.map((plan, index) => (
-            <motion.div
-              key={plan.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              className="relative"
-            >
-              {plan.popular && (
-                <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2">
-                  <Badge className="bg-primary text-primary-foreground shadow-md">
-                    Mas Popular
-                  </Badge>
-                </div>
-              )}
+        {isLoading && (
+          <div className="py-12 text-center text-muted-foreground">
+            Cargando planes...
+          </div>
+        )}
 
-              <Card
-                className={`relative h-full overflow-visible border transition-all hover:-translate-y-1 hover:shadow-xl ${
-                  plan.popular
-                    ? "border-primary shadow-lg shadow-primary/20"
-                    : "border-border hover:shadow-primary/10"
-                }`}
-              >
-                <CardHeader className="text-center">
-                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                    <plan.icon className="h-7 w-7 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">{plan.name}</CardTitle>
-                  <CardDescription>{plan.description}</CardDescription>
-                </CardHeader>
+        {!isLoading && (
+          <div className="grid gap-8 pt-4 md:grid-cols-3">
+            {plans.map((plan, index) => {
+              const Icon = getPlanIcon(plan.nombre)
+              const isPopular = plan.maxPerfiles >= 3
+              const symbol = getCurrencySymbol(plan.codigoMoneda)
+              const price = getDisplayPrice(plan)
 
-                <CardContent className="text-center">
-                  <div className="mb-6">
-                    <span className="text-4xl font-bold text-foreground">
-                      {formatPrice(getPrice(plan))}
-                    </span>
-                    <span className="text-muted-foreground">
-                      /{billingCycle === "yearly" ? "ano" : plan.period}
-                    </span>
-                    {billingCycle === "yearly" && (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        ({formatPrice(Math.round(getPrice(plan) / 12))}/mes)
-                      </p>
-                    )}
-                  </div>
+              return (
+                <motion.div
+                  key={plan.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.1 }}
+                  className="relative"
+                >
+                  {isPopular && (
+                    <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2">
+                      <Badge className="bg-primary text-primary-foreground shadow-md">
+                        Mas Popular
+                      </Badge>
+                    </div>
+                  )}
 
-                  <ul className="space-y-3 text-left">
-                    {plan.features.map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-start gap-2 text-sm"
-                      >
-                        <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
-                        <span className="text-foreground">{feature}</span>
-                      </li>
-                    ))}
-                    {plan.notIncluded?.map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-start gap-2 text-sm"
-                      >
-                        <X className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground/50" />
-                        <span className="text-muted-foreground">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-
-                <CardFooter>
-                  <Button
-                    className="w-full"
-                    variant={plan.popular ? "default" : "outline"}
-                    size="lg"
-                    asChild
+                  <Card
+                    className={`relative h-full overflow-visible border transition-all hover:-translate-y-1 hover:shadow-xl ${
+                      isPopular
+                        ? "border-primary shadow-lg shadow-primary/20"
+                        : "border-border hover:shadow-primary/10"
+                    }`}
                   >
-                    <Link to="/registro">Elegir Plan</Link>
-                  </Button>
-                </CardFooter>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
+                    <CardHeader className="text-center">
+                      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+                        <Icon className="h-7 w-7 text-primary" />
+                      </div>
+                      <CardTitle className="text-xl">{plan.nombre}</CardTitle>
+                      <CardDescription>{plan.descripcion}</CardDescription>
+                    </CardHeader>
+
+                    <CardContent className="text-center">
+                      <div className="mb-6">
+                        <span className="text-4xl font-bold text-foreground">
+                          {symbol}{price.toFixed(2)}
+                        </span>
+                        <span className="text-muted-foreground">
+                          /{billingCycle === "yearly" ? "ano" : "mes"}
+                        </span>
+                        {billingCycle === "yearly" && (
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            ({symbol}{(price / 12).toFixed(2)}/mes)
+                          </p>
+                        )}
+                      </div>
+
+                      <ul className="space-y-3 text-left">
+                        <li className="flex items-start gap-2 text-sm">
+                          <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
+                          <span className="text-foreground">
+                            Hasta {plan.maxPerfiles} perfil{plan.maxPerfiles === 1 ? "" : "es"} simultáneo{plan.maxPerfiles === 1 ? "" : "s"}
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2 text-sm">
+                          <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
+                          <span className="text-foreground">Calidad {plan.calidadVideo}</span>
+                        </li>
+                        <li className="flex items-start gap-2 text-sm">
+                          <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
+                          <span className="text-foreground">Acceso a todo el catálogo</span>
+                        </li>
+                      </ul>
+                    </CardContent>
+
+                    <CardFooter>
+                      <Button
+                        className="w-full"
+                        variant={isPopular ? "default" : "outline"}
+                        size="lg"
+                        asChild
+                      >
+                        <Link to="/registro">Elegir Plan</Link>
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                </motion.div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </section>
   )

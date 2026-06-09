@@ -28,7 +28,8 @@ CREATE TABLE
     ),
     iniciado_en TIMESTAMPTZ NOT NULL DEFAULT NOW (),
     finalizado_en TIMESTAMPTZ,
-    proximo_cobro_en TIMESTAMPTZ
+    proximo_cobro_en TIMESTAMPTZ,
+    plan_pendiente_id UUID REFERENCES planes (id)
   );
 
 CREATE TABLE

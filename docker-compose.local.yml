@@ -90,6 +90,7 @@ services:
     environment:
       - GRPC_HOST=0.0.0.0
       - GRPC_PORT=50053
+      - DB_HOST=catalog-service-db
     depends_on:
       - catalog-service-db
   catalog-service-db:
@@ -102,7 +103,9 @@ services:
       - ./src/catalog-service/ddl:/docker-entrypoint-initdb.d
 
   rating-service:
-    build: ./src/rating-service
+    build:
+      context: .
+      dockerfile: src/rating-service/Dockerfile
     env_file: ./src/rating-service/.env.example
     ports:
       - "50055:50055"

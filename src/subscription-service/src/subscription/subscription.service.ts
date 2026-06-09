@@ -247,22 +247,22 @@ export class SubscriptionService {
       [sub.plan_id],
     );
 
-    const isUpgrade = newPlan.precio_monto > currentPlan.rows[0]?.precio_monto;
+    const isUpgrade = parseFloat(String(newPlan.precio_monto)) > parseFloat(String(currentPlan.rows[0]?.precio_monto ?? 0));
     const proxCobro = new Date();
     proxCobro.setDate(proxCobro.getDate() + 30);
 
     if (isUpgrade) {
       await this.db.query(
-        `UPDATE suscripciones SET plan_id = $1, proximo_cobro_en = $2 WHERE id = $3`,
+        `UPDATE suscripciones SET plan_id = $1, proximo_cobro_en = $2, plan_pendiente_id = NULL WHERE id = $3`,
         [newPlanId, proxCobro, sub.suscripcion_id],
       );
       return { success: true, message: 'Plan actualizado de forma inmediata (upgrade).' };
     } else {
       await this.db.query(
-        `UPDATE suscripciones SET plan_id = $1 WHERE id = $2`,
+        `UPDATE suscripciones SET plan_pendiente_id = $1 WHERE id = $2`,
         [newPlanId, sub.suscripcion_id],
       );
-      return { success: true, message: 'Plan actualizado (downgrade). Los cambios aplican al inicio del siguiente ciclo.' };
+      return { success: true, message: 'Downgrade programado. Tu plan cambiará al inicio del siguiente ciclo de facturación.' };
     }
   }
 
@@ -278,18 +278,22 @@ export class SubscriptionService {
       estado: string;
       iniciado_en: Date;
       proximo_cobro_en: Date | null;
+      plan_pendiente_id: string | null;
+      plan_pendiente_nombre: string | null;
     }>(
       `SELECT s.id AS suscripcion_id, s.plan_id, p.nombre AS plan_nombre,
-              p.max_perfiles, p.calidad_video, s.estado, s.iniciado_en, s.proximo_cobro_en
+              p.max_perfiles, p.calidad_video, s.estado, s.iniciado_en, s.proximo_cobro_en,
+              s.plan_pendiente_id, pp.nombre AS plan_pendiente_nombre
        FROM suscripciones s
        JOIN planes p ON s.plan_id = p.id
+       LEFT JOIN planes pp ON s.plan_pendiente_id = pp.id
        WHERE s.usuario_id = $1 AND s.estado IN ('activa','pendiente_cancelacion')
        ORDER BY s.iniciado_en DESC LIMIT 1`,
       [userId],
     );
 
     if (result.rowCount === 0) {
-      return { active: false, subscriptionId: '', planId: '', planNombre: '', maxPerfiles: 0, calidadVideo: '', estado: '', iniciadoEn: 0, proximoCobroEn: 0, errorMessage: 'Sin suscripción' };
+      return { active: false, subscriptionId: '', planId: '', planNombre: '', maxPerfiles: 0, calidadVideo: '', estado: '', iniciadoEn: 0, proximoCobroEn: 0, planPendienteId: '', planPendienteNombre: '', errorMessage: 'Sin suscripción' };
     }
 
     const row = result.rows[0];
@@ -303,6 +307,8 @@ export class SubscriptionService {
       estado: row.estado,
       iniciadoEn: row.iniciado_en ? new Date(row.iniciado_en).getTime() : 0,
       proximoCobroEn: row.proximo_cobro_en ? new Date(row.proximo_cobro_en).getTime() : 0,
+      planPendienteId: row.plan_pendiente_id ?? '',
+      planPendienteNombre: row.plan_pendiente_nombre ?? '',
       errorMessage: '',
     };
   }
@@ -316,8 +322,10 @@ export class SubscriptionService {
       max_perfiles: number;
       estado: string;
       proximo_cobro_en: Date | null;
+      plan_pendiente_id: string | null;
     }>(
-      `SELECT s.id AS suscripcion_id, s.plan_id, p.max_perfiles, s.estado, s.proximo_cobro_en
+      `SELECT s.id AS suscripcion_id, s.plan_id, p.max_perfiles, s.estado,
+              s.proximo_cobro_en, s.plan_pendiente_id
        FROM suscripciones s
        JOIN planes p ON s.plan_id = p.id
        WHERE s.usuario_id = $1 AND s.estado IN ('activa','pendiente_cancelacion')
