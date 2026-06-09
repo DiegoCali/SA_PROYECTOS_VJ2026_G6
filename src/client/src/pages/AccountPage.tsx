@@ -22,7 +22,7 @@ export default function AccountPage() {
       <div className="mx-auto max-w-4xl px-4 md:px-6">
         <div className="mb-6 flex items-center gap-3">
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/" className="gap-2">
+            <Link to="/catalogo" className="gap-2">
               <ChevronLeft className="h-4 w-4" />
               Volver
             </Link>

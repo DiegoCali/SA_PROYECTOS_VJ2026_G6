@@ -15,6 +15,7 @@ import {
   getSubscriptionStatus,
   type SubscriptionPlan,
 } from "@/api/subscription.api"
+import { useAuth } from "@/contexts/AuthContext"
 import { useCurrency } from "@/contexts/CurrencyContext"
 import { CURRENCIES } from "@/data/currencies"
 
@@ -46,6 +47,7 @@ function getCurrencySymbol(code: string) {
 export default function PlansPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const { updatePlan } = useAuth()
   const {
     currency,
     currencies,
@@ -136,6 +138,8 @@ export default function PlansPage() {
 
     try {
       const response = await changeSubscriptionPlan(selectedPlan)
+      const status = await getSubscriptionStatus()
+      updatePlan(selectedPlanData.nombre, status.maxProfiles)
       setActivePlanId(selectedPlan)
       setSuccessMessage(response.message || `Plan cambiado a ${selectedPlanData.nombre}`)
       setTimeout(() => navigate("/cuenta"), 1200)

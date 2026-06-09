@@ -293,7 +293,7 @@ export default function WatchPage() {
           Contenido no encontrado
         </h1>
         <Button asChild className="mt-4">
-          <Link to="/">Volver al inicio</Link>
+          <Link to="/catalogo">Volver al inicio</Link>
         </Button>
       </div>
     )

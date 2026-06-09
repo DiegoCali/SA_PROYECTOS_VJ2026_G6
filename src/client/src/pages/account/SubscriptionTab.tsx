@@ -95,25 +95,36 @@ export default function SubscriptionTab() {
             Cargando suscripcion...
           </div>
         ) : detail ? (
-        <div className="flex items-center gap-4 rounded-lg border border-primary/20 bg-primary/5 p-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/20">
-            <Crown className="h-7 w-7 text-primary" />
+        <>
+          <div className="flex items-center gap-4 rounded-lg border border-primary/20 bg-primary/5 p-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/20">
+              <Crown className="h-7 w-7 text-primary" />
+            </div>
+            <div className="flex-1">
+              <p className="text-lg font-semibold text-foreground">
+                Plan {detail.planNombre}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Miembro desde{" "}
+                {toEpochMillis(detail.iniciadoEn)
+                  ? new Date(toEpochMillis(detail.iniciadoEn)).toLocaleDateString("es-GT")
+                  : ""}
+              </p>
+            </div>
+            <Badge className="bg-primary text-primary-foreground">
+              {detail.active ? "Activo" : detail.estado}
+            </Badge>
           </div>
-          <div className="flex-1">
-            <p className="text-lg font-semibold text-foreground">
-              Plan {detail.planNombre}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Miembro desde{" "}
-              {toEpochMillis(detail.iniciadoEn)
-                ? new Date(toEpochMillis(detail.iniciadoEn)).toLocaleDateString("es-GT")
-                : ""}
-            </p>
-          </div>
-          <Badge className="bg-primary text-primary-foreground">
-            {detail.active ? "Activo" : detail.estado}
-          </Badge>
-        </div>
+
+          {detail.planPendienteNombre && (
+            <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
+              Tu plan cambiará a <span className="font-semibold">{detail.planPendienteNombre}</span> al inicio del siguiente ciclo
+              {toEpochMillis(detail.proximoCobroEn)
+                ? ` (${new Date(toEpochMillis(detail.proximoCobroEn)).toLocaleDateString("es-GT")})`
+                : ""}.
+            </div>
+          )}
+        </>
         ) : (
           <div className="py-6 text-center text-muted-foreground">
             No hay una suscripcion activa para esta cuenta.

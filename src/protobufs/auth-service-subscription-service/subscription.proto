@@ -98,4 +98,6 @@ message SubscriptionDetailResponse {
   int64 iniciado_en = 8;
   int64 proximo_cobro_en = 9;
   string error_message = 10;
+  string plan_pendiente_id = 11;
+  string plan_pendiente_nombre = 12;
 }

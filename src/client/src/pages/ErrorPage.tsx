@@ -1,9 +1,12 @@
 import { ShieldX, ArrowLeft, Home } from "lucide-react"
 import { Link, useRouteError, isRouteErrorResponse } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/contexts/AuthContext"
 
 export default function ErrorPage() {
   const error = useRouteError()
+  const { isAuthenticated } = useAuth()
+  const home = isAuthenticated ? "/catalogo" : "/"
 
   let status = 404
   let title = "Página no encontrada"
@@ -34,13 +37,13 @@ export default function ErrorPage() {
 
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <Button variant="outline" asChild>
-            <Link to="/" className="gap-2">
+            <Link to={home} className="gap-2">
               <ArrowLeft className="h-4 w-4" />
               Volver atrás
             </Link>
           </Button>
           <Button asChild>
-            <Link to="/" className="gap-2">
+            <Link to={home} className="gap-2">
               <Home className="h-4 w-4" />
               Ir al inicio
             </Link>
