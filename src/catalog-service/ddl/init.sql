@@ -280,9 +280,9 @@ BEGIN
     IF TG_OP = 'INSERT' OR TG_OP = 'UPDATE' THEN
         IF EXISTS (
             SELECT 1 FROM temporadas t
-            WHERE t.id = NEW.temporada_id
             JOIN contenido c ON c.id = t.contenido_id
-            WHERE c.tipo_contenido != 'serie'
+            WHERE t.id = NEW.temporada_id
+              AND c.tipo_contenido != 'serie'
         ) THEN
             RAISE EXCEPTION 'Solo las series pueden tener temporadas y episodios';
         END IF;
