@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import { RatingClientController } from './rating-client.controller';
-import { RatingClientService } from './rating-client.service';
+import { RatingClientController } from './controllers/rating-client.controller';
+import { RatingClientService } from './services/rating-client.service';
 
 @Module({
   imports: [

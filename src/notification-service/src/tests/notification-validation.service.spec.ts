@@ -1,4 +1,4 @@
-import { NotificationValidationService } from '../notification/notification-validation.service';
+import { NotificationValidationService } from '../notification/services/notification-validation.service';
 
 describe('NotificationValidationService', () => {
     const service = new NotificationValidationService();

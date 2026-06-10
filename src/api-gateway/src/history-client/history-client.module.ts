@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import { HistoryClientService } from './history-client.service.js';
-import { HistoryClientController } from './history-client.controller.js';
+import { HistoryClientController } from './controllers/history-client.controller.js';
+import { HistoryClientService } from './services/history-client.service.js';
 
 @Module({
   imports: [

@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import { CatalogClientService } from './catalog-client.service.js';
-import { CatalogClientController } from './catalog-client.controller.js';
+import { CatalogClientController } from './controllers/catalog-client.controller.js';
+import { CatalogClientService } from './services/catalog-client.service.js';
 
 @Module({
   imports: [

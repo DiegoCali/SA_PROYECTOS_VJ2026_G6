@@ -1,5 +1,5 @@
 import { DatabaseService } from '../database/database.service';
-import { NotificationRepository } from '../notification/notification.repository';
+import { NotificationRepository } from '../notification/repositories/notification.repository';
 
 describe('NotificationRepository', () => {
   const buildRepository = () => {

@@ -32,6 +32,9 @@ CREATE TABLE
     plan_pendiente_id UUID REFERENCES planes (id)
   );
 
+ALTER TABLE suscripciones
+ADD COLUMN IF NOT EXISTS plan_pendiente_id UUID REFERENCES planes (id);
+
 CREATE TABLE
   IF NOT EXISTS pagos_suscripcion (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid (),

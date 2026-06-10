@@ -1,4 +1,4 @@
-import { NotificationTemplateService } from '../notification/notification-template.service';
+import { NotificationTemplateService } from '../notification/services/notification-template.service';
 
 describe('NotificationTemplateService', () => {
     const service = new NotificationTemplateService();
