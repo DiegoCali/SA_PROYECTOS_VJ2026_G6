@@ -1,0 +1,228 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: src/api-gateway/Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./src/api-gateway/.env.example
+    environment:
+      - FX_SERVICE_HOST=fx-service
+      - AUTH_SERVICE_HOST=auth-service
+      - RATING_SERVICE_HOST=rating-service
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
+    depends_on:
+      - auth-service
+      - subscription-service
+      - rating-service
+      - catalog-service
+      - history-service
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: src/auth-service/Dockerfile
+    env_file: ./src/auth-service/.env.example
+    environment:
+      - DB_HOST=auth-service-db
+      - GRPC_HOST=0.0.0.0
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+    depends_on:
+      - auth-service-db
+  auth-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: auth_service_db
+    volumes:
+      - ./src/auth-service/ddl:/docker-entrypoint-initdb.d
+
+  subscription-service:
+    build:
+      context: .
+      dockerfile: src/subscription-service/Dockerfile
+    ports:
+      - "3002:3002"
+      - "50052:50052"
+    env_file:
+      - ./src/subscription-service/.env.example
+    environment:
+      - DB_HOST=subscription-service-db
+      - GRPC_HOST=0.0.0.0
+      - FX_SERVICE_HOST=fx-service
+      - FX_SERVICE_PORT=50056
+      - FX_SERVICE_ENABLED=true
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50054
+      - NOTIFICATION_SERVICE_ENABLED=true
+    depends_on:
+      - subscription-service-db
+      - fx-service
+      - notification-service
+  subscription-service-db:
+    image: postgres:15-alpine
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: subscription_service_db
+    volumes:
+      - ./src/subscription-service/ddl:/docker-entrypoint-initdb.d
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: src/catalog-service/Dockerfile
+    ports:
+      - "50053:50053"
+    env_file: ./src/catalog-service/.env.example
+    environment:
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50053
+      - DB_HOST=catalog-service-db
+    depends_on:
+      - catalog-service-db
+  catalog-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: catalog_service_db
+    volumes:
+      - ./src/catalog-service/ddl:/docker-entrypoint-initdb.d
+
+  rating-service:
+    build:
+      context: .
+      dockerfile: src/rating-service/Dockerfile
+    env_file: ./src/rating-service/.env.example
+    ports:
+      - "50055:50055"
+    environment:
+      - DB_HOST=rating-service-db
+      - DB_PORT=5432
+      - GRPC_HOST=0.0.0.0
+    depends_on:
+      - rating-service-db
+  rating-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: rating_service_db
+    volumes:
+      - ./src/rating-service/ddl:/docker-entrypoint-initdb.d
+
+  fx-service:
+    build:
+      context: .
+      dockerfile: src/fx-service/Dockerfile
+    container_name: fx-service
+    ports:
+      - "3001:3001"
+      - "50056:50056"
+    env_file:
+      - ./src/fx-service/.env.example
+    environment:
+      - REDIS_HOST=redis
+      - GRPC_HOST=0.0.0.0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  history-service:
+    build:
+      context: .
+      dockerfile: src/history-service/Dockerfile
+    ports:
+      - "50057:50057"
+    env_file: ./src/history-service/.env.example
+    environment:
+      - DATABASE_URL=postgres://postgres:password@history-service-db:5432/history_service_db?sslmode=disable
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50057
+      - CATALOG_ADDR=catalog-service:50053
+    depends_on:
+      history-service-db:
+        condition: service_healthy
+  history-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: history_service_db
+    volumes:
+      - ./src/history-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: src/notification-service/Dockerfile
+    env_file: ./src/notification-service/.env.example
+    ports:
+      - "3004:3004"
+      - "50054:50054"
+    environment:
+      - DB_HOST=notification-service-db
+      - DB_PORT=5432
+      - GRPC_HOST=0.0.0.0
+      - AUTH_SERVICE_HOST=auth-service
+      - AUTH_SERVICE_PORT=50051
+      - AUTH_SERVICE_ENABLED=true
+    depends_on:
+      - notification-service-db
+  notification-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: notification_service_db
+    volumes:
+      - ./src/notification-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: fx-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  client:
+    build:
+      context: .
+      dockerfile: src/client/Dockerfile
+    env_file: ./src/client/.env.example
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  redis_data:

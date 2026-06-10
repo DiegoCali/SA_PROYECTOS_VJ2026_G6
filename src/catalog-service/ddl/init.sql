@@ -1,0 +1,453 @@
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- Tabla de contenido
+CREATE TABLE IF NOT EXISTS contenido (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    titulo VARCHAR(255) NOT NULL,
+    sinopsis TEXT,
+    tipo_contenido VARCHAR(50) CHECK (tipo_contenido IN ('pelicula', 'serie')),
+    anio_estreno INTEGER,
+    duracion_minutos INTEGER,
+    clasificacion_edad VARCHAR(10),
+    url_poster VARCHAR(500),
+    estado VARCHAR(20) DEFAULT 'activo'
+);
+
+-- Tabla de géneros
+CREATE TABLE IF NOT EXISTS generos (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    nombre VARCHAR(100) UNIQUE NOT NULL
+);
+
+-- Tabla de relación contenido-géneros
+CREATE TABLE IF NOT EXISTS contenido_generos (
+    contenido_id UUID REFERENCES contenido(id) ON DELETE CASCADE,
+    genero_id UUID REFERENCES generos(id) ON DELETE CASCADE,
+    PRIMARY KEY (contenido_id, genero_id)
+);
+
+-- Tabla de personas (reparto)
+CREATE TABLE IF NOT EXISTS personas (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    nombre VARCHAR(255) NOT NULL,
+    biografia TEXT
+);
+
+-- Tabla de relación contenido-reparto
+CREATE TABLE IF NOT EXISTS reparto_contenido (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contenido_id UUID REFERENCES contenido(id) ON DELETE CASCADE,
+    reparto_id UUID REFERENCES personas(id) ON DELETE CASCADE,
+    rol_nombre VARCHAR(100),
+    personaje_nombre VARCHAR(255)
+);
+
+-- Tabla de temporadas
+CREATE TABLE IF NOT EXISTS temporadas (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contenido_id UUID REFERENCES contenido(id) ON DELETE CASCADE,
+    numero_temporada INTEGER NOT NULL,
+    titulo VARCHAR(255),
+    anio_estreno INTEGER
+);
+
+-- Tabla de episodios
+CREATE TABLE IF NOT EXISTS episodios (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    temporada_id UUID REFERENCES temporadas(id) ON DELETE CASCADE,
+    numero_episodio INTEGER NOT NULL,
+    titulo VARCHAR(255),
+    sinopsis TEXT
+);
+
+-- Géneros
+INSERT INTO generos (nombre) VALUES 
+('Acción'), ('Comedia'), ('Drama'), ('Ciencia Ficción'), ('Terror'),
+('Romance'), ('Animación'), ('Documental'), ('Thriller'), ('Fantasía')
+ON CONFLICT (nombre) DO NOTHING;
+
+-- Contenido: Películas
+INSERT INTO contenido (titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster) VALUES
+('Inception', 'Un ladrón que roba secretos del subconsciente a través de los sueños debe realizar una tarea imposible: implantar una idea en la mente de alguien.', 'pelicula', 2010, 148, 'PG-13', 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=600&fit=crop'),
+('Furia Nocturna', 'En un futuro distópico, un grupo de rebeldes lucha contra un régimen totalitario usando tecnología avanzada y estrategias de guerrilla urbana.', 'pelicula', 2024, 118, '18+', 'https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?w=400&h=600&fit=crop'),
+('Guardianes del Amanecer', 'Un grupo de héroes con poderes ancestrales debe unirse para proteger al mundo de una antigua amenaza que ha despertado.', 'pelicula', 2023, 152, '13+', 'https://images.unsplash.com/photo-1535016120720-40c646be5580?w=400&h=600&fit=crop'),
+('Voces del Silencio', 'La historia de una familia que lucha por mantener sus tradiciones mientras enfrenta los desafíos de la modernidad y la emigración.', 'pelicula', 2024, 128, '13+', 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=600&fit=crop'),
+('El Último Café', 'Un caficultor en las montañas lucha por salvar su finca familiar mientras encuentra un amor inesperado.', 'pelicula', 2023, 112, 'PG', 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=400&h=600&fit=crop'),
+('Locos por la Feria', 'Tres amigos deciden emprender un negocio de comida en la feria, pero todo sale terriblemente mal... y gracioso.', 'pelicula', 2024, 105, 'PG', 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=400&h=600&fit=crop'),
+('Mi Suegra Alien', 'Un hombre descubre que su suegra es en realidad un extraterrestre disfrazado que ha venido a estudiar las costumbres humanas.', 'pelicula', 2024, 98, 'PG', 'https://images.unsplash.com/photo-1594909122845-11baa439b7bf?w=400&h=600&fit=crop'),
+('La Llorona de Xela', 'Una familia se muda a una antigua casa sin saber que un espíritu vengativo habita en sus paredes.', 'pelicula', 2024, 115, '18+', 'https://images.unsplash.com/photo-1509248961725-9d3c0f8a7f6e?w=400&h=600&fit=crop'),
+('Noches de Tikal', 'Un grupo de arqueólogos despierta algo antiguo y malvado mientras excavan en las ruinas mayas.', 'pelicula', 2023, 121, '18+', 'https://images.unsplash.com/photo-1559583985-c80d8ad9b29f?w=400&h=600&fit=crop'),
+('Horizonte 2150', 'En el año 2150, la humanidad ha colonizado Marte. Una científica descubre una señal que podría cambiar todo lo que sabemos.', 'pelicula', 2024, 145, '13+', 'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=400&h=600&fit=crop'),
+('El Código Rojo', 'Un agente secreto debe detener una conspiración internacional antes de que sea demasiado tarde.', 'pelicula', 2024, 125, '16+', 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&h=600&fit=crop'),
+('Amor en Tiempos Modernos', 'Dos desconocidos se encuentran repetidamente en situaciones absurdas que los llevan a enamorarse.', 'pelicula', 2023, 102, 'PG', 'https://images.unsplash.com/photo-1518930259200-3e5b29f42096?w=400&h=600&fit=crop'),
+('Operación Tormenta', 'Un equipo de élite militar debe rescatar rehenes en una zona de guerra.', 'pelicula', 2024, 135, '18+', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=600&fit=crop'),
+('La Gran Estafa', 'Un grupo de estafadores planea el robo del siglo en un casino de Las Vegas.', 'pelicula', 2023, 118, '16+', 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400&h=600&fit=crop'),
+('Susurros en la Oscuridad', 'Una joven psicóloga empieza a tratar a un paciente que parece conocer sus peores secretos.', 'pelicula', 2024, 95, '18+', 'https://images.unsplash.com/photo-1513106580091-1d82408b8cd6?w=400&h=600&fit=crop'),
+('Viaje al Centro de la Tierra', 'Una expedición científica descubre un mundo subterráneo lleno de criaturas prehistóricas.', 'pelicula', 2022, 130, 'PG', 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400&h=600&fit=crop'),
+('Risas en Familia', 'Una familia disfuncional se reúne para la boda de la hija menor, con resultados caóticos.', 'pelicula', 2024, 95, 'PG', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=600&fit=crop'),
+('El Bosque Maldito', 'Un grupo de amigos se pierde en un bosque donde las leyendas locales cobran vida.', 'pelicula', 2023, 108, '18+', 'https://images.unsplash.com/photo-1505506874110-6a7a69069a08?w=400&h=600&fit=crop'),
+('Crónicas de un Héroe', 'La historia real de un bombero que salvó a cientos de personas durante un incendio masivo.', 'pelicula', 2024, 140, '13+', 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=400&h=600&fit=crop'),
+('Misión Lunar', 'Los primeros colonos de la Luna enfrentan una amenaza que pone en riesgo a toda la humanidad.', 'pelicula', 2025, 155, '13+', 'https://images.unsplash.com/photo-1533928298208-27ff66555d8d?w=400&h=600&fit=crop');
+
+-- Contenido: Series
+INSERT INTO contenido (titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster) VALUES
+('Herencia de Sangre', 'Una familia adinerada oculta oscuros secretos que amenazan con destruirlos cuando una joven periodista comienza a investigar.', 'serie', 2024, 45, '16+', 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=400&h=600&fit=crop'),
+('Detectives del Mercado', 'Dos vendedores del Mercado Central resuelven misterios mientras atienden su puesto de frutas.', 'serie', 2024, 30, 'PG', 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400&h=600&fit=crop'),
+('Mundo Maya', 'Una impresionante serie documental que explora la historia, cultura y misterios de la antigua civilización Maya.', 'serie', 2023, 50, 'PG', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=600&fit=crop'),
+('Amor en Antigua', 'Cuatro historias de amor entrelazadas en la mágica ciudad de Antigua, donde el pasado y presente se encuentran.', 'serie', 2024, 42, '13+', 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=600&fit=crop'),
+('Cazadores de Mitos', 'Un equipo de investigadores paranormales explora las leyendas y mitos más aterradores.', 'serie', 2024, 45, '16+', 'https://images.unsplash.com/photo-1559583985-c80d8ad9b29f?w=400&h=600&fit=crop'),
+('Galaxia Chapina', 'Serie animada que sigue las aventuras de un grupo de jóvenes que viajan por el espacio protegiendo la galaxia.', 'serie', 2024, 25, 'PG', 'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=400&h=600&fit=crop');
+
+-- Relaciones contenido-géneros
+
+-- Inception: Ciencia Ficción, Thriller, Acción
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Inception' AND g.nombre = 'Ciencia Ficción';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Inception' AND g.nombre = 'Thriller';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Inception' AND g.nombre = 'Acción';
+
+-- Furia Nocturna: Acción, Ciencia Ficción
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Furia Nocturna' AND g.nombre = 'Acción';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Furia Nocturna' AND g.nombre = 'Ciencia Ficción';
+
+-- Guardianes del Amanecer: Acción, Fantasía
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Guardianes del Amanecer' AND g.nombre = 'Acción';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Guardianes del Amanecer' AND g.nombre = 'Fantasía';
+
+-- Voces del Silencio: Drama
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Voces del Silencio' AND g.nombre = 'Drama';
+
+-- El Último Café: Drama, Romance
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'El Último Café' AND g.nombre = 'Drama';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'El Último Café' AND g.nombre = 'Romance';
+
+-- Locos por la Feria: Comedia
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Locos por la Feria' AND g.nombre = 'Comedia';
+
+-- Mi Suegra Alien: Comedia, Ciencia Ficción
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Mi Suegra Alien' AND g.nombre = 'Comedia';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Mi Suegra Alien' AND g.nombre = 'Ciencia Ficción';
+
+-- La Llorona de Xela: Terror
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'La Llorona de Xela' AND g.nombre = 'Terror';
+
+-- Noches de Tikal: Terror, Thriller
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Noches de Tikal' AND g.nombre = 'Terror';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Noches de Tikal' AND g.nombre = 'Thriller';
+
+-- Horizonte 2150: Ciencia Ficción
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Horizonte 2150' AND g.nombre = 'Ciencia Ficción';
+
+-- El Código Rojo: Acción, Thriller
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'El Código Rojo' AND g.nombre = 'Acción';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'El Código Rojo' AND g.nombre = 'Thriller';
+
+-- Amor en Tiempos Modernos: Romance, Comedia
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Amor en Tiempos Modernos' AND g.nombre = 'Romance';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Amor en Tiempos Modernos' AND g.nombre = 'Comedia';
+
+-- Operación Tormenta: Acción, Drama
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Operación Tormenta' AND g.nombre = 'Acción';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Operación Tormenta' AND g.nombre = 'Drama';
+
+-- La Gran Estafa: Thriller, Comedia
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'La Gran Estafa' AND g.nombre = 'Thriller';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'La Gran Estafa' AND g.nombre = 'Comedia';
+
+-- Susurros en la Oscuridad: Terror, Thriller
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Susurros en la Oscuridad' AND g.nombre = 'Terror';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Susurros en la Oscuridad' AND g.nombre = 'Thriller';
+
+-- Viaje al Centro de la Tierra: Ciencia Ficción, Animación
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Viaje al Centro de la Tierra' AND g.nombre = 'Ciencia Ficción';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Viaje al Centro de la Tierra' AND g.nombre = 'Animación';
+
+-- Risas en Familia: Comedia, Drama
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Risas en Familia' AND g.nombre = 'Comedia';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Risas en Familia' AND g.nombre = 'Drama';
+
+-- El Bosque Maldito: Terror
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'El Bosque Maldito' AND g.nombre = 'Terror';
+
+-- Crónicas de un Héroe: Drama, Acción
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Crónicas de un Héroe' AND g.nombre = 'Drama';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Crónicas de un Héroe' AND g.nombre = 'Acción';
+
+-- Misión Lunar: Ciencia Ficción, Thriller
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Misión Lunar' AND g.nombre = 'Ciencia Ficción';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Misión Lunar' AND g.nombre = 'Thriller';
+
+-- Herencia de Sangre: Drama, Thriller
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Herencia de Sangre' AND g.nombre = 'Drama';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Herencia de Sangre' AND g.nombre = 'Thriller';
+
+-- Detectives del Mercado: Comedia, Drama
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Detectives del Mercado' AND g.nombre = 'Comedia';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Detectives del Mercado' AND g.nombre = 'Drama';
+
+-- Mundo Maya: Documental
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Mundo Maya' AND g.nombre = 'Documental';
+
+-- Amor en Antigua: Romance, Drama
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Amor en Antigua' AND g.nombre = 'Romance';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Amor en Antigua' AND g.nombre = 'Drama';
+
+-- Cazadores de Mitos: Documental, Terror
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Cazadores de Mitos' AND g.nombre = 'Documental';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Cazadores de Mitos' AND g.nombre = 'Terror';
+
+-- Galaxia Chapina: Animación, Ciencia Ficción
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Galaxia Chapina' AND g.nombre = 'Animación';
+INSERT INTO contenido_generos (contenido_id, genero_id)
+SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Galaxia Chapina' AND g.nombre = 'Ciencia Ficción';
+
+-- ============================================================
+-- TRIGGERS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION trg_validar_generos_contenido()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'INSERT' OR TG_OP = 'UPDATE' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM contenido_generos WHERE contenido_id = NEW.contenido_id
+        ) THEN
+            RAISE EXCEPTION 'El contenido debe tener al menos un género asignado';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_generos_contenido ON contenido_generos;
+CREATE TRIGGER trg_validar_generos_contenido
+AFTER INSERT ON contenido_generos
+FOR EACH ROW
+EXECUTE FUNCTION trg_validar_generos_contenido();
+
+CREATE OR REPLACE FUNCTION trg_validar_temporada_episodios()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'INSERT' OR TG_OP = 'UPDATE' THEN
+        IF EXISTS (
+            SELECT 1 FROM temporadas t
+            JOIN contenido c ON c.id = t.contenido_id
+            WHERE t.id = NEW.temporada_id
+              AND c.tipo_contenido != 'serie'
+        ) THEN
+            RAISE EXCEPTION 'Solo las series pueden tener temporadas y episodios';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_temporada_episodios ON episodios;
+CREATE TRIGGER trg_validar_temporada_episodios
+BEFORE INSERT ON episodios
+FOR EACH ROW
+EXECUTE FUNCTION trg_validar_temporada_episodios();
+
+-- ============================================================
+-- PROCEDIMIENTOS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION obtener_contenido_con_generos(p_contenido_id UUID DEFAULT NULL)
+RETURNS TABLE(
+    id UUID,
+    titulo VARCHAR,
+    sinopsis TEXT,
+    tipo_contenido VARCHAR,
+    anio_estreno INTEGER,
+    duracion_minutos INTEGER,
+    clasificacion_edad VARCHAR,
+    url_poster VARCHAR,
+    estado VARCHAR,
+    generos TEXT
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        c.id, c.titulo, c.sinopsis, c.tipo_contenido, c.anio_estreno,
+        c.duracion_minutos, c.clasificacion_edad, c.url_poster, c.estado,
+        STRING_AGG(g.nombre, ', ' ORDER BY g.nombre) AS generos
+    FROM contenido c
+    LEFT JOIN contenido_generos cg ON cg.contenido_id = c.id
+    LEFT JOIN generos g ON g.id = cg.genero_id
+    WHERE (p_contenido_id IS NULL OR c.id = p_contenido_id)
+      AND c.estado = 'activo'
+    GROUP BY c.id
+    ORDER BY c.anio_estreno DESC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION buscar_contenido_por_genero(p_genero_nombre VARCHAR)
+RETURNS TABLE(
+    id UUID,
+    titulo VARCHAR,
+    sinopsis TEXT,
+    tipo_contenido VARCHAR,
+    anio_estreno INTEGER,
+    clasificacion_edad VARCHAR,
+    url_poster VARCHAR
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT c.id, c.titulo, c.sinopsis, c.tipo_contenido, c.anio_estreno,
+           c.clasificacion_edad, c.url_poster
+    FROM contenido c
+    JOIN contenido_generos cg ON cg.contenido_id = c.id
+    JOIN generos g ON g.id = cg.genero_id
+    WHERE LOWER(g.nombre) = LOWER(p_genero_nombre)
+      AND c.estado = 'activo'
+    ORDER BY c.anio_estreno DESC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION obtener_reparto_contenido(p_contenido_id UUID)
+RETURNS TABLE(
+    persona_id UUID,
+    nombre_persona VARCHAR,
+    biografia TEXT,
+    rol_nombre VARCHAR,
+    personaje_nombre VARCHAR
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT p.id, p.nombre, p.biografia, rc.rol_nombre, rc.personaje_nombre
+    FROM reparto_contenido rc
+    JOIN personas p ON p.id = rc.reparto_id
+    WHERE rc.contenido_id = p_contenido_id
+    ORDER BY rc.rol_nombre;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION obtener_serie_completa(p_contenido_id UUID)
+RETURNS TABLE(
+    temporada_id UUID,
+    numero_temporada INTEGER,
+    titulo_temporada VARCHAR,
+    episodio_id UUID,
+    numero_episodio INTEGER,
+    titulo_episodio VARCHAR,
+    sinopsis_episodio TEXT
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        t.id, t.numero_temporada, t.titulo,
+        e.id, e.numero_episodio, e.titulo, e.sinopsis
+    FROM temporadas t
+    LEFT JOIN episodios e ON e.temporada_id = t.id
+    WHERE t.contenido_id = p_contenido_id
+    ORDER BY t.numero_temporada, e.numero_episodio;
+END;
+$$;
+
+-- ============================================================
+-- VIEWS
+-- ============================================================
+
+CREATE OR REPLACE VIEW vw_catalogo_contenido AS
+SELECT
+    c.id,
+    c.titulo,
+    c.sinopsis,
+    c.tipo_contenido,
+    c.anio_estreno,
+    c.duracion_minutos,
+    c.clasificacion_edad,
+    c.url_poster,
+    c.estado,
+    STRING_AGG(g.nombre, ', ' ORDER BY g.nombre) AS generos,
+    COUNT(DISTINCT rc.reparto_id) AS total_reparto
+FROM contenido c
+LEFT JOIN contenido_generos cg ON cg.contenido_id = c.id
+LEFT JOIN generos g ON g.id = cg.genero_id
+LEFT JOIN reparto_contenido rc ON rc.contenido_id = c.id
+GROUP BY c.id;
+
+CREATE OR REPLACE VIEW vw_series_con_episodios AS
+SELECT
+    c.id AS contenido_id,
+    c.titulo AS serie_titulo,
+    c.anio_estreno,
+    COUNT(DISTINCT t.id) AS total_temporadas,
+    COUNT(DISTINCT e.id) AS total_episodios
+FROM contenido c
+LEFT JOIN temporadas t ON t.contenido_id = c.id
+LEFT JOIN episodios e ON e.temporada_id = t.id
+WHERE c.tipo_contenido = 'serie'
+  AND c.estado = 'activo'
+GROUP BY c.id, c.titulo, c.anio_estreno;
+
+CREATE OR REPLACE VIEW vw_generos_populares AS
+SELECT
+    g.nombre AS genero,
+    COUNT(DISTINCT cg.contenido_id) AS total_contenido
+FROM generos g
+LEFT JOIN contenido_generos cg ON cg.genero_id = g.id
+LEFT JOIN contenido c ON c.id = cg.contenido_id AND c.estado = 'activo'
+GROUP BY g.nombre
+ORDER BY total_contenido DESC;

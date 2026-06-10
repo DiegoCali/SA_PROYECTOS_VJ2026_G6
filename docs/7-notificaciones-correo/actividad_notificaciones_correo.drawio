@@ -1,0 +1,173 @@
+<mxfile host="65bd71144e">
+    <diagram id="cdu07-notificaciones-actividad" name="Diagrama de Actividad">
+        <mxGraphModel dx="765" dy="490" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1300" background="#ffffff" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="Diagrama de actividad - CDU07 Gestion de Notificaciones por Correo" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontStyle=1;fontSize=20;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                    <mxGeometry x="310" y="20" width="1180" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-origin" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="90" width="320" height="1160" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-controller" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="360" y="90" width="320" height="1160" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-service" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="90" width="380" height="1160" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-repository" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1060" y="90" width="360" height="1160" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-mail" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1420" y="90" width="340" height="1160" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-origin" value="Microservicio origen&lt;br&gt;Auth / Subscription / Catalog" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="90" width="320" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-controller" value="NotificationController gRPC" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="360" y="90" width="320" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-service" value="NotificationService / Workflow" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="90" width="380" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-repository" value="NotificationRepository / PostgreSQL" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1060" y="90" width="360" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-mail" value="MailService / SMTP" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1420" y="90" width="340" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="start" value="" style="ellipse;html=1;shape=ellipse;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="185" y="180" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="origin-event" value="Evento de negocio completado&lt;br&gt;registro, compra o publicacion" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="245" width="240" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="origin-rpc" value="Invocar RPC real&lt;br&gt;SendRegistrationConfirmation&lt;br&gt;SendPurchaseReceipt&lt;br&gt;SendNewContentAlert" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="70" y="355" width="260" height="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="controller-receive" value="Recibir solicitud gRPC" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="430" y="375" width="220" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="controller-route" value="Delegar a NotificationService" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="430" y="485" width="220" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="svc-normalize" value="Normalizar payload" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="770" y="485" width="220" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="svc-validate" value="Validar solicitud&lt;br&gt;destinatario, recibo o contenido" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="750" y="600" width="260" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="dec-valid" value="¿Datos validos?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="805" y="720" width="150" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="svc-template" value="Construir correo&lt;br&gt;subject, text, html" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="770" y="875" width="220" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="4" style="edgeStyle=none;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;rounded=0;curved=0;" edge="1" parent="1" source="repo-validation-failure" target="2">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1240" y="840"/>
+                            <mxPoint x="1085" y="840"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="repo-validation-failure" value="Registrar FALLIDO&lt;br&gt;recordFailure / recordBulkFailures" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1115" y="737.5" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="repo-pending" value="Registrar intento PENDIENTE&lt;br&gt;fn_registrar_notificacion_correo" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1130" y="875" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="mail-send" value="Enviar correo SMTP&lt;br&gt;Nodemailer" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1490" y="875" width="220" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="dec-smtp" value="¿SMTP sin error?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1525" y="995" width="150" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="5" value="" style="edgeStyle=none;html=1;rounded=0;curved=0;" edge="1" parent="1" source="repo-failed" target="2">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1255" y="1090"/>
+                            <mxPoint x="1120" y="1090"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="repo-failed" value="Actualizar a FALLIDO&lt;br&gt;fn_actualizar_estado_notificacion_correo" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1130" y="995" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="6" style="edgeStyle=none;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="repo-sent" target="2">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="repo-sent" value="Actualizar a ENVIADO&lt;br&gt;trigger setea enviado_en" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1130" y="1105" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="controller-response" value="Retornar NotificationResponse&lt;br&gt;o BulkNotificationResponse" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="430" y="1105" width="230" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="origin-handle" value="Continuar flujo de negocio&lt;br&gt;sin revertir operacion origen" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="1105" width="240" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="final" value="" style="ellipse;html=1;shape=ellipse;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="185" y="1200" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="final-inner" value="" style="ellipse;html=1;shape=ellipse;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="192" y="1207" width="16" height="16" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="start" target="origin-event" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="origin-event" target="origin-rpc" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" value="gRPC" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="origin-rpc" target="controller-receive" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="controller-receive" target="controller-route" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="controller-route" target="svc-normalize" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="svc-normalize" target="svc-validate" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="svc-validate" target="dec-valid" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-valid" target="repo-validation-failure" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-valid" target="svc-template" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e10" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="svc-template" target="repo-pending" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e11" value="notificationId" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="repo-pending" target="mail-send" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e12" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="mail-send" target="dec-smtp" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e13" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-smtp" target="repo-failed" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e14" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-smtp" target="repo-sent" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e18" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="controller-response" target="origin-handle" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e19" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="origin-handle" target="final" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="7" style="edgeStyle=none;html=1;" edge="1" parent="1" source="2" target="controller-response">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="2" value="" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+                    <mxGeometry x="1070" y="1126.25" width="30" height="32.5" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

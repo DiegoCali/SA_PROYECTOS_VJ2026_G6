@@ -1,0 +1,34 @@
+version: '3.8'
+services:
+  auth-service:
+    build:
+      context: ../..
+      dockerfile: src/auth-service/Dockerfile
+    ports:
+      - "3000:3000"
+      - "50051:50051"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DB_NAME: auth_service_db
+      HTTP_PORT: 3000
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: 50051
+      JWT_SECRET: local-auth-secret-change-me
+      NOTIFICATION_SERVICE_ENABLED: "false"
+      SUBSCRIPTION_SERVICE_ENABLED: "false"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: auth_service_db
+    volumes:
+      - ./ddl:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"

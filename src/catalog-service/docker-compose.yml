@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: catalog_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: catalog_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin123
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./ddl/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - catalog_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  catalog_service:
+    build: .
+    container_name: catalog_microservice
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres_db
+      DB_PORT: 5432
+      DB_NAME: catalog_db
+      DB_USER: postgres
+      DB_PASSWORD: admin123
+      NODE_ENV: production
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: 50053
+    ports:
+      - "8001:8001"
+      - "50053:50053"
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - /app/node_modules
+    networks:
+      - catalog_network
+
+volumes:
+  postgres_data:
+
+networks:
+  catalog_network:
+    driver: bridge

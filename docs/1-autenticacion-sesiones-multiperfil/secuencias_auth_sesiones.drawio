@@ -1,0 +1,221 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36" version="29.2.9">
+  <diagram name="CDU Auth Sesiones" id="M030v0ITLrfYYaMz0CCR">
+    <mxGraphModel dx="2066" dy="1159" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-104" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;" value="Diagrama de Secuencia - CDU01 Auth y sesiones" vertex="1">
+          <mxGeometry height="30" width="500" x="30" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-105" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;participant=umlActor;" value="Usuario/Visitante" vertex="1">
+          <mxGeometry height="990" width="120" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-106" parent="koqnrHoyWo7c-__FZ1rK-105" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;" vertex="1">
+          <mxGeometry height="840" width="14" x="53" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-107" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;participant=umlBoundary;" value="Cliente Web" vertex="1">
+          <mxGeometry height="990" width="110" x="250" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-108" parent="koqnrHoyWo7c-__FZ1rK-107" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;" vertex="1">
+          <mxGeometry height="840" width="14" x="48" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-109" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;participant=umlControl;" value="API Gateway" vertex="1">
+          <mxGeometry height="990" width="110" x="450" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-110" parent="koqnrHoyWo7c-__FZ1rK-109" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;" vertex="1">
+          <mxGeometry height="840" width="14" x="48" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-111" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;participant=umlEntity;" value="Autenticación y&lt;div&gt;sesiones service&lt;/div&gt;" vertex="1">
+          <mxGeometry height="990" width="140" x="700" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-112" parent="koqnrHoyWo7c-__FZ1rK-111" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;" vertex="1">
+          <mxGeometry height="840" width="14" x="63" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-113" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;participant=umlEntity;" value="Notificaciones&lt;div&gt;service&lt;/div&gt;" vertex="1">
+          <mxGeometry height="990" width="130" x="980" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-114" parent="koqnrHoyWo7c-__FZ1rK-113" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;" vertex="1">
+          <mxGeometry height="110" width="14" x="58" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-115" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;participant=umlEntity;" value="Gestión planes&lt;div&gt;service&lt;/div&gt;" vertex="1">
+          <mxGeometry height="990" width="140" x="1180" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-116" parent="koqnrHoyWo7c-__FZ1rK-115" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;" vertex="1">
+          <mxGeometry height="120" width="14" x="63" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-117" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-106" style="endArrow=classic;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-108" value="CDU01.1 registrarCuenta(datos)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="110" y="220" />
+            </Array>
+            <mxPoint x="100" y="170" as="sourcePoint" />
+            <mxPoint x="300" y="170" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-118" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-108" style="endArrow=classic;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-110" value="registrarUsuario(datos)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="250" />
+            </Array>
+            <mxPoint x="310" y="200" as="sourcePoint" />
+            <mxPoint x="500" y="200" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-119" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-110" style="endArrow=classic;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-112" value="crearCuenta(datos)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="280" />
+            </Array>
+            <mxPoint x="510" y="230" as="sourcePoint" />
+            <mxPoint x="740" y="230" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-120" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-114" value="CDU01.9 solicitarConfirmacionRegistro(usuario)">
+          <mxGeometry relative="1" x="-0.0085" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="780" y="300" as="sourcePoint" />
+            <mxPoint x="988" y="300" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-121" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-114" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-112" value="confirmacionSolicitada">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="995" y="310" as="sourcePoint" />
+            <mxPoint x="740" y="310" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-122" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" value="CDU02 gestionarPlanesYSuscripcion(usuario)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="780" y="400" as="sourcePoint" />
+            <mxPoint x="1241" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-123" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-116" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-112" value="suscripcionActiva">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="440" />
+            </Array>
+            <mxPoint x="1245" y="390" as="sourcePoint" />
+            <mxPoint x="740" y="390" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-124" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-112" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" value="cuentaCreada">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="758" y="460" as="sourcePoint" />
+            <mxPoint x="510" y="460" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-125" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-110" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-108" value="registroExitoso">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="480" y="490" />
+            </Array>
+            <mxPoint x="500" y="460" as="sourcePoint" />
+            <mxPoint x="300" y="460" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-126" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" value="CDU01.2 iniciarSesion(credenciales)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="530" />
+            </Array>
+            <mxPoint x="74" y="530" as="sourcePoint" />
+            <mxPoint x="298" y="530" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-127" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" value="login(credenciales)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="470" y="550" />
+            </Array>
+            <mxPoint x="312" y="550" as="sourcePoint" />
+            <mxPoint x="498" y="550" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-128" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" value="CDU01.10 validarCredenciales(credenciales)">
+          <mxGeometry relative="1" x="0.0191" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="630" y="670" />
+            </Array>
+            <mxPoint x="504.5" y="670" as="sourcePoint" />
+            <mxPoint x="763" y="670" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-130" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" value="sesionCreada(cookie/JWT)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="558" y="574.5" />
+            </Array>
+            <mxPoint x="769.5" y="574.5" as="sourcePoint" />
+            <mxPoint x="510" y="574.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-131" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" value="sesionActiva">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="458" y="590" />
+            </Array>
+            <mxPoint x="496" y="590" as="sourcePoint" />
+            <mxPoint x="310" y="590" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-132" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-106" style="endArrow=classic;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-108" value="CDU01.3 cerrarSesion()">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="770" />
+            </Array>
+            <mxPoint x="100" y="790" as="sourcePoint" />
+            <mxPoint x="300" y="790" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-133" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-108" style="endArrow=classic;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-110" value="logout(sesion)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="840" />
+            </Array>
+            <mxPoint x="310" y="820" as="sourcePoint" />
+            <mxPoint x="500" y="820" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-136" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" target="koqnrHoyWo7c-__FZ1rK-108" value="CDU01.4 actualizarCredenciales(datos)">
+          <mxGeometry relative="1" x="0.0089" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="70" y="640" as="sourcePoint" />
+            <mxPoint x="304.5" y="640" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-137" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" value="actualizarCredenciales(datos)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="310" y="650" as="sourcePoint" />
+            <mxPoint x="496" y="650" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-138" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" value="CDU01.10 validarCredenciales(credencialesActuales)">
+          <mxGeometry relative="1" x="0.0484" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="530" y="330" as="sourcePoint" />
+            <mxPoint x="778" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-139" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;curved=0;" value="actualizarCredencialesUsuario(datos)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="510" y="700" as="sourcePoint" />
+            <mxPoint x="758" y="700" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-141" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" value="credencialesActualizadas">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="740" as="sourcePoint" />
+            <mxPoint x="510" y="740" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="koqnrHoyWo7c-__FZ1rK-143" edge="1" parent="1" source="koqnrHoyWo7c-__FZ1rK-110" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;curved=0;" value="credencialesActualizadas">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="550" y="750" as="sourcePoint" />
+            <mxPoint x="320" y="750" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

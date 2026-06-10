@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package catalog;
+
+service CatalogService {
+  rpc GetGenres (GetGenresRequest) returns (GetGenresResponse);
+  rpc GetFilters (GetFiltersRequest) returns (GetFiltersResponse);
+  rpc SearchContent (SearchContentRequest) returns (SearchContentResponse);
+  rpc GetContentDetail (GetContentDetailRequest) returns (GetContentDetailResponse);
+}
+
+message GetGenresRequest {}
+
+message Genre {
+  string id = 1;
+  string nombre = 2;
+}
+
+message GetGenresResponse {
+  bool success = 1;
+  repeated Genre data = 2;
+}
+
+message GetFiltersRequest {}
+
+message GetFiltersResponse {
+  repeated string generos = 1;
+  repeated int32 anios = 2;
+}
+
+message SearchContentRequest {
+  string q = 1;
+  string tipo = 2;
+  string genero = 3;
+  int32 anio_desde = 4;
+  int32 anio_hasta = 5;
+}
+
+message ContentItem {
+  string id = 1;
+  string titulo = 2;
+  string sinopsis = 3;
+  string tipo_contenido = 4;
+  int32 anio_estreno = 5;
+  int32 duracion_minutos = 6;
+  string clasificacion_edad = 7;
+  string url_poster = 8;
+  repeated string generos = 9;
+}
+
+message SearchContentResponse {
+  bool success = 1;
+  int32 total = 2;
+  repeated ContentItem data = 3;
+}
+
+message GetContentDetailRequest {
+  string id = 1;
+}
+
+message RepartoItem {
+  string id = 1;
+  string nombre = 2;
+  string rol_nombre = 3;
+  string personaje_nombre = 4;
+}
+
+message EpisodioItem {
+  string id = 1;
+  int32 numero_episodio = 2;
+  string titulo = 3;
+  string sinopsis = 4;
+}
+
+message TemporadaItem {
+  string id = 1;
+  int32 numero_temporada = 2;
+  string titulo = 3;
+  int32 anio_estreno = 4;
+  repeated EpisodioItem episodios = 5;
+}
+
+message ContentDetail {
+  string id = 1;
+  string titulo = 2;
+  string sinopsis = 3;
+  string tipo_contenido = 4;
+  int32 anio_estreno = 5;
+  int32 duracion_minutos = 6;
+  string clasificacion_edad = 7;
+  string url_poster = 8;
+  repeated string generos = 9;
+  repeated RepartoItem reparto = 10;
+  repeated TemporadaItem temporadas = 11;
+}
+
+message GetContentDetailResponse {
+  bool success = 1;
+  ContentDetail data = 2;
+}

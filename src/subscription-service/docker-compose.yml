@@ -1,0 +1,32 @@
+version: '3.8'
+services:
+  subscription-service:
+    build:
+      context: ../..
+      dockerfile: src/subscription-service/Dockerfile
+    ports:
+      - "3002:3002"
+      - "50052:50052"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DB_NAME: subscription_service_db
+      HTTP_PORT: 3002
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: 50052
+      NODE_ENV: docker
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: subscription_service_db
+    volumes:
+      - ./ddl:/docker-entrypoint-initdb.d
+    ports:
+      - "5433:5432"
