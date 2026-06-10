@@ -16,36 +16,84 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
 
 ## Índice
 
-- [1. Introducción](#1-introducción)
-- [2. Core del Sistema](#2-core-del-sistema)
-  - [2.1 Caso de Uso de Alto Nivel](#21-caso-de-uso-de-alto-nivel)
-  - [2.2 Primera Descomposición](#22-primera-descomposición)
-  - [2.3 Requisitos Funcionales](#23-requisitos-funcionales-rf)
-  - [2.4 Requisitos No Funcionales](#24-requisitos-no-funcionales-rnf)
-- [3. Desarrollo de Casos de Uso por Módulo](#3-desarrollo-de-casos-de-uso-por-módulo)
-  - [3.1 CDU01 - Autenticación, Sesiones y Multiperfil](#31-cdu01---autenticación-sesiones-y-multiperfil)
-  - [3.2 CDU02 - Planes y Suscripciones](#32-cdu02---planes-y-suscripciones)
-  - [3.3 CDU03 - Búsqueda y Filtros](#33-cdu03---búsqueda-y-filtros)
-  - [3.4 CDU04 - Sistema de Calificaciones Dinámico](#34-cdu04---sistema-de-calificaciones-dinámico)
-  - [3.5 CDU06 - Reproducciones e Historial](#35-cdu06---reproducciones-e-historial)
-  - [3.6 CDU07 - Notificaciones por Correo](#36-cdu07---notificaciones-por-correo)
-- [4. Vistas Arquitectónicas (4+1)](#4-vistas-arquitectónicas-41)
-  - [4.1 Vista de Escenario](#41-vista-de-escenario)
-  - [4.2 Vista de Procesos](#42-vista-de-procesos)
-  - [4.3 Vista Lógica](#43-vista-lógica)
-  - [4.4 Vista de Desarrollo](#44-vista-de-desarrollo)
-  - [4.5 Vista Física](#45-vista-física)
-- [5. Arquitectura de Microservicios](#5-arquitectura-de-microservicios)
-  - [5.1 Tecnologías y Lenguajes](#51-tecnologías-y-lenguajes)
-  - [5.2 API Gateway](#52-api-gateway)
-  - [5.3 Seguridad: JWT, Cookies y OAuth](#53-seguridad-jwt-cookies-y-oauth)
-  - [5.4 Comunicación gRPC y Contratos Protocol Buffers](#54-comunicación-grpc-y-contratos-protocol-buffers)
-- [6. Modelo Entidad-Relación Global](#6-modelo-entidad-relación-global)
-  - [6.1 Resumen de Objetos de Base de Datos](#61-resumen-de-objetos-de-base-de-datos)
-  - [6.2 Diagramas ER por Servicio](#62-diagramas-er-por-servicio)
-- [7. Mockups](#7-mockups)
-- [8. Despliegue](#8-despliegue)
-- [9. Conclusiones](#9-conclusiones)
+- [Documentación General - Plataforma Digital Quetxal TV](#documentación-general---plataforma-digital-quetxal-tv)
+  - [Integrantes](#integrantes)
+  - [Índice](#índice)
+  - [1. Introducción](#1-introducción)
+  - [2. Core del Sistema](#2-core-del-sistema)
+    - [2.1 Caso de Uso de Alto Nivel](#21-caso-de-uso-de-alto-nivel)
+    - [2.2 Primera Descomposición](#22-primera-descomposición)
+    - [2.3 Requisitos Funcionales (RF)](#23-requisitos-funcionales-rf)
+    - [2.4 Requisitos No Funcionales (RNF)](#24-requisitos-no-funcionales-rnf)
+  - [3. Desarrollo de Casos de Uso por Módulo](#3-desarrollo-de-casos-de-uso-por-módulo)
+    - [3.1 CDU01 - Autenticación, Sesiones y Multiperfil](#31-cdu01---autenticación-sesiones-y-multiperfil)
+      - [Diagramas de Casos de Uso](#diagramas-de-casos-de-uso)
+      - [Actores](#actores)
+      - [Casos de Uso Principales](#casos-de-uso-principales)
+      - [Subcasos](#subcasos)
+      - [Diagramas de Secuencia](#diagramas-de-secuencia)
+      - [Diagramas de Actividades](#diagramas-de-actividades)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación)
+      - [Detalles de Flujos (extracto)](#detalles-de-flujos-extracto)
+    - [3.2 CDU02 - Planes y Suscripciones](#32-cdu02---planes-y-suscripciones)
+      - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso)
+      - [Casos de Uso](#casos-de-uso)
+      - [Planes de Suscripción](#planes-de-suscripción)
+      - [Diagrama de Actividades](#diagrama-de-actividades)
+      - [Diagrama de Secuencia](#diagrama-de-secuencia)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación-1)
+    - [3.3 CDU03 - Búsqueda y Filtros](#33-cdu03---búsqueda-y-filtros)
+      - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso-1)
+      - [Casos de Uso](#casos-de-uso-1)
+      - [Diagrama de Actividades](#diagrama-de-actividades-1)
+      - [Diagrama de Secuencia](#diagrama-de-secuencia-1)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación-2)
+    - [3.4 CDU04 - Sistema de Calificaciones Dinámico](#34-cdu04---sistema-de-calificaciones-dinámico)
+      - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso-2)
+      - [Casos de Uso](#casos-de-uso-2)
+      - [Diagrama de Actividades](#diagrama-de-actividades-2)
+      - [Diagrama de Secuencia](#diagrama-de-secuencia-2)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación-3)
+    - [3.5 CDU06 - Reproducciones e Historial](#35-cdu06---reproducciones-e-historial)
+      - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso-3)
+      - [Casos de Uso](#casos-de-uso-3)
+      - [Diagrama de Actividades](#diagrama-de-actividades-3)
+      - [Diagrama de Secuencia](#diagrama-de-secuencia-3)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación-4)
+    - [3.6 CDU07 - Notificaciones por Correo](#36-cdu07---notificaciones-por-correo)
+      - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso-4)
+      - [Casos de Uso](#casos-de-uso-4)
+      - [Tipos de Notificación](#tipos-de-notificación)
+      - [Diagrama de Actividades](#diagrama-de-actividades-4)
+      - [Diagrama de Secuencia](#diagrama-de-secuencia-4)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación-5)
+  - [4. Vistas Arquitectónicas (4+1)](#4-vistas-arquitectónicas-41)
+    - [4.1 Vista de Escenario](#41-vista-de-escenario)
+    - [4.2 Vista de Procesos](#42-vista-de-procesos)
+    - [4.3 Vista Lógica](#43-vista-lógica)
+    - [4.4 Vista de Desarrollo](#44-vista-de-desarrollo)
+    - [4.5 Vista Física](#45-vista-física)
+  - [5. Arquitectura de Microservicios](#5-arquitectura-de-microservicios)
+    - [5.1 Tecnologías y Lenguajes](#51-tecnologías-y-lenguajes)
+    - [5.2 API Gateway](#52-api-gateway)
+    - [5.3 Seguridad: JWT, Cookies y OAuth](#53-seguridad-jwt-cookies-y-oauth)
+    - [5.4 Comunicación gRPC y Contratos Protocol Buffers](#54-comunicación-grpc-y-contratos-protocol-buffers)
+  - [6. Modelo Entidad-Relación Global](#6-modelo-entidad-relación-global)
+    - [6.1 Resumen de Objetos de Base de Datos](#61-resumen-de-objetos-de-base-de-datos)
+      - [Triggers destacados](#triggers-destacados)
+      - [Stored Procedures](#stored-procedures)
+    - [6.2 Diagramas ER por Servicio](#62-diagramas-er-por-servicio)
+  - [7. Mockups](#7-mockups)
+  - [8. Despliegue](#8-despliegue)
+  - [9. Toma y Justificación de Decisiones](#9-toma-y-justificación-de-decisiones)
+    - [9.1 Arquitectura: Microservicios con comunicación gRPC](#91-arquitectura-microservicios-con-comunicación-grpc)
+    - [9.2 Framework Backend principal: NestJS 11 + TypeScript](#92-framework-backend-principal-nestjs-11--typescript)
+    - [9.3 Servicios poliglotas: Node.js puro, Go y Python](#93-servicios-poliglotas-nodejs-puro-go-y-python)
+    - [9.4 Caché de tasas de cambio: Redis 7 en fx-service](#94-caché-de-tasas-de-cambio-redis-7-en-fx-service)
+    - [9.5 Sistema de Bases de Datos: PostgreSQL 15 (database-per-service)](#95-sistema-de-bases-de-datos-postgresql-15-database-per-service)
+    - [9.6 Framework Frontend: React 19 + Vite 7](#96-framework-frontend-react-19--vite-7)
+    - [Tabla resumen](#tabla-resumen)
+  - [10. Conclusiones](#10-conclusiones)
 
 ---
 
@@ -682,7 +730,161 @@ Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red priva
 
 ---
 
-## 9. Conclusiones
+## 9. Toma y Justificación de Decisiones
+
+Esta sección documenta las decisiones técnicas fundamentales tomadas para la implementación de **Quetxal TV** (plataforma de streaming VOD), respondiendo ¿Qué se eligió?, ¿Por qué se tomó esa decisión? y ¿Para qué sirve en el contexto de la plataforma?
+
+### 9.1 Arquitectura: Microservicios con comunicación gRPC
+
+**¿Qué?**
+
+Quetxal TV se implementa como un conjunto de microservicios independientes (`api-gateway`, `auth-service`, `subscription-service`, `notification-service`, `fx-service`, `catalog-service`, `history-service`, `rating-service`) más un cliente web. El **API Gateway** es el único punto de entrada HTTP/REST; internamente todos los servicios se comunican mediante **gRPC**, con contratos definidos en archivos `.proto` ubicados en `src/protobufs/`.
+
+**¿Por qué?**
+- El dominio se divide en capacidades claramente separadas (autenticación, catálogo, suscripciones, calificaciones, historial, notificaciones, tasas de cambio), de modo que cada una puede desarrollarse, desplegarse y escalar por separado.
+- gRPC usa contratos `.proto` fuertemente tipados y serialización binaria (Protocol Buffers), lo que da llamadas internas más rápidas y ligeras que REST/JSON, con un contrato explícito y versionable compartido entre servicios escritos en distintos lenguajes (TypeScript, Go, Python).
+- Se eligió gRPC síncrono en lugar de un broker de mensajería porque los casos de uso (login, comprar suscripción, consultar catálogo) requieren una **respuesta inmediata**, no procesamiento diferido en cola.
+- El patrón de API Gateway concentra el acceso externo en un solo punto, ocultando la complejidad interna y evitando el acoplamiento directo entre el frontend y cada servicio.
+
+**¿Para qué?**
+- Escalar de forma independiente cada servicio según su carga (p. ej. el catálogo puede recibir más tráfico que las notificaciones).
+- Aislar fallos: un problema en un servicio no derriba al resto del sistema.
+- Permitir un stack poliglota: usar el lenguaje más adecuado para cada problema sin obligar a un lenguaje único.
+
+---
+
+### 9.2 Framework Backend principal: NestJS 11 + TypeScript
+
+**¿Qué?**
+
+NestJS 11 sobre TypeScript es el framework backend usado en la mayoría de los servicios: `api-gateway`, `auth-service`, `subscription-service`, `notification-service` y `fx-service`. TypeScript es un superset tipado de JavaScript que compila a JavaScript estándar.
+
+**¿Por qué NestJS sobre Express o Fastify puros?**
+- Su arquitectura modular obliga a separar controladores, servicios y repositorios desde el inicio, algo esencial en un sistema con múltiples microservicios independientes.
+- El paquete `@nestjs/microservices` permite declarar el transporte gRPC directamente en la configuración del módulo (`ClientsModule.register()`), sin mezclarlo con la lógica de negocio, reduciendo el código repetitivo para registrar clientes y controladores gRPC.
+- El decorador `@GrpcMethod()` convierte un método de servicio en un handler gRPC con una sola línea, manteniendo las mismas convenciones que un controlador REST.
+- La inyección de dependencias facilita reemplazar implementaciones para pruebas y desacoplar módulos entre sí.
+- El tipado estático de TypeScript detecta errores de integración entre microservicios en tiempo de compilación: si un contrato gRPC cambia, el compilador señala los puntos a actualizar antes de ejecutar el código.
+
+**Decisión por microservicio (NestJS):**
+
+| Servicio | Herramientas clave | Razón específica de la elección |
+|---|---|---|
+| `api-gateway` | `@nestjs/microservices`, `ClientGrpc`, `@nestjs/platform-express` | Enruta peticiones REST hacia los microservicios internos vía gRPC; único punto de entrada que elimina el acoplamiento directo entre frontend y servicios. No tiene base de datos propia. |
+| `auth-service` | `jsonwebtoken` (JWT), `bcryptjs`, `pg` (PostgreSQL) | Maneja registro, login y multiperfil; JWT permite autenticación stateless verificable por el gateway y `bcryptjs` guarda las contraseñas como hash seguro (`contrasena_hash`). |
+| `subscription-service` | `pg` (PostgreSQL), `ClientGrpc` | Gestiona planes y suscripciones; al comprar un plan llama por gRPC a `fx-service` (conversión de moneda) y a `notification-service` (envío de correo). |
+| `notification-service` | `nodemailer`, `pg` (PostgreSQL), **pnpm** | Envía correos (confirmaciones, avisos de suscripción) con `nodemailer` y expone un endpoint HTTP de health en el puerto 3004 además de gRPC. |
+| `fx-service` | `axios` + `@nestjs/axios`, `ioredis` (Redis) | Obtiene tasas de cambio de una API externa con `axios` y las cachea en Redis; ver sección 9.4. |
+
+**¿Para qué?**
+- Mantener una estructura y convenciones consistentes en todos los servicios TypeScript, reduciendo la carga cognitiva del equipo.
+- Permitir que cada servicio escale de forma independiente sin que el framework lo impida.
+- Conservar una separación clara de responsabilidades: el Controller recibe la solicitud, el Service ejecuta la lógica y el acceso a datos queda aislado.
+
+---
+
+### 9.3 Servicios poliglotas: Node.js puro, Go y Python
+
+**¿Qué?**
+
+No todos los servicios usan NestJS. `catalog-service` está en **Node.js + TypeScript con gRPC puro** (sin framework HTTP), `history-service` en **Go 1.22** y `rating-service` en **Python**. Todos exponen gRPC y (los que persisten) usan PostgreSQL.
+
+**¿Por qué cada elección?**
+- **`catalog-service`: Node.js / TypeScript con gRPC puro:** es un servidor gRPC directo (`@grpc/grpc-js` + `@grpc/proto-loader`) que arranca con `startGrpcServer`, **sin Express ni NestJS ni ningún servidor HTTP**. Su responsabilidad es acotada (servir el catálogo de contenido) y su superficie de dependencias es mínima (`@grpc/grpc-js`, `@grpc/proto-loader`, `pg`, `dotenv`, `tsx`). Al solo necesitar exponer endpoints gRPC, no requiere el peso de un framework: el servidor gRPC nativo basta y mantiene el servicio liviano y de arranque rápido.
+- **`history-service`: Go 1.22:** el historial de reproducción es de **alta escritura y lectura frecuente**, donde la concurrencia eficiente (goroutines) y el bajo consumo de recursos de Go son ventajosos. Usa **SQL crudo** con el driver `lib/pq` (sin ORM), lo que da control total sobre las consultas y máximo rendimiento.
+- **`rating-service`: Python:** expone un servicio gRPC independiente (`grpcio`, `grpcio-tools`) sobre PostgreSQL con `psycopg` 3. Python es idóneo para la lógica de **cálculo dinámico de calificaciones** por su expresividad y su ecosistema orientado a procesamiento de datos, lo que facilita evolucionar la fórmula de puntuación.
+
+**¿Para qué?**
+- Aprovechar las fortalezas de cada herramienta en el problema que mejor resuelve (rendimiento concurrente en historial, mínima sobrecarga en catálogo, expresividad en cálculo de calificaciones).
+- Demostrar y aprovechar la naturaleza poliglota que habilita la arquitectura de microservicios, gracias a que gRPC define un contrato común entre lenguajes distintos.
+
+---
+
+### 9.4 Caché de tasas de cambio: Redis 7 en fx-service
+
+**¿Qué?**
+
+El `fx-service` usa **Redis 7** (cliente `ioredis`) como almacén de caché para las tasas de cambio que obtiene de una API externa mediante `axios`. Es el único servicio que **no** usa PostgreSQL para su almacenamiento.
+
+**¿Por qué Redis y no PostgreSQL?**
+- Las tasas de cambio son **datos volátiles y de solo lectura** provenientes de un proveedor externo, no datos relacionales propios del dominio; persistirlas en una base relacional no aporta valor.
+- Redis es un almacén **en memoria** con **expiración nativa (TTL)** y latencia muy baja, ideal para cachear estos valores y evitar llamar a la API externa en cada petición.
+- La implementación (`src/fx-service/src/fx/cache.service.ts` y `config/configuration.ts`) usa una estrategia de **doble TTL**:
+  - **TTL corto** (`CACHE_TTL`, ~360 s): valor fresco que se sirve normalmente.
+  - **TTL largo** (`FALLBACK_TTL`, 86400 s = 24 h): copia de respaldo.
+- Si la API externa falla o no responde, el servicio **sirve la copia de respaldo** marcándola con `isFallback: true` (`fx.service.ts`) en lugar de devolver un error.
+
+**¿Para qué?**
+- Reducir la latencia y el costo de las conversiones de moneda al no consultar la API externa en cada llamada.
+- Dar **tolerancia a fallos**: el sistema sigue operando con la última tasa conocida aunque el proveedor externo esté caído, sin romper el flujo de compra de suscripciones.
+
+---
+
+### 9.5 Sistema de Bases de Datos: PostgreSQL 15 (database-per-service)
+
+**¿Qué?**
+
+PostgreSQL 15 es el motor relacional de todos los servicios que requieren persistencia: `auth-service`, `subscription-service`, `catalog-service`, `rating-service`, `history-service` y `notification-service`. Cada microservicio tiene su **propia instancia aislada** (`auth_service_db`, `subscription_service_db`, `catalog_service_db`, `rating_service_db`, `history_service_db`, `notification_service_db`), confirmado en `docker-compose.local.yml` con imágenes `postgres:15-alpine` independientes.
+
+**¿Por qué PostgreSQL?**
+- Los datos del dominio son **relacionales y estructurados** (usuarios, perfiles, planes, suscripciones, calificaciones, historial), con integridad referencial y consultas que se benefician de SQL.
+- Las **transacciones ACID** son indispensables en flujos como la compra de suscripción: si un paso falla, la operación se revierte sin dejar datos inconsistentes.
+- Los `CHECK constraints` y `foreign keys` se validan a nivel de motor, añadiendo una capa de integridad que no depende del código de la aplicación.
+- Es maduro, gratuito, open source, y los drivers (`pg` en Node, `lib/pq` en Go, `psycopg` en Python) son los más probados en producción para cada lenguaje.
+
+**¿Por qué una instancia por servicio?**
+- **Independencia de esquemas:** `auth-service` puede evolucionar su modelo de usuarios sin requerir migraciones coordinadas con los demás servicios.
+- **Escalabilidad diferenciada:** si las consultas de catálogo crecen más que las de autenticación, se les asignan más recursos sin afectar al resto.
+- **Aislamiento de fallos:** una migración fallida en la base de un servicio no deja inoperativos a los demás.
+
+**¿Para qué?**
+- Garantizar consistencia transaccional en operaciones críticas (compra de suscripción, registro de usuario).
+- Mantener el desacoplamiento entre servicios también a nivel de datos: ningún servicio accede directamente a la base de datos de otro.
+- Ejecutar consultas relacionales eficientes (filtros de catálogo, historial por perfil) en una sola query SQL.
+- Centralizar reglas de negocio críticas en la base de datos (validación de límite de perfiles, cálculo de próximo cobro, auditoría de cambios de estado) para que se cumplan independientemente del servicio o cliente que invoque la operación.
+
+---
+
+### 9.6 Framework Frontend: React 19 + Vite 7
+
+**¿Qué?**
+
+El cliente (`src/client`) es una SPA en **React 19 + Vite 7 con TypeScript**, con `shadcn/ui` sobre primitivas Radix UI, `Tailwind CSS 4`, `framer-motion`, `react-router-dom 7` e iconografía `lucide-react` / hugeicons.
+
+**¿Por qué React?**
+- El modelo de componentes permite encapsular estado y presentación en unidades reutilizables (tarjetas de contenido, carruseles, reproductor), reduciendo duplicación a lo largo de las vistas.
+- El ecosistema de React incluye librerías maduras que el proyecto usa directamente: `react-router-dom` para rutas, `framer-motion` para animaciones, `shadcn/ui` + Radix para componentes accesibles y `lucide-react` para iconos.
+- Es totalmente compatible con TypeScript, manteniendo la coherencia de tipos en todo el stack.
+
+**¿Por qué Vite sobre Create React App o Next.js?**
+- Vite ofrece HMR (Hot Module Replacement) casi instantáneo en desarrollo, acelerando la iteración de UI.
+- Genera un build optimizado con tree-shaking y code splitting automático.
+- Quetxal TV es una SPA con autenticación del lado del cliente; no requiere SSR, por lo que Next.js sería innecesariamente complejo.
+- Su configuración es mínima comparada con webpack, reduciendo el tiempo de setup y mantenimiento.
+
+**¿Para qué?**
+- Implementar de forma natural la navegación entre vistas (landing, catálogo, películas, series, detalle, reproductor, perfil, cuenta) con React Router.
+- Desplegar el frontend como archivos estáticos en un contenedor nginx con el output de `vite build`, sin depender de un servidor Node.js para servir las páginas.
+
+---
+
+### Tabla resumen
+
+| Servicio | Lenguaje / Framework | Base de datos / Almacén | Justificación breve |
+|---|---|---|---|
+| api-gateway | NestJS 11 / TypeScript | (sin BD) | Único entrypoint REST; traduce REST a gRPC al resto de servicios. |
+| auth-service | NestJS 11 / TypeScript | PostgreSQL 15 | Datos relacionales de usuarios/perfiles; JWT + bcrypt para auth segura. |
+| subscription-service | NestJS 11 / TypeScript | PostgreSQL 15 | Planes y suscripciones; orquesta fx y notificaciones por gRPC. |
+| notification-service | NestJS 11 / TypeScript (pnpm) | PostgreSQL 15 | Envío de correos con nodemailer; pnpm para instalaciones rápidas. |
+| fx-service | NestJS 11 / TypeScript | Redis 7 | Cachea tasas de cambio externas con TTL + fallback; datos volátiles. |
+| catalog-service | Node.js / TypeScript (gRPC puro) | PostgreSQL 15 | Servidor gRPC directo sin framework HTTP; servicio simple y liviano. |
+| history-service | Go 1.22 | PostgreSQL 15 | Alta concurrencia y rendimiento; SQL crudo sin ORM. |
+| rating-service | Python | PostgreSQL 15 | Lógica de cálculo dinámico de calificaciones; ecosistema de datos. |
+| client | React 19 + Vite 7 / TypeScript | --- | SPA rápida con shadcn/ui, Radix, Tailwind 4 y framer-motion. |
+
+---
+
+## 10. Conclusiones
 
 La arquitectura de microservicios de Quetxal TV cumple con todos los principios SOLID y los requisitos arquitectónicos definidos:
 
