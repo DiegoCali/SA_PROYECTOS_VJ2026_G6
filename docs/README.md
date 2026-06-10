@@ -1,0 +1,695 @@
+# Documentación General - Plataforma Digital Quetxal TV
+
+Este directorio consolida la documentación de análisis, diseño y arquitectura de **Quetxal TV**, una plataforma de streaming de video bajo demanda construida con arquitectura de microservicios. Incluye la vista general del core del sistema, las vistas arquitectónicas, el desarrollo de los casos de uso extendidos, los mockups de interfaz, el modelo de datos y la guía de despliegue.
+
+## Integrantes
+
+| Carné | Nombre |
+|---|---|
+| 202207639 | DIEGO JOSUE GUEVAR ABAJ |
+| 202202481 | JOSUÉ NABÍ HURTARTE PINTO |
+| 202302549 | GABRIEL ANDRES MELGAR ARAGÓN |
+| 202201128 | DIEGO FELIPE CALI MORALES |
+| 201513656 | KIMBERLY JULISSA ESTUPE CHEN |
+
+---
+
+## Índice
+
+- [1. Introducción](#1-introducción)
+- [2. Core del Sistema](#2-core-del-sistema)
+  - [2.1 Caso de Uso de Alto Nivel](#21-caso-de-uso-de-alto-nivel)
+  - [2.2 Primera Descomposición](#22-primera-descomposición)
+  - [2.3 Requisitos Funcionales](#23-requisitos-funcionales-rf)
+  - [2.4 Requisitos No Funcionales](#24-requisitos-no-funcionales-rnf)
+- [3. Desarrollo de Casos de Uso por Módulo](#3-desarrollo-de-casos-de-uso-por-módulo)
+  - [3.1 CDU01 - Autenticación, Sesiones y Multiperfil](#31-cdu01---autenticación-sesiones-y-multiperfil)
+  - [3.2 CDU02 - Planes y Suscripciones](#32-cdu02---planes-y-suscripciones)
+  - [3.3 CDU03 - Búsqueda y Filtros](#33-cdu03---búsqueda-y-filtros)
+  - [3.4 CDU04 - Sistema de Calificaciones Dinámico](#34-cdu04---sistema-de-calificaciones-dinámico)
+  - [3.5 CDU06 - Reproducciones e Historial](#35-cdu06---reproducciones-e-historial)
+  - [3.6 CDU07 - Notificaciones por Correo](#36-cdu07---notificaciones-por-correo)
+- [4. Vistas Arquitectónicas (4+1)](#4-vistas-arquitectónicas-41)
+  - [4.1 Vista de Escenario](#41-vista-de-escenario)
+  - [4.2 Vista de Procesos](#42-vista-de-procesos)
+  - [4.3 Vista Lógica](#43-vista-lógica)
+  - [4.4 Vista de Desarrollo](#44-vista-de-desarrollo)
+  - [4.5 Vista Física](#45-vista-física)
+- [5. Arquitectura de Microservicios](#5-arquitectura-de-microservicios)
+  - [5.1 Tecnologías y Lenguajes](#51-tecnologías-y-lenguajes)
+  - [5.2 API Gateway](#52-api-gateway)
+  - [5.3 Seguridad: JWT, Cookies y OAuth](#53-seguridad-jwt-cookies-y-oauth)
+  - [5.4 Comunicación gRPC y Contratos Protocol Buffers](#54-comunicación-grpc-y-contratos-protocol-buffers)
+- [6. Modelo Entidad-Relación Global](#6-modelo-entidad-relación-global)
+  - [6.1 Resumen de Objetos de Base de Datos](#61-resumen-de-objetos-de-base-de-datos)
+  - [6.2 Diagramas ER por Servicio](#62-diagramas-er-por-servicio)
+- [7. Mockups](#7-mockups)
+- [8. Despliegue](#8-despliegue)
+- [9. Conclusiones](#9-conclusiones)
+
+---
+
+## 1. Introducción
+
+**Quetxal TV** es una plataforma digital de streaming de video bajo demanda diseñada bajo una arquitectura de microservicios escalable, tolerante a fallos y desacoplada. La plataforma permite a los usuarios registrarse, adquirir planes de suscripción, explorar un catálogo de películas y series, calificar contenido, reproducir multimedia con seguimiento de progreso y recibir notificaciones por correo electrónico.
+
+La arquitectura utiliza un **backend políglota** con tres lenguajes de programación (TypeScript, Go y Python), comunicación interna mediante **gRPC con Protocol Buffers**, un **API Gateway** como punto de entrada único, y bases de datos **PostgreSQL** independientes por cada microservicio. El despliegue se realiza en contenedores **Docker** orquestados mediante Docker Compose, con un entorno de 3 VMs (Presentación, Negocio y Datos) en Google Cloud Platform.
+
+---
+
+## 2. Core del Sistema
+
+### 2.1 Caso de Uso de Alto Nivel
+
+El siguiente diagrama presenta la visión general del core de Quetxal TV y la interacción de los actores principales con la plataforma:
+
+![Diagrama de Casos de Uso de Alto Nivel](./core/CDU_AltoNivel.svg)
+
+Los actores principales son:
+
+| Actor | Rol |
+|---|---|
+| **Visitante** | Persona no autenticada que puede registrarse, iniciar sesión y explorar el catálogo. |
+| **Usuario (Cliente)** | Cuenta autenticada con suscripción activa que administra perfiles, califica contenido, reproduce multimedia y gestiona su suscripción. |
+| **Sistema** | Actor interno que dispara notificaciones automáticas por correo ante eventos de negocio. |
+
+### 2.2 Primera Descomposición
+
+El core se descompone en los siguientes módulos de negocio, cada uno implementado como un microservicio autónomo:
+
+![Diagrama de Primera Descomposición](./core/CDU_PrimeraDescomposición.svg)
+
+| Módulo | Microservicio | Descripción |
+|---|---|---|
+| CDU01 | auth-service | Autenticación, sesiones y multiperfil |
+| CDU02 | subscription-service | Planes y suscripciones |
+| CDU03 | catalog-service | Catálogo, búsqueda y filtros |
+| CDU04 | rating-service | Sistema de calificaciones dinámico |
+| CDU05 | fx-service | Consulta y conversión de divisas |
+| CDU06 | history-service | Reproducciones e historial |
+| CDU07 | notification-service | Notificaciones por correo |
+
+### 2.3 Requisitos Funcionales (RF)
+
+| ID | Nombre | Descripción | Prioridad |
+|---|---|---|---|
+| RF-01 | Registro de usuario | El sistema debe permitir que un visitante registre una cuenta mediante sus credenciales de acceso. | Alta |
+| RF-02 | Confirmación de registro | El sistema debe enviar un correo electrónico de confirmación después del registro exitoso de una cuenta. | Alta |
+| RF-03 | Inicio de sesión | El sistema debe permitir que un usuario inicie sesión de forma segura con sus credenciales registradas. | Alta |
+| RF-04 | Cierre de sesión | El sistema debe permitir que un usuario cierre su sesión activa. | Alta |
+| RF-05 | Actualización de credenciales | El sistema debe permitir que el usuario actualice sus credenciales de acceso desde la administración de su cuenta. | Alta |
+| RF-06 | Creación de perfiles | El sistema debe permitir crear hasta cinco perfiles dentro de una misma cuenta. | Alta |
+| RF-07 | Administración de perfiles | El sistema debe permitir consultar, modificar y eliminar los perfiles asociados a una cuenta. | Alta |
+| RF-08 | Selección de perfil | El sistema debe permitir seleccionar el perfil que utilizará la plataforma durante una sesión. | Alta |
+| RF-09 | Aislamiento por perfil | El sistema debe mantener de forma independiente las preferencias, calificaciones e historial de reproducción de cada perfil. | Alta |
+| RF-10 | Consulta de planes | El sistema debe mostrar los planes de suscripción disponibles: Básico, Estándar y Premium. | Alta |
+| RF-11 | Consulta de detalle de plan | El sistema debe permitir revisar las características técnicas, beneficios y precio de cada plan. | Alta |
+| RF-12 | Selección de plan | El sistema debe permitir que el usuario seleccione y contrate un plan de suscripción. | Alta |
+| RF-13 | Consulta de suscripción | El sistema debe mostrar al usuario el estado y detalle de su suscripción actual. | Alta |
+| RF-14 | Modificación de suscripción | El sistema debe permitir cambiar el plan de suscripción actual de la cuenta. | Alta |
+| RF-15 | Cancelación de suscripción | El sistema debe permitir cancelar la suscripción actual desde el panel de administración de la cuenta. | Alta |
+| RF-16 | Generación de recibo | El sistema debe generar un recibo cuando se registre una compra o contratación de suscripción. | Alta |
+| RF-17 | Envío de recibo | El sistema debe enviar por correo electrónico el recibo generado por una compra o suscripción. | Alta |
+| RF-18 | Consulta del catálogo | El sistema debe permitir que visitantes y usuarios consulten el catálogo de contenido multimedia disponible. | Alta |
+| RF-19 | Búsqueda de contenido | El sistema debe permitir buscar películas y series por título. | Alta |
+| RF-20 | Filtrado de contenido | El sistema debe permitir filtrar el contenido multimedia por categorías y géneros. | Alta |
+| RF-21 | Consulta de detalle de contenido | El sistema debe mostrar la ficha técnica de una película o serie seleccionada. | Alta |
+| RF-22 | Consulta de reparto | El sistema debe mostrar la lista de actores y reparto que participan en cada contenido. | Media |
+| RF-23 | Calificación por estrellas | El sistema debe permitir que un usuario califique contenido mediante un sistema de estrellas. | Media |
+| RF-24 | Recomendación de contenido | El sistema debe permitir que un usuario indique si recomienda o no un contenido mediante pulgar arriba o abajo. | Media |
+| RF-25 | Actualización de calificación | El sistema debe permitir que un usuario modifique una calificación o recomendación realizada previamente. | Media |
+| RF-26 | Cálculo de recomendación global | El sistema debe calcular dinámicamente el porcentaje global de recomendación a partir de las calificaciones de la comunidad. | Alta |
+| RF-27 | Visualización de recomendación global | El sistema debe mostrar en el catálogo el porcentaje global de recomendación de cada contenido. | Media |
+| RF-28 | Consulta de divisas | El sistema debe consultar el tipo de cambio correspondiente a la moneda local del usuario. | Alta |
+| RF-29 | Conversión de precios | El sistema debe convertir y mostrar el costo de los planes de suscripción en la moneda local del usuario. | Alta |
+| RF-30 | Reproducción de contenido | El sistema debe permitir reproducir el contenido multimedia disponible para el perfil autorizado. | Alta |
+| RF-31 | Registro del progreso | El sistema debe registrar el progreso de visualización de cada contenido para el perfil activo. | Alta |
+| RF-32 | Registro de progreso de series | El sistema debe almacenar la temporada, capítulo y minuto exacto donde el perfil detuvo una serie. | Alta |
+| RF-33 | Consulta del historial reciente | El sistema debe mostrar al perfil su historial de reproducción reciente. | Alta |
+| RF-34 | Reanudación de contenido | El sistema debe permitir reanudar inmediatamente una película o serie desde el último punto registrado. | Alta |
+| RF-35 | Alerta de nuevas publicaciones | El sistema debe enviar automáticamente correos electrónicos para alertar sobre nuevas publicaciones de contenido. | Media |
+
+### 2.4 Requisitos No Funcionales (RNF)
+
+| ID | Nombre | Descripción | Categoría | Prioridad |
+|---|---|---|---|---|
+| RNF-01 | Arquitectura de microservicios | Cada dominio de negocio debe implementarse como un microservicio autónomo y desplegable de forma independiente. | Arquitectura | Alta |
+| RNF-02 | Base de datos por microservicio | Cada microservicio debe poseer su propia base de datos independiente y ningún servicio debe acceder directamente a la base de datos de otro. | Arquitectura | Alta |
+| RNF-03 | Backend políglota | El backend debe utilizar simultáneamente los tres lenguajes obligatorios: TypeScript, Go y Python. | Arquitectura | Alta |
+| RNF-04 | Comunicación interna gRPC | El 100% de la comunicación síncrona directa entre microservicios debe realizarse mediante gRPC. | Interoperabilidad | Alta |
+| RNF-05 | Contratos Protocol Buffers | Todas las operaciones gRPC deben estar definidas mediante contratos estrictos de Protocol Buffers versionados en el repositorio. | Interoperabilidad | Alta |
+| RNF-06 | Punto de entrada único | El 100% de las solicitudes de clientes externos debe ingresar por el API Gateway; ningún microservicio debe exponerse directamente al cliente. | Seguridad | Alta |
+| RNF-07 | Propagación segura de identidad | Las comunicaciones protegidas entre servicios deben propagar y validar la identidad mediante JWT. | Seguridad | Alta |
+| RNF-08 | Cookies de sesión seguras | Las cookies de sesión deben configurarse con los atributos `HttpOnly`, `Secure` y una política `SameSite` apropiada. | Seguridad | Alta |
+| RNF-09 | Delegación de autorización | La plataforma debe soportar OAuth cuando se requiera delegación de autorización con proveedores externos. | Seguridad | Media |
+| RNF-10 | Límite de perfiles | Una cuenta no debe permitir la creación de más de cinco perfiles. | Regla de negocio | Alta |
+| RNF-11 | Aislamiento de perfiles | Las preferencias y el historial de un perfil no deben ser visibles ni modificables desde otro perfil de la misma cuenta. | Privacidad | Alta |
+| RNF-12 | Rendimiento del catálogo | Las consultas de catálogo, búsqueda y detalle deben responder en un máximo de 3 segundos para al menos el 95% de las solicitudes bajo carga normal. | Rendimiento | Alta |
+| RNF-13 | Rendimiento de autenticación | El registro, inicio de sesión y validación de sesión deben responder en un máximo de 2 segundos para al menos el 95% de las solicitudes bajo carga normal. | Rendimiento | Alta |
+| RNF-14 | Persistencia del progreso | El progreso de reproducción debe almacenarse con una precisión mínima de un minuto y estar disponible para reanudación en un máximo de 5 segundos. | Confiabilidad | Alta |
+| RNF-15 | Caché de tipos de cambio | FX-Service debe utilizar Redis para almacenar temporalmente los tipos de cambio y evitar consultas repetitivas a APIs externas durante el TTL configurado. | Rendimiento | Alta |
+| RNF-16 | Vigencia de caché FX | Los tipos de cambio almacenados en Redis deben tener un TTL configurable y no mayor a 24 horas. | Confiabilidad | Alta |
+| RNF-17 | Disponibilidad ante fallo de FX | Si la API externa de divisas no está disponible, FX-Service debe utilizar el último tipo de cambio vigente almacenado en caché y responder sin interrumpir la consulta de planes. | Tolerancia a fallos | Alta |
+| RNF-18 | Programación en base de datos | Cada base de datos debe incluir, según su dominio, procedimientos almacenados para transacciones, vistas para consultas, funciones para cálculos y triggers para auditoría. | Persistencia | Alta |
+| RNF-19 | Auditoría de credenciales | Todo cambio de credenciales debe generar automáticamente un registro de auditoría mediante un trigger de base de datos. | Seguridad | Alta |
+| RNF-20 | Principios SOLID | El código de los microservicios debe aplicar principios SOLID y mantener separación clara de responsabilidades. | Mantenibilidad | Alta |
+| RNF-21 | Contenedores por componente | Cada microservicio, base de datos, caché y API Gateway debe contar con su propio `Dockerfile` o configuración de imagen de contenedor. | Portabilidad | Alta |
+| RNF-22 | Despliegue automatizado | La topología completa de la plataforma debe poder inicializarse automáticamente mediante Docker Compose. | Portabilidad | Alta |
+| RNF-23 | Entornos diferenciados | El repositorio debe incluir `docker-compose.local.yml` para desarrollo y `docker-compose.cloud.yml` para despliegue en la nube. | Configuración | Alta |
+| RNF-24 | Configuración para nube | El entorno cloud debe utilizar variables de producción, volúmenes persistentes remotos y políticas de reinicio para los servicios. | Disponibilidad | Alta |
+| RNF-25 | Protección de secretos | El 100% de las contraseñas, URLs privadas, IPs y demás datos sensibles debe administrarse mediante variables de entorno y archivos `.env` excluidos del repositorio. | Seguridad | Alta |
+| RNF-26 | Gobierno de código | Todo cambio destinado a `main` o `develop` debe integrarse mediante Pull Request revisado y aprobado; no se permiten commits directos. | Mantenibilidad | Alta |
+| RNF-27 | Portabilidad | La plataforma debe ejecutarse en los entornos local y cloud definidos sin requerir cambios en el código fuente. | Portabilidad | Alta |
+| RNF-28 | Escalabilidad horizontal | Los microservicios sin estado deben permitir la ejecución de múltiples réplicas sin afectar la consistencia de sesiones o datos. | Escalabilidad | Alta |
+| RNF-29 | Tolerancia a fallos | El fallo de un microservicio no debe provocar la caída total de la plataforma y debe producir una respuesta de error controlada desde el API Gateway. | Confiabilidad | Alta |
+| RNF-30 | Restricción de herramientas de datos | La gestión de las bases de datos no debe utilizar Supabase ni Prisma. | Restricción tecnológica | Alta |
+
+---
+
+## 3. Desarrollo de Casos de Uso por Módulo
+
+### 3.1 CDU01 - Autenticación, Sesiones y Multiperfil
+
+Este módulo cubre el ciclo de acceso a la plataforma, la persistencia de sesiones seguras y la administración de perfiles independientes dentro de una cuenta. Se documenta en dos diagramas separados para mayor claridad: **auth/sesiones** y **multiperfil**.
+
+#### Diagramas de Casos de Uso
+
+**Auth y Sesiones:**
+
+![Casos de uso Auth y Sesiones](./1-autenticacion-sesiones-multiperfil/CDU01_Auth_sesiones.svg)
+
+**Multiperfil:**
+
+![Casos de uso Multiperfil](./1-autenticacion-sesiones-multiperfil/CDU01_Multiperfil.svg)
+
+#### Actores
+
+| Actor | Rol |
+|---|---|
+| Visitante | Persona no autenticada que puede registrarse o iniciar sesión. |
+| Usuario | Cuenta autenticada que administra credenciales, sesiones y perfiles. |
+
+#### Casos de Uso Principales
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU01.1 | Registrarse | El visitante crea una cuenta usando nombre, correo y contraseña. Se envía correo de confirmación y se asocia a suscripción. |
+| CDU01.2 | Iniciar sesión | El visitante ingresa credenciales válidas para obtener una sesión segura y seleccionar un perfil. |
+| CDU01.3 | Cerrar sesión | El usuario finaliza su sesión activa, revocando el token/cookie. |
+| CDU01.4 | Actualizar credenciales | El usuario cambia sus datos de acceso (correo o contraseña), generando registro de auditoría. |
+| CDU01.5 | Consultar perfiles | El usuario visualiza los perfiles asociados a su cuenta. |
+| CDU01.6 | Crear perfil | El usuario crea un nuevo perfil dentro de su cuenta (máximo 5 por plan). |
+| CDU01.7 | Modificar o eliminar perfil | El usuario actualiza datos de un perfil o lo elimina de su cuenta. |
+| CDU01.8 | Seleccionar perfil | El usuario elige el perfil activo para navegar, calificar y reproducir contenido. |
+
+#### Subcasos
+
+| Código | Nombre | Invocado por |
+|---|---|---|
+| CDU01.9 | Solicitar confirmación de registro | CDU01.1 |
+| CDU01.10 | Validar credenciales | CDU01.2, CDU01.4 |
+| CDU01.11 | Crear sesión segura | CDU01.2 |
+| CDU01.12 | Auditar cambio de credenciales | CDU01.4 |
+| CDU01.13 | Validar sesión activa | CDU01.5, CDU01.6, CDU01.7 |
+| CDU01.14 | Validar límite de perfiles | CDU01.6 |
+| CDU01.15 | Validar pertenencia de perfil | CDU01.7, CDU01.8 |
+| CDU01.16 | Activar perfil en sesión | CDU01.8 |
+
+#### Diagramas de Secuencia
+
+**Auth y Sesiones:**
+
+![Secuencias Auth y Sesiones](./1-autenticacion-sesiones-multiperfil/secuencias_auth_sesiones.svg)
+
+**Multiperfil:**
+
+![Secuencias Multiperfil](./1-autenticacion-sesiones-multiperfil/secuencias_multiperfil.svg)
+
+#### Diagramas de Actividades
+
+**Auth y Sesiones:**
+
+![Actividades Auth y Sesiones](./1-autenticacion-sesiones-multiperfil/actividades_auth_sesiones.svg)
+
+**Multiperfil:**
+
+![Actividades Multiperfil](./1-autenticacion-sesiones-multiperfil/actividades_multiperfil.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER Auth Service](./1-autenticacion-sesiones-multiperfil/entidad-relacion.svg)
+
+El ER del microservicio se limita a las entidades propias de CDU01: `usuarios`, `sesiones_usuario` y `perfiles`. La suscripción se mantiene como dependencia externa de CDU02, por lo que no se modela como tabla interna de este microservicio.
+
+#### Detalles de Flujos (extracto)
+
+**CDU01.1 - Registrarse:**
+- **Flujo principal:** El visitante solicita crear una cuenta, el sistema valida los datos, verifica que el correo no esté registrado, almacena la contraseña como hash, crea la cuenta, ejecuta CDU01.9 (confirmación) y redirige a CDU02 (suscripción).
+- **Flujo alterno A1:** Correo ya registrado - el sistema rechaza el registro.
+- **Flujo alterno A2:** Datos inválidos - el sistema solicita corregir campos.
+- **Reglas de negocio:** Cada correo identifica una única cuenta; la contraseña nunca se almacena en texto plano; la suscripción pertenece a la cuenta, no a perfiles individuales.
+
+**CDU01.2 - Iniciar sesión:**
+- **Flujo principal:** El visitante ingresa credenciales, se ejecuta validación (CDU01.10), se crea sesión segura (CDU01.11), se devuelve cookie segura y se muestran los perfiles.
+- **Flujo alterno A1:** Credenciales incorrectas - el sistema rechaza el acceso.
+- **Reglas de calidad:** Las cookies de sesión deben usar `HttpOnly`, `Secure` y `SameSite` (RNF-08).
+
+---
+
+### 3.2 CDU02 - Planes y Suscripciones
+
+Este módulo gestiona los planes de suscripción (Básico, Estándar, Premium), el procesamiento de pagos, la administración de cuenta y la conversión de divisas mediante FX-Service.
+
+#### Diagrama de Casos de Uso
+
+![Casos de Uso CDU02](./2-planes-suscripcion/CDU02_gestion_planes.svg)
+
+#### Casos de Uso
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU02.1 | Ver planes con precios | Muestra los tres planes con precios en USD por defecto. Soporta conversión a moneda local. |
+| CDU02.2 | Seleccionar moneda local | Permite cambiar la moneda de visualización mediante el FX-Service (CDU02.8). |
+| CDU02.3 | Adquirir plan | Permite a un visitante seleccionar y comprar un plan. Incluye verificación de sesión y procesamiento de pago. |
+| CDU02.4 | Procesar pago | Gestiona la captura de datos de pago y genera registro de transacción. |
+| CDU02.5 | Administrar cuenta | Panel de gestión con estado de suscripción, cambio de plan y cancelación. |
+| CDU02.6 | Cambiar plan | Upgrade (inmediato) o downgrade (siguiente ciclo) del plan de suscripción. |
+| CDU02.7 | Cancelar suscripción | La cancelación no es inmediata: el acceso se mantiene hasta el fin del período facturado. |
+| CDU02.8 | Obtener tipo de cambio | Proceso interno del FX-Service con caché de 3 niveles: Redis primario (TTL 6 min), API externa, Redis respaldo (TTL 24h). |
+
+#### Planes de Suscripción
+
+| Plan | Precio (USD) | Perfiles | Resolución |
+|---|---|---|---|
+| Básico | $59.99/mes | 1 perfil | SD |
+| Estándar | $99.99/mes | 3 perfiles | HD |
+| Premium | $149.99/mes | 5 perfiles | 4K |
+
+#### Diagrama de Actividades
+
+![Actividades CDU02](./2-planes-suscripcion/diagrama_actividades_cdu02.svg)
+
+#### Diagrama de Secuencia
+
+![Secuencia CDU02](./2-planes-suscripcion/diagrama_secuencia_cdu02.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER CDU02](./2-planes-suscripcion/er_cdu02.svg)
+
+Las tablas del servicio son `planes`, `suscripciones` y `pagos_suscripcion`. La referencia a `usuario_id` es lógica (sin FK físico) hacia auth-service. El subscription-service consulta el fx-service directamente por gRPC (puerto 50056) para obtener tipos de cambio.
+
+---
+
+### 3.3 CDU03 - Búsqueda y Filtros
+
+Este módulo permite la visualización del catálogo, búsqueda por palabras clave y filtrado por categorías y géneros.
+
+#### Diagrama de Casos de Uso
+
+![Casos de Uso CDU03](./3-Busqueda-filtros/CDU-Busqueda-filtro.svg)
+
+#### Casos de Uso
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU03.1 | Realizar búsqueda de contenido | El usuario ingresa texto (título, actor, género) y el sistema retorna resultados coincidentes desde el catalog-service vía API Gateway. |
+| CDU03.2 | Filtrar catálogo por categorías y géneros | El usuario selecciona filtros (categoría: película/serie; género: acción, comedia, etc.) y el catálogo se actualiza. |
+| CDU03.3 | Visualizar detalle de contenido | Muestra la ficha técnica completa: título, año, sinopsis, género, duración, actores/reparto. |
+
+**Actor:** Usuario autenticado con perfil activo.
+
+#### Diagrama de Actividades
+
+![Actividades CDU03](./3-Busqueda-filtros/act-Busqueda-filtro.svg)
+
+#### Diagrama de Secuencia
+
+![Secuencia CDU03](./3-Busqueda-filtros/secuencia-Busqueda-Filtro.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER CDU03](./3-Busqueda-filtros/ER_busqueda-filtro.svg)
+
+El catálogo incluye las entidades `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas` y `episodios`.
+
+---
+
+### 3.4 CDU04 - Sistema de Calificaciones Dinámico
+
+Este módulo gestiona las calificaciones de contenido por perfil, incluyendo calificación por estrellas (1-5), recomendación (pulgar arriba/abajo) o mixta, y el cálculo dinámico del porcentaje de recomendación global.
+
+> Ver documentación detallada: [docs/4-sistema-calificaciones-dinamico/README.md](./4-sistema-calificaciones-dinamico/README.md)
+
+#### Diagrama de Casos de Uso
+
+![Casos de Uso CDU04](./4-sistema-calificaciones-dinamico/CDU04_Sistema_calificaciones_dinamico.svg)
+
+#### Casos de Uso
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU04.1 | Calificar contenido | El usuario califica con estrellas (1-5), recomendación (pulgar arriba/abajo) o ambos. Se almacena por perfil mediante upsert. |
+| CDU04.2 | Consultar mi calificación | El usuario consulta su propia calificación para un contenido específico. |
+| CDU04.3 | Consultar resumen de calificaciones | Se muestra el porcentaje global de recomendación y promedio de estrellas para cada contenido. Soporta consultas en lote. |
+| CDU04.4 | Eliminar calificación | El usuario elimina su calificación previamente registrada. Los resúmenes globales se actualizan. |
+
+**Actor:** Usuario autenticado con perfil activo.
+
+#### Diagrama de Actividades
+
+![Actividades CDU04](./4-sistema-calificaciones-dinamico/actividades.svg)
+
+#### Diagrama de Secuencia
+
+![Secuencia CDU04](./4-sistema-calificaciones-dinamico/secuencias.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER CDU04](./4-sistema-calificaciones-dinamico/entidad-relacion.svg)
+
+La entidad principal es `calificaciones`, con una restricción de unicidad por `(perfil_id, contenido_id)`. El tipo de calificación (`ESTRELLAS`, `RECOMENDACION`, `MIXTA`) se determina automáticamente mediante trigger. Las funciones `calcular_promedio_estrellas()` y `calcular_porcentaje_recomendacion()` permiten el cálculo dinámico del resumen global (RF-26, RF-27).
+
+---
+
+### 3.5 CDU06 - Reproducciones e Historial
+
+Este módulo gestiona la reproducción de contenido, el seguimiento de progreso y el historial de visualización por perfil.
+
+#### Diagrama de Casos de Uso
+
+![Casos de Uso CDU06](./6-reproducciones/casos-de-uso.svg)
+
+#### Casos de Uso
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU 6.1 | Reproducir Contenido | El usuario inicia la visualización. El sistema reanuda desde el último punto guardado o desde el inicio si es la primera vez. |
+| CDU 6.2 | Mostrar Historial | Muestra la lista "Seguir Viendo" con las últimas 5 reproducciones y barra de progreso. Excluye contenido completado al 100%. |
+| CDU 6.3 | Consultar Progreso | Sub-flujo invocado por el reproductor: verifica si existe progreso guardado y obtiene metadata del catálogo vía gRPC. |
+| CDU 6.4 | Guardar Progreso | El reproductor actualiza periódicamente el tiempo de visualización de forma silenciosa vía gRPC. Precisión mínima: 1 minuto. |
+
+#### Diagrama de Actividades
+
+![Actividades CDU06](./6-reproducciones/actividades.svg)
+
+#### Diagrama de Secuencia
+
+![Secuencia CDU06](./6-reproducciones/secuencias.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER CDU06](./6-reproducciones/entidad-relacion.svg)
+
+La comunicación entre history-service y catalog-service se realiza exclusivamente por gRPC. El historial tiene un índice parcial optimizado para consultas "Seguir Viendo" (`WHERE completado = FALSE`).
+
+---
+
+### 3.6 CDU07 - Notificaciones por Correo
+
+Este módulo coordina el proceso de creación, validación y envío de correos electrónicos automáticos generados por eventos de negocio.
+
+#### Diagrama de Casos de Uso
+
+![Casos de Uso CDU07](./7-notificaciones-correo/casos_de_uso.svg)
+
+#### Casos de Uso
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU07 | Gestionar notificaciones por correo | El sistema coordina creación, validación y envío de correos ante eventos de negocio. Actor: Sistema. |
+| CDU07.1 | Generar correo electrónico | Construye el contenido del correo según el tipo de notificación y datos del evento recibido. |
+| CDU07.2 | Validar datos de correo | Verifica que la solicitud contenga los datos mínimos: correo destino, tipo de notificación y datos obligatorios. |
+| CDU07.3 | Solicitar envío de notificación | Ejecuta el envío mediante proveedor SMTP y registra el resultado (PENDIENTE/ENVIADO/FALLIDO). |
+| CDU07.4 | Enviar confirmación de registro | Invocado por auth-service tras registro exitoso. Envía correo con token de confirmación. |
+| CDU07.5 | Enviar recibo de compra | Invocado por subscription-service tras compra exitosa. Envía recibo con datos de transacción. |
+| CDU07.6 | Enviar alerta de nueva publicación | Invocado por catalog-service al publicar contenido. Envía alertas a destinatarios elegibles (bulk). |
+
+#### Tipos de Notificación
+
+| Tipo | Evento desencadenante | Servicio que invoca |
+|---|---|---|
+| Confirmación de registro | Registro exitoso de cuenta | auth-service |
+| Recibo de compra | Compra o contratación de plan | subscription-service |
+| Alerta de nueva publicación | Nuevo contenido publicado | catalog-service |
+
+#### Diagrama de Actividades
+
+![Actividades CDU07](./7-notificaciones-correo/actividad_notificaciones_correo.svg)
+
+#### Diagrama de Secuencia
+
+![Secuencia CDU07](./7-notificaciones-correo/secuencia_notificaciones_correo.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER CDU07](./7-notificaciones-correo/er_notificaciones_correo.svg)
+
+La entidad principal es `notificaciones_correo`, que registra cada intento de envío con estado `PENDIENTE`, `ENVIADO` o `FALLIDO`. La comunicación con otros servicios se realiza exclusivamente mediante contratos gRPC (`notification.proto`). Un fallo de correo no revierte la operación de negocio que desencadenó la notificación.
+
+---
+
+## 4. Vistas Arquitectónicas (4+1)
+
+Las siguientes vistas arquitectónicas siguen el modelo 4+1 de Philippe Kruchten, describiendo el sistema desde múltiples perspectivas complementarias.
+
+### 4.1 Vista de Escenario
+
+La vista de escenarios (o casos de uso) muestra las interacciones principales de los actores con el sistema y cómo las distintas vistas arquitectónicas satisfacen los requerimientos funcionales.
+
+![Vista 4+1 - Escenario](./diagramas/vistamasuno.svg)
+
+### 4.2 Vista de Procesos
+
+La vista de procesos describe la descomposición del sistema en procesos ligeros y pesados, sus interacciones, concurrencia, sincronización y rendimiento.
+
+![Vista de Procesos](./diagramas/vistaprocesos.svg)
+
+### 4.3 Vista Lógica
+
+La vista lógica describe el diseño orientado a objetos o componentes, mostrando las clases principales, sus responsabilidades y las relaciones entre ellas.
+
+![Vista Lógica](./diagramas/vistalogica.svg)
+
+### 4.4 Vista de Desarrollo
+
+La vista de desarrollo (o de implementación) describe la organización del código fuente, los módulos, las capas y las dependencias estáticas entre componentes.
+
+![Vista de Desarrollo - Componentes](./diagramas/diagrama_componentes.svg)
+
+### 4.5 Vista Física
+
+La vista física describe el mapeo de los componentes de software hacia la infraestructura de hardware, incluyendo la topología de red, nodos de despliegue y comunicación.
+
+![Vista Física](./diagramas/vistaFisica.svg)
+
+---
+
+## 5. Arquitectura de Microservicios
+
+### 5.1 Tecnologías y Lenguajes
+
+Quetxal TV implementa una arquitectura de microservicios políglota con tres lenguajes de programación, cumpliendo el requisito RNF-03:
+
+| Servicio | Lenguaje | Framework | Puerto gRPC | Puerto HTTP |
+|---|---|---|---|---|
+| api-gateway | TypeScript (Node 20) | NestJS 11 | -- (cliente) | 3000 |
+| auth-service | TypeScript (Node 20) | NestJS 11 | 50051 | -- |
+| subscription-service | TypeScript (Node 20) | NestJS 11 | 50052 | 3002 |
+| catalog-service | TypeScript (Node 20) | `@grpc/grpc-js` (raw) | 50053 | -- |
+| notification-service | TypeScript (Node 20) | NestJS 11 (pnpm) | 50054 | 3004 |
+| rating-service | Python 3.12 | `grpcio` (raw) | 50055 | -- |
+| fx-service | TypeScript (Node 20) | NestJS 11 | 50056 | 3001 |
+| history-service | Go 1.22 | `google.golang.org/grpc` | 50057 | -- |
+| client | TypeScript (Node 20) | React 19 + Vite 7 | -- | 80 (Nginx) |
+
+**Bases de datos:**
+
+| Base de datos | Motor | Puerto | Servicio propietario |
+|---|---|---|---|
+| auth-service-db | PostgreSQL 15 | 5432 | auth-service |
+| subscription-service-db | PostgreSQL 15 | 5434 | subscription-service |
+| catalog-service-db | PostgreSQL 15 | 5432 | catalog-service |
+| rating-service-db | PostgreSQL 15 | 5432 | rating-service |
+| history-service-db | PostgreSQL 15 | 5432 | history-service |
+| notification-service-db | PostgreSQL 15 | 5432 | notification-service |
+| redis | Redis 7 | 6379 | fx-service |
+
+### 5.2 API Gateway
+
+El **API Gateway** (`api-gateway`, puerto 3000) es el único punto de entrada para todas las solicitudes de clientes externos (RNF-06). Su responsabilidad es:
+
+1. Recibir solicitudes HTTP/REST desde el frontend (client).
+2. Validar la sesión del usuario mediante JWT.
+3. Traducir las solicitudes HTTP a llamadas gRPC hacia los microservicios correspondientes.
+4. Retornar las respuestas al cliente en formato JSON.
+
+Ningún microservicio backend se expone directamente al cliente; toda comunicación pasa por el gateway.
+
+### 5.3 Seguridad: JWT, Cookies y OAuth
+
+La seguridad de la plataforma se implementa en múltiples capas:
+
+**JWT (JSON Web Tokens):**
+- El `auth-service` genera tokens JWT al iniciar sesión exitosamente.
+- El token contiene claims como `user_id`, `session_id` y `active_profile_id`.
+- El API Gateway valida el JWT en cada solicitud protegida y propaga la identidad a los microservicios (RNF-07).
+
+**Cookies de sesión seguras:**
+- Las cookies se configuran con atributos `HttpOnly`, `Secure` y `SameSite` (RNF-08).
+- El hash del token se almacena en la tabla `sesiones_usuario` para validación server-side.
+- El cierre de sesión revoca el token marcándolo como `revoked = true`.
+
+**OAuth:**
+- La plataforma soporta delegación de autorización con proveedores externos cuando es necesario (RNF-09).
+
+### 5.4 Comunicación gRPC y Contratos Protocol Buffers
+
+Toda la comunicación síncrona interna entre microservicios se realiza mediante **gRPC** con contratos estrictos de **Protocol Buffers** (RNF-04, RNF-05). Los archivos `.proto` se almacenan en `src/protobufs/`:
+
+| Archivo Proto | Servicio gRPC | RPCs | Consumidores |
+|---|---|---|---|
+| `auth.proto` | `AuthService` | RegisterUser, Login, Logout, ValidateToken, UpdateCredentials, ListProfiles, CreateProfile, UpdateProfile, DeleteProfile, SelectProfile, GetUser | api-gateway, notification-service |
+| `subscription.proto` | `SubscriptionService` | EnsureAccountSubscription, GetAccountSubscriptionStatus, GetPlans, ProcessPayment, CancelSubscription, ChangePlan, GetSubscriptionDetail | api-gateway, auth-service |
+| `catalog_service.proto` | `CatalogService` | GetGenres, GetFilters, SearchContent, GetContentDetail | api-gateway, history-service |
+| `rating.proto` | `RatingService` | UpsertRating, GetProfileRating, GetContentSummary, GetContentSummaries, DeleteRating | api-gateway |
+| `fx_service.proto` | `FXService` | GetExchangeRate, GetMultipleRates, ConvertAmount | api-gateway, subscription-service |
+| `history_service.proto` | `HistoryService` | GetPlaybackProgress, ListRecentHistory, SaveProgress | api-gateway |
+| `notification.proto` | `NotificationService` | SendRegistrationConfirmation, SendPurchaseReceipt, SendNewContentAlert | auth-service, subscription-service, catalog-service |
+
+**Flujo de comunicación típico:**
+
+```
+Client (React) --HTTP/REST--> API Gateway (NestJS) --gRPC--> Microservicio Backend
+                                    |
+                                    v
+                              Microservicio Backend --gRPC--> Otro Microservicio
+                              (ej: subscription-service --gRPC--> fx-service:50056)
+```
+
+---
+
+## 6. Modelo Entidad-Relación Global
+
+La plataforma consta de 6 bases de datos PostgreSQL independientes (una por microservicio propietario de datos), sin foreign keys cruzadas entre servicios. La integridad referencial inter-servicio se garantiza a nivel de aplicación mediante validación gRPC.
+
+### 6.1 Resumen de Objetos de Base de Datos
+
+| Servicio | Tablas | Triggers | Vistas | Funciones/Procedures |
+|---|---|---|---|---|
+| auth-service | `usuarios`, `sesiones_usuario`, `perfiles`, `auditoria_credenciales` | `trg_validar_limite_perfiles`, `trg_auditar_cambio_credenciales` | `vw_cuentas_perfiles` | `contar_perfiles_usuario()`, `registrar_usuario_con_perfil_inicial()` |
+| subscription-service | `planes`, `suscripciones`, `pagos_suscripcion` | `trg_validar_plan_activo`, `trg_calcular_proximo_cobro`, `trg_auditar_cambio_estado_suscripcion` | `vw_suscripciones_activas`, `vw_resumen_pagos`, `vw_planes_estadisticas` | `activar_suscripcion()`, `cancelar_suscripcion()`, `registrar_pago_suscripcion()`, `obtener_suscripcion_activa_usuario()` |
+| catalog-service | `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas`, `episodios` | `trg_validar_generos_contenido`, `trg_validar_temporada_episodios` | `vw_catalogo_contenido`, `vw_series_con_episodios`, `vw_generos_populares` | `obtener_contenido_con_generos()`, `buscar_contenido_por_genero()`, `obtener_reparto_contenido()`, `obtener_serie_completa()` |
+| rating-service | `calificaciones` | `trg_calificaciones_set_metadata` | `vw_resumen_calificaciones` | `calcular_promedio_estrellas()`, `calcular_porcentaje_recomendacion()`, `upsertCalificacion()` |
+| history-service | `historial_reproduccion` | `trg_historial_created_at`, `trg_historial_updated_at` | `vw_historial_por_perfil`, `vw_contenido_mas_reproducido`, `vw_progreso_global_contenido` | `upsert_historial_reproduccion()`, `consultar_progreso()`, `listar_historial_reciente()`, `marcar_como_completado()` |
+| notification-service | `notificaciones_correo` | `trg_set_enviado_en_notificacion_correo` | `vw_notificaciones_correo_resumen` | `fn_registrar_notificacion_correo()`, `fn_actualizar_estado_notificacion_correo()`, `fn_normalizar_uuid_notificacion()` |
+
+**Totales:** 14 tablas, 10 triggers, 13 vistas, 18 funciones/procedimientos almacenados.
+
+#### Triggers destacados
+
+| Trigger | Tabla | Propósito |
+|---|---|---|
+| `trg_validar_limite_perfiles` | `perfiles` | Previene crear más de 5 perfiles por usuario (RNF-10). |
+| `trg_auditar_cambio_credenciales` | `usuarios` | Registra en `auditoria_credenciales` todo cambio de correo o contraseña (RNF-19). |
+| `trg_validar_plan_activo` | `suscripciones` | Valida que el plan seleccionado esté activo antes de insertar suscripción. |
+| `trg_calcular_proximo_cobro` | `suscripciones` | Calcula automáticamente la fecha de próximo cobro (+30 días). |
+| `trg_auditar_cambio_estado_suscripcion` | `suscripciones` | Registra `finalizado_en` al cancelar o vencer la suscripción. |
+| `trg_calificaciones_set_metadata` | `calificaciones` | Auto-determina el tipo de calificación y timestamps. |
+| `trg_validar_generos_contenido` | `contenido_generos` | Valida que todo contenido tenga al menos un género. |
+| `trg_validar_temporada_episodios` | `episodios` | Valida que los episodios solo pertenezcan a series. |
+| `trg_set_enviado_en_notificacion_correo` | `notificaciones_correo` | Auto-registra `enviado_en` cuando el estado cambia a `ENVIADO`. |
+
+#### Stored Procedures
+
+| Procedimiento | Servicio | Propósito |
+|---|---|---|
+| `registrar_usuario_con_perfil_inicial()` | auth-service | Crea usuario y perfil inicial en una transacción atómica. |
+| `activar_suscripcion()` | subscription-service | Crea suscripción activa y registra primer pago. |
+| `cancelar_suscripcion()` | subscription-service | Cancela suscripción si está activa o pendiente de cancelación. |
+| `upsert_historial_reproduccion()` | history-service | INSERT-or-UPDATE del progreso de reproducción. |
+| `upsertCalificacion()` | rating-service | INSERT-or-UPDATE de calificación por perfil/contenido. |
+
+### 6.2 Diagramas ER por Servicio
+
+**Auth Service:**
+
+![ER Auth Service](./1-autenticacion-sesiones-multiperfil/entidad-relacion.svg)
+
+**Subscription Service:**
+
+![ER Subscription Service](./2-planes-suscripcion/er_cdu02.svg)
+
+**Catalog Service:**
+
+![ER Catalog Service](./3-Busqueda-filtros/ER_busqueda-filtro.svg)
+
+**Rating Service:**
+
+![ER Rating Service](./4-sistema-calificaciones-dinamico/entidad-relacion.svg)
+
+**History Service:**
+
+![ER History Service](./6-reproducciones/entidad-relacion.svg)
+
+**Notification Service:**
+
+![ER Notification Service](./7-notificaciones-correo/er_notificaciones_correo.svg)
+
+---
+
+## 7. Mockups
+
+Los mockups de la interfaz de usuario de Quetxal TV fueron diseñados en **Figma** e incluyen 14 pantallas que cubren el flujo completo de la aplicación.
+
+> Ver documentación detallada: [docs/mockups/README.md](./mockups/README.md)
+
+| Pantalla | Descripción |
+|---|---|
+| Landing Page | Página de bienvenida pública con presentación de la plataforma. |
+| Login | Formulario de inicio de sesión con email y contraseña. |
+| Registro | Formulario de creación de cuenta nueva. |
+| Elegir Perfil | Selector de perfil tras autenticarse. |
+| Elegir Plan | Comparación y selección de planes de suscripción. |
+| Detalles del Pago | Formulario de datos de pago para completar la suscripción. |
+| Detalles de Suscripción | Resumen del plan activo, renovación y gestión. |
+| Catálogo | Vista principal con contenido destacado y recomendaciones. |
+| Películas | Listado y búsqueda del catálogo de películas. |
+| Series | Listado y búsqueda del catálogo de series. |
+| Ver Detalles de Película | Ficha técnica: sinopsis, reparto, calificación y reproducción. |
+| Reproductor | Reproductor de video con controles de playback. |
+| Historial | Contenido visto recientemente por el perfil activo. |
+| Mi Cuenta | Gestión de perfiles, datos personales y suscripción. |
+
+---
+
+## 8. Despliegue
+
+La plataforma se despliega en **3 VMs** en Google Cloud Platform siguiendo una arquitectura de 3 capas:
+
+```
+Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red privada --> [VM3 Datos]
+              IP pública                         gRPC expuesto                    Solo TCP
+```
+
+| Capa | VM | Servicios | Puertos |
+|---|---|---|---|
+| Presentación | VM1 | client (Nginx), api-gateway | 80, 3000 |
+| Negocio | VM2 | auth, subscription, catalog, rating, fx, notification, history, redis | 50051-50057, 3001, 3002, 3004, 6379 |
+| Datos | VM3 | 6x PostgreSQL | 5432-5437 |
+
+> Ver guía completa de despliegue: [docs/DEPLOY.md](./DEPLOY.md)
+
+---
+
+## 9. Conclusiones
+
+La arquitectura de microservicios de Quetxal TV cumple con todos los principios SOLID y los requisitos arquitectónicos definidos:
+
+1. **Backend políglota:** Se utilizan TypeScript (6 servicios), Go (history-service) y Python (rating-service), comunicándose todos mediante gRPC y Protocol Buffers.
+2. **Comunicación desacoplada:** El API Gateway actúa como único punto de entrada (RNF-06), y toda comunicación interna es síncrona vía gRPC (RNF-04).
+3. **Seguridad multinivel:** JWT para propagación de identidad, cookies seguras (`HttpOnly`, `Secure`, `SameSite`) y auditoría automática de credenciales mediante triggers de base de datos (RNF-19).
+4. **Persistencia robusta:** 14 tablas, 10 triggers, 13 vistas y 18 funciones/procedimientos almacenados distribuidos en 6 bases de datos PostgreSQL independientes, con procedimientos para transacciones, vistas para consultas optimizadas, funciones para cálculos y triggers para auditoría (RNF-18).
+5. **Portabilidad:** Despliegue automatizado mediante Docker Compose, con entornos diferenciados para desarrollo local (`docker-compose.local.yml`) y cloud (`docker-compose.cloud.*.yml`) (RNF-22, RNF-23).
+6. **Tolerancia a fallos:** FX-Service implementa caché de 3 niveles (Redis + API externa + Redis backup) para garantizar disponibilidad incluso ante fallos de la API externa de divisas (RNF-17).
+7. **Trazabilidad:** El notification-service registra cada intento de envío con estado, y el auth-service audita todo cambio de credenciales, cumpliendo con los requisitos de observabilidad y cumplimiento.
