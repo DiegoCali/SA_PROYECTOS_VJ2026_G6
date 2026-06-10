@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import { AuthClientController } from './auth-client.controller';
-import { AuthClientService } from './auth-client.service';
+import { AuthClientController } from './controllers/auth-client.controller';
+import { AuthClientService } from './services/auth-client.service';
 
 @Module({
   imports: [

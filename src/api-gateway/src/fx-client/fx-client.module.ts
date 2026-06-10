@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import { FxClientService } from './fx-client.service';
-import { FxClientController } from './fx-client.controller';
+import { FxClientController } from './controllers/fx-client.controller';
+import { FxClientService } from './services/fx-client.service';
 
 @Module({
   imports: [

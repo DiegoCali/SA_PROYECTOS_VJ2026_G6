@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { testConnection } from './config/database.js';
-import { startGrpcServer } from './grpc/server.js';
+import { startGrpcServer } from './controllers/grpc.controller.js';
 
 dotenv.config();
 

@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
-import { FxService } from './fx.service';
-import { FxController } from './fx.controller';
-import { CacheService } from './cache.service';
+import { FxController } from './controllers/fx.controller';
+import { CacheService } from './services/cache.service';
+import { FxService } from './services/fx.service';
 
 @Module({
   imports: [HttpModule],

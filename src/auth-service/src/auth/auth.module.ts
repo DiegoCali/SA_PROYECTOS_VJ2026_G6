@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { DatabaseService } from './database.service';
-import { NotificationClientService } from './notification-client.service';
-import { SubscriptionClientService } from './subscription-client.service';
+import { AuthController } from './controllers/auth.controller';
+import { AuthService } from './services/auth.service';
+import { DatabaseService } from './services/database.service';
+import { NotificationClientService } from './services/notification-client.service';
+import { SubscriptionClientService } from './services/subscription-client.service';
 
 @Module({
   imports: [

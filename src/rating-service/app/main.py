@@ -1,7 +1,7 @@
 from app.config import settings
-from app.db import Database
-from app.grpc_server import serve
-from app.service import RatingService
+from app.grpc.server import serve
+from app.repositories.database import Database
+from app.services.rating_service import RatingService
 
 
 def main() -> None:

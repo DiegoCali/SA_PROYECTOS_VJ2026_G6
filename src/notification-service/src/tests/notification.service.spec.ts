@@ -1,10 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
-import { NotificationRepository } from '../notification/notification.repository';
-import { NotificationService } from '../notification/notification.service';
-import { NotificationTemplateService } from '../notification/notification-template.service';
-import { NotificationValidationService } from '../notification/notification-validation.service';
-import { NotificationWorkflowService } from '../notification/notification-workflow.service';
+import { NotificationRepository } from '../notification/repositories/notification.repository';
+import { NotificationService } from '../notification/services/notification.service';
+import { NotificationTemplateService } from '../notification/services/notification-template.service';
+import { NotificationValidationService } from '../notification/services/notification-validation.service';
+import { NotificationWorkflowService } from '../notification/services/notification-workflow.service';
 
 describe('NotificationService', () => {
   beforeEach(() => {

@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
-import { SubscriptionController } from './subscription.controller.js';
-import { SubscriptionService } from './subscription.service.js';
-import { FxClientService } from './fx-client.service.js';
-import { NotificationClientService } from './notification-client.service.js';
+import { SubscriptionController } from './controllers/subscription.controller.js';
+import { SubscriptionService } from './services/subscription.service.js';
+import { FxClientService } from './services/fx-client.service.js';
+import { NotificationClientService } from './services/notification-client.service.js';
 
 @Module({
   imports: [

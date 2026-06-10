@@ -4,13 +4,13 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
 import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
-import { AuthClientService } from './auth-client.service';
-import { NotificationController } from './notification.controller';
-import { NotificationRepository } from './notification.repository';
-import { NotificationService } from './notification.service';
-import { NotificationTemplateService } from './notification-template.service';
-import { NotificationValidationService } from './notification-validation.service';
-import { NotificationWorkflowService } from './notification-workflow.service';
+import { NotificationController } from './controllers/notification.controller';
+import { AuthClientService } from './services/auth-client.service';
+import { NotificationRepository } from './repositories/notification.repository';
+import { NotificationService } from './services/notification.service';
+import { NotificationTemplateService } from './services/notification-template.service';
+import { NotificationValidationService } from './services/notification-validation.service';
+import { NotificationWorkflowService } from './services/notification-workflow.service';
 
 @Module({
   imports: [
