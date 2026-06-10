@@ -169,3 +169,40 @@ $$;
 
 -- Migration: add duracion_total_segundos column if not exists
 ALTER TABLE historial_reproduccion ADD COLUMN IF NOT EXISTS duracion_total_segundos INTEGER NOT NULL DEFAULT 0;
+
+-- ============================================================
+-- VIEWS
+-- ============================================================
+
+CREATE OR REPLACE VIEW vw_historial_por_perfil AS
+SELECT
+    perfil_id,
+    COUNT(*) AS total_reproducciones,
+    COUNT(*) FILTER (WHERE completado = TRUE) AS total_completados,
+    COUNT(*) FILTER (WHERE completado = FALSE) AS total_en_curso,
+    MAX(ultima_reproduccion_en) AS ultima_actividad
+FROM historial_reproduccion
+GROUP BY perfil_id;
+
+CREATE OR REPLACE VIEW vw_contenido_mas_reproducido AS
+SELECT
+    contenido_id,
+    episodio_id,
+    COUNT(*) AS total_reproducciones,
+    COUNT(*) FILTER (WHERE completado = TRUE) AS veces_completado,
+    AVG(progreso_segundos) AS promedio_progreso,
+    MAX(ultima_reproduccion_en) AS ultima_reproduccion
+FROM historial_reproduccion
+GROUP BY contenido_id, episodio_id
+ORDER BY total_reproducciones DESC;
+
+CREATE OR REPLACE VIEW vw_progreso_global_contenido AS
+SELECT
+    contenido_id,
+    COUNT(DISTINCT perfil_id) AS total_perfiles_vieron,
+    COUNT(*) FILTER (WHERE completado = TRUE) AS total_completados,
+    ROUND(
+        COUNT(*) FILTER (WHERE completado = TRUE)::numeric / NULLIF(COUNT(*), 0)::numeric * 100, 2
+    ) AS porcentaje_completado
+FROM historial_reproduccion
+GROUP BY contenido_id;
