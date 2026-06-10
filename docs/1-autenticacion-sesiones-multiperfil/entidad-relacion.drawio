@@ -1,88 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net">
-  <diagram name="ER CDU01" id="cdu01-er">
-    <mxGraphModel dx="2054" dy="1143" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+  <diagram name="Página-1" id="tDGxjRmM1CAHLPz25KAN">
+    <mxGraphModel dx="1471" dy="814" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;" value="Diagrama Entidad-Relación - CDU01 Autenticación, sesiones y multiperfil" vertex="1">
-          <mxGeometry height="30" width="780" x="40" y="30" as="geometry" />
+        <mxCell id="2" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;" value="Diagrama Entidad-Relación - CDU01 Autenticación, sesiones y multiperfil" vertex="1">
+          <mxGeometry height="30" width="780" x="370" y="1190" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_header" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;" value="usuarios" vertex="1">
-          <mxGeometry height="210" width="240" x="420" y="150" as="geometry" />
+        <mxCell id="3" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;" value="usuarios" vertex="1">
+          <mxGeometry height="280" width="300" x="750" y="1310" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_id" parent="usuarios_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="PK id : uuid" vertex="1">
-          <mxGeometry height="25" width="240" y="30" as="geometry" />
+        <mxCell id="4" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="PK id : uuid" vertex="1">
+          <mxGeometry height="25" width="300" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_nombre" parent="usuarios_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="nombre : varchar" vertex="1">
-          <mxGeometry height="25" width="240" y="55" as="geometry" />
+        <mxCell id="5" parent="3" style="text;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;strokeColor=none;" value="nombre : varchar" vertex="1">
+          <mxGeometry height="25" width="300" y="55" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_correo" parent="usuarios_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="UK correo : varchar" vertex="1">
-          <mxGeometry height="25" width="240" y="80" as="geometry" />
+        <mxCell id="6" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="UK correo : varchar" vertex="1">
+          <mxGeometry height="25" width="300" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_pass" parent="usuarios_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="contrasena_hash : varchar" vertex="1">
-          <mxGeometry height="25" width="240" y="105" as="geometry" />
+        <mxCell id="7" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="contrasena_hash : varchar" vertex="1">
+          <mxGeometry height="25" width="300" y="105" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_estado" parent="usuarios_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="estado : varchar" vertex="1">
-          <mxGeometry height="25" width="240" y="130" as="geometry" />
+        <mxCell id="8" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="estado : varchar" vertex="1">
+          <mxGeometry height="25" width="300" y="130" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_created" parent="usuarios_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="create_at : timestamp" vertex="1">
-          <mxGeometry height="25" width="240" y="155" as="geometry" />
+        <mxCell id="9" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="create_at : timestamp" vertex="1">
+          <mxGeometry height="25" width="300" y="155" as="geometry" />
         </mxCell>
-        <mxCell id="usuarios_updated" parent="usuarios_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="update_at : timestamp" vertex="1">
-          <mxGeometry height="25" width="240" y="180" as="geometry" />
+        <mxCell id="10" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="update_at : timestamp" vertex="1">
+          <mxGeometry height="25" width="300" y="180" as="geometry" />
         </mxCell>
-        <mxCell id="sesiones_header" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;" value="sesiones_usuario" vertex="1">
-          <mxGeometry height="185" width="250" x="80" y="470" as="geometry" />
+        <mxCell id="11" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="Procedure :registrar_usuario_con_perfil_inicial()" vertex="1">
+          <mxGeometry height="25" width="300" y="205" as="geometry" />
         </mxCell>
-        <mxCell id="sesiones_id" parent="sesiones_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="PK id : uuid" vertex="1">
+        <mxCell id="12" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="Triggers:trg_auditar_cambio_credenciales" vertex="1">
+          <mxGeometry height="25" width="300" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="Vistas:vw_cuentas_perfiles" vertex="1">
+          <mxGeometry height="25" width="300" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;" value="sesiones_usuario" vertex="1">
+          <mxGeometry height="180" width="250" x="410" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="PK id : uuid" vertex="1">
           <mxGeometry height="25" width="250" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="sesiones_usuario" parent="sesiones_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="FK usuario_id : uuid" vertex="1">
+        <mxCell id="16" parent="14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="FK usuario_id : uuid" vertex="1">
           <mxGeometry height="25" width="250" y="55" as="geometry" />
         </mxCell>
-        <mxCell id="sesiones_token" parent="sesiones_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="hash_token : varchar" vertex="1">
+        <mxCell id="17" parent="14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="hash_token : varchar" vertex="1">
           <mxGeometry height="25" width="250" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="sesiones_expires" parent="sesiones_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="expires_on : timestamp" vertex="1">
+        <mxCell id="18" parent="14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="expires_on : timestamp" vertex="1">
           <mxGeometry height="25" width="250" y="105" as="geometry" />
         </mxCell>
-        <mxCell id="sesiones_revocado" parent="sesiones_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="revocado_en : timestamp" vertex="1">
+        <mxCell id="19" parent="14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="revocado_en : timestamp" vertex="1">
           <mxGeometry height="25" width="250" y="130" as="geometry" />
         </mxCell>
-        <mxCell id="sesiones_created" parent="sesiones_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="create_at : timestamp" vertex="1">
+        <mxCell id="20" parent="14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="create_at : timestamp" vertex="1">
           <mxGeometry height="25" width="250" y="155" as="geometry" />
         </mxCell>
-        <mxCell id="perfiles_header" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;" value="perfiles" vertex="1">
-          <mxGeometry height="185" width="250" x="760" y="470" as="geometry" />
+        <mxCell id="21" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;" value="perfiles" vertex="1">
+          <mxGeometry height="230" width="250" x="1090" y="1630" as="geometry" />
         </mxCell>
-        <mxCell id="perfiles_id" parent="perfiles_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="PK id : uuid" vertex="1">
+        <mxCell id="22" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="PK id : uuid" vertex="1">
           <mxGeometry height="25" width="250" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="perfiles_usuario" parent="perfiles_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="FK usuario_id : uuid" vertex="1">
+        <mxCell id="23" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="FK usuario_id : uuid" vertex="1">
           <mxGeometry height="25" width="250" y="55" as="geometry" />
         </mxCell>
-        <mxCell id="perfiles_nombre" parent="perfiles_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="nombre_visible : varchar" vertex="1">
+        <mxCell id="24" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="nombre_visible : varchar" vertex="1">
           <mxGeometry height="25" width="250" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="perfiles_avatar" parent="perfiles_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="url_avatar : varchar" vertex="1">
+        <mxCell id="25" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="url_avatar : varchar" vertex="1">
           <mxGeometry height="25" width="250" y="105" as="geometry" />
         </mxCell>
-        <mxCell id="perfiles_madurez" parent="perfiles_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="nivel_madurez : varchar" vertex="1">
+        <mxCell id="26" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="nivel_madurez : varchar" vertex="1">
           <mxGeometry height="25" width="250" y="130" as="geometry" />
         </mxCell>
-        <mxCell id="perfiles_created" parent="perfiles_header" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="create_at : timestamp" vertex="1">
+        <mxCell id="27" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="create_at : timestamp" vertex="1">
           <mxGeometry height="25" width="250" y="155" as="geometry" />
         </mxCell>
-        <mxCell id="rel_usuario_sesiones" edge="1" parent="1" source="usuarios_header" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" target="sesiones_header" value="1:N&amp;nbsp;">
+        <mxCell id="28" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="Procedure: registrar_usuario_con_perfil_inicial()" vertex="1">
+          <mxGeometry height="25" width="250" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="29" parent="21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;whiteSpace=wrap;html=1;" value="Triggers: trg_validar_limite_perfiles" vertex="1">
+          <mxGeometry height="25" width="250" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="30" edge="1" parent="1" source="3" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" target="14" value="1:N&amp;nbsp;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="rel_usuario_perfiles" edge="1" parent="1" source="usuarios_header" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" target="perfiles_header" value="1:N&amp;nbsp;">
+        <mxCell id="31" edge="1" parent="1" source="3" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" target="21" value="1:N&amp;nbsp;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="note" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="Regla del microservicio CDU01:&lt;br&gt;- Una cuenta puede tener múltiples sesiones históricas o activas.&lt;br&gt;- Una cuenta puede tener hasta cinco perfiles.&lt;br&gt;- La suscripción pertenece a CDU02 y se consulta como dependencia externa, no como tabla interna de este ER." vertex="1">
-          <mxGeometry height="120" width="440" x="360" y="700" as="geometry" />
+        <mxCell id="32" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="Regla del microservicio CDU01:&lt;br&gt;- Una cuenta puede tener múltiples sesiones históricas o activas.&lt;br&gt;- Una cuenta puede tener hasta cinco perfiles.&lt;br&gt;- La suscripción pertenece a CDU02 y se consulta como dependencia externa, no como tabla interna de este ER." vertex="1">
+          <mxGeometry height="120" width="440" x="630" y="1920" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
