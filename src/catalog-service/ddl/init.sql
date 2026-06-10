@@ -245,3 +245,209 @@ INSERT INTO contenido_generos (contenido_id, genero_id)
 SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Galaxia Chapina' AND g.nombre = 'Animación';
 INSERT INTO contenido_generos (contenido_id, genero_id)
 SELECT c.id, g.id FROM contenido c, generos g WHERE c.titulo = 'Galaxia Chapina' AND g.nombre = 'Ciencia Ficción';
+
+-- ============================================================
+-- TRIGGERS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION trg_validar_generos_contenido()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'INSERT' OR TG_OP = 'UPDATE' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM contenido_generos WHERE contenido_id = NEW.contenido_id
+        ) THEN
+            RAISE EXCEPTION 'El contenido debe tener al menos un género asignado';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_generos_contenido ON contenido_generos;
+CREATE TRIGGER trg_validar_generos_contenido
+AFTER INSERT ON contenido_generos
+FOR EACH ROW
+EXECUTE FUNCTION trg_validar_generos_contenido();
+
+CREATE OR REPLACE FUNCTION trg_validar_temporada_episodios()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'INSERT' OR TG_OP = 'UPDATE' THEN
+        IF EXISTS (
+            SELECT 1 FROM temporadas t
+            WHERE t.id = NEW.temporada_id
+            JOIN contenido c ON c.id = t.contenido_id
+            WHERE c.tipo_contenido != 'serie'
+        ) THEN
+            RAISE EXCEPTION 'Solo las series pueden tener temporadas y episodios';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_temporada_episodios ON episodios;
+CREATE TRIGGER trg_validar_temporada_episodios
+BEFORE INSERT ON episodios
+FOR EACH ROW
+EXECUTE FUNCTION trg_validar_temporada_episodios();
+
+-- ============================================================
+-- PROCEDIMIENTOS
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION obtener_contenido_con_generos(p_contenido_id UUID DEFAULT NULL)
+RETURNS TABLE(
+    id UUID,
+    titulo VARCHAR,
+    sinopsis TEXT,
+    tipo_contenido VARCHAR,
+    anio_estreno INTEGER,
+    duracion_minutos INTEGER,
+    clasificacion_edad VARCHAR,
+    url_poster VARCHAR,
+    estado VARCHAR,
+    generos TEXT
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        c.id, c.titulo, c.sinopsis, c.tipo_contenido, c.anio_estreno,
+        c.duracion_minutos, c.clasificacion_edad, c.url_poster, c.estado,
+        STRING_AGG(g.nombre, ', ' ORDER BY g.nombre) AS generos
+    FROM contenido c
+    LEFT JOIN contenido_generos cg ON cg.contenido_id = c.id
+    LEFT JOIN generos g ON g.id = cg.genero_id
+    WHERE (p_contenido_id IS NULL OR c.id = p_contenido_id)
+      AND c.estado = 'activo'
+    GROUP BY c.id
+    ORDER BY c.anio_estreno DESC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION buscar_contenido_por_genero(p_genero_nombre VARCHAR)
+RETURNS TABLE(
+    id UUID,
+    titulo VARCHAR,
+    sinopsis TEXT,
+    tipo_contenido VARCHAR,
+    anio_estreno INTEGER,
+    clasificacion_edad VARCHAR,
+    url_poster VARCHAR
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT c.id, c.titulo, c.sinopsis, c.tipo_contenido, c.anio_estreno,
+           c.clasificacion_edad, c.url_poster
+    FROM contenido c
+    JOIN contenido_generos cg ON cg.contenido_id = c.id
+    JOIN generos g ON g.id = cg.genero_id
+    WHERE LOWER(g.nombre) = LOWER(p_genero_nombre)
+      AND c.estado = 'activo'
+    ORDER BY c.anio_estreno DESC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION obtener_reparto_contenido(p_contenido_id UUID)
+RETURNS TABLE(
+    persona_id UUID,
+    nombre_persona VARCHAR,
+    biografia TEXT,
+    rol_nombre VARCHAR,
+    personaje_nombre VARCHAR
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT p.id, p.nombre, p.biografia, rc.rol_nombre, rc.personaje_nombre
+    FROM reparto_contenido rc
+    JOIN personas p ON p.id = rc.reparto_id
+    WHERE rc.contenido_id = p_contenido_id
+    ORDER BY rc.rol_nombre;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION obtener_serie_completa(p_contenido_id UUID)
+RETURNS TABLE(
+    temporada_id UUID,
+    numero_temporada INTEGER,
+    titulo_temporada VARCHAR,
+    episodio_id UUID,
+    numero_episodio INTEGER,
+    titulo_episodio VARCHAR,
+    sinopsis_episodio TEXT
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        t.id, t.numero_temporada, t.titulo,
+        e.id, e.numero_episodio, e.titulo, e.sinopsis
+    FROM temporadas t
+    LEFT JOIN episodios e ON e.temporada_id = t.id
+    WHERE t.contenido_id = p_contenido_id
+    ORDER BY t.numero_temporada, e.numero_episodio;
+END;
+$$;
+
+-- ============================================================
+-- VIEWS
+-- ============================================================
+
+CREATE OR REPLACE VIEW vw_catalogo_contenido AS
+SELECT
+    c.id,
+    c.titulo,
+    c.sinopsis,
+    c.tipo_contenido,
+    c.anio_estreno,
+    c.duracion_minutos,
+    c.clasificacion_edad,
+    c.url_poster,
+    c.estado,
+    STRING_AGG(g.nombre, ', ' ORDER BY g.nombre) AS generos,
+    COUNT(DISTINCT rc.reparto_id) AS total_reparto
+FROM contenido c
+LEFT JOIN contenido_generos cg ON cg.contenido_id = c.id
+LEFT JOIN generos g ON g.id = cg.genero_id
+LEFT JOIN reparto_contenido rc ON rc.contenido_id = c.id
+GROUP BY c.id;
+
+CREATE OR REPLACE VIEW vw_series_con_episodios AS
+SELECT
+    c.id AS contenido_id,
+    c.titulo AS serie_titulo,
+    c.anio_estreno,
+    COUNT(DISTINCT t.id) AS total_temporadas,
+    COUNT(DISTINCT e.id) AS total_episodios
+FROM contenido c
+LEFT JOIN temporadas t ON t.contenido_id = c.id
+LEFT JOIN episodios e ON e.temporada_id = t.id
+WHERE c.tipo_contenido = 'serie'
+  AND c.estado = 'activo'
+GROUP BY c.id, c.titulo, c.anio_estreno;
+
+CREATE OR REPLACE VIEW vw_generos_populares AS
+SELECT
+    g.nombre AS genero,
+    COUNT(DISTINCT cg.contenido_id) AS total_contenido
+FROM generos g
+LEFT JOIN contenido_generos cg ON cg.genero_id = g.id
+LEFT JOIN contenido c ON c.id = cg.contenido_id AND c.estado = 'activo'
+GROUP BY g.nombre
+ORDER BY total_contenido DESC;

@@ -18,7 +18,7 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 # ---- Configuración por defecto ----
 DOCKERHUB_USER="diego213"
-TAG="V1.0.0"
+TAG="V1.0.2"
 BUILD_CONTEXT="$PROJECT_ROOT"
 API_URL=""
 
