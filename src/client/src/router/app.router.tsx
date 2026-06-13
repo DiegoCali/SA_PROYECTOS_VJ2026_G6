@@ -15,6 +15,12 @@ import PlansPage from "@/pages/PlansPage"
 import PaymentPage from "@/pages/PaymentPage"
 import ErrorPage from "@/pages/ErrorPage"
 import SearchPage from "@/pages/SearchPage"
+import AdminLayout from "@/pages/admin/AdminLayout"
+import AdminDashboard from "@/pages/admin/AdminDashboard"
+import AdminMoviesPage from "@/pages/admin/AdminMoviesPage"
+import AdminSeriesPage from "@/pages/admin/AdminSeriesPage"
+import AdminPremieresPage from "@/pages/admin/AdminPremieresPage"
+import AdminReportsPage from "@/pages/admin/AdminReportsPage"
 
 export const appRouter = createBrowserRouter([
   {
@@ -125,5 +131,17 @@ export const appRouter = createBrowserRouter([
         <WatchPage />
       </ProtectedRoute>
     ),
+  },
+  {
+    path: "/admin",
+    element: <AdminLayout />,
+    errorElement: <ErrorPage />,
+    children: [
+      { index: true,         element: <AdminDashboard /> },
+      { path: "peliculas",   element: <AdminMoviesPage /> },
+      { path: "series",      element: <AdminSeriesPage /> },
+      { path: "estrenos",    element: <AdminPremieresPage /> },
+      { path: "reportes",    element: <AdminReportsPage /> },
+    ],
   },
 ])
