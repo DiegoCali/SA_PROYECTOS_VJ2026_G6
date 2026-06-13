@@ -33,7 +33,7 @@ export class AuthService {
       const result = await client.query<UserRecord>(
         `INSERT INTO usuarios (nombre, correo, contrasena_hash, estado)
          VALUES ($1, $2, $3, 'ACTIVO')
-         RETURNING id, nombre, correo, contrasena_hash, estado`,
+         RETURNING id, nombre, correo, contrasena_hash, estado, rol`,
         [name.trim(), normalizedEmail, passwordHash],
       );
 
@@ -73,11 +73,17 @@ export class AuthService {
   async validateToken(token: string) {
     try {
       const session = await this.requireSession(token);
+      const payload = jwt.verify(token, this.configService.get<string>('jwt.secret'), {
+        issuer: this.configService.get<string>('jwt.issuer'),
+        audience: this.configService.get<string>('jwt.audience'),
+      }) as JwtPayload;
+
       return {
         isValid: true,
         userId: session.usuario_id,
         sessionId: session.id,
         activeProfileId: session.active_profile_id || '',
+        rol: payload.rol || '',
         errorMessage: '',
       };
     } catch (error) {
@@ -86,6 +92,7 @@ export class AuthService {
         userId: '',
         sessionId: '',
         activeProfileId: '',
+        rol: '',
         errorMessage: (error as Error).message,
       };
     }
@@ -194,8 +201,10 @@ export class AuthService {
     await this.requireProfileOwnership(session.usuario_id, profileId);
     await this.db.query('UPDATE sesiones_usuario SET active_profile_id = $1 WHERE id = $2', [profileId, session.id]);
 
+    const user = await this.findUserById(session.usuario_id);
+    const userRol = user?.rol || 'USER';
     const refreshedSession = { ...session, active_profile_id: profileId };
-    const accessToken = this.signToken(refreshedSession);
+    const accessToken = this.signToken(refreshedSession, userRol);
 
     return {
       success: true,
@@ -211,6 +220,9 @@ export class AuthService {
     const expiresOn = new Date(Date.now() + this.configService.get<number>('jwt.expiresInSeconds') * 1000);
     const tokenHash = this.hashTokenSeed(sessionId);
 
+    const user = await this.findUserById(userId);
+    const userRol = user?.rol || 'USER';
+
     const result = await this.db.query<SessionRecord>(
       `INSERT INTO sesiones_usuario (id, usuario_id, hash_token, expires_on)
        VALUES ($1, $2, $3, $4)
@@ -219,7 +231,7 @@ export class AuthService {
     );
 
     const session = result.rows[0];
-    const accessToken = this.signToken(session);
+    const accessToken = this.signToken(session, userRol);
 
     return {
       success: true,
@@ -233,10 +245,11 @@ export class AuthService {
     };
   }
 
-  private signToken(session: SessionRecord): string {
+  private signToken(session: SessionRecord, rol: string): string {
     const payload: JwtPayload = {
       sub: session.usuario_id,
       sid: session.id,
+      rol,
       activeProfileId: session.active_profile_id || undefined,
     };
 
@@ -274,7 +287,7 @@ export class AuthService {
 
   private async findUserByEmail(email: string): Promise<UserRecord | null> {
     const result = await this.db.query<UserRecord>(
-      'SELECT id, nombre, correo, contrasena_hash, estado FROM usuarios WHERE correo = $1',
+      'SELECT id, nombre, correo, contrasena_hash, estado, rol FROM usuarios WHERE correo = $1',
       [email],
     );
     return result.rows[0] || null;
@@ -282,7 +295,7 @@ export class AuthService {
 
   async findUserById(id: string): Promise<UserRecord | null> {
     const result = await this.db.query<UserRecord>(
-      'SELECT id, nombre, correo, contrasena_hash, estado FROM usuarios WHERE id = $1',
+      'SELECT id, nombre, correo, contrasena_hash, estado, rol FROM usuarios WHERE id = $1',
       [id],
     );
     return result.rows[0] || null;

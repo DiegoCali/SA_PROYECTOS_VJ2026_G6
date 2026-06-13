@@ -8,6 +8,7 @@ import { RatingClientModule } from './rating-client/rating-client.module';
 import { CatalogClientModule } from './catalog-client/catalog-client.module.js';
 import { HistoryClientModule } from './history-client/history-client.module.js';
 import { HealthModule } from './health/health.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { HealthModule } from './health/health.module';
     CatalogClientModule,
     HistoryClientModule,
     HealthModule,
+    AdminModule,
   ],
 })
 export class AppModule {}

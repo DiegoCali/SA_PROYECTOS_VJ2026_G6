@@ -10,8 +10,68 @@ CREATE TABLE IF NOT EXISTS contenido (
     duracion_minutos INTEGER,
     clasificacion_edad VARCHAR(10),
     url_poster VARCHAR(500),
-    estado VARCHAR(20) DEFAULT 'activo'
+    estado VARCHAR(20) DEFAULT 'activo',
+    estado_publicacion VARCHAR(20) NOT NULL DEFAULT 'draft',
+    fecha_estreno_disponible TIMESTAMP NULL,
+    publicado_en TIMESTAMP NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+    actualizado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+    eliminado_en TIMESTAMP NULL,
+    CONSTRAINT chk_contenido_estado_publicacion CHECK (estado_publicacion IN ('draft', 'scheduled', 'published', 'deleted'))
 );
+
+ALTER TABLE contenido
+    ADD COLUMN IF NOT EXISTS estado_publicacion VARCHAR(20) NOT NULL DEFAULT 'draft';
+
+ALTER TABLE contenido
+    ADD COLUMN IF NOT EXISTS fecha_estreno_disponible TIMESTAMP NULL;
+
+ALTER TABLE contenido
+    ADD COLUMN IF NOT EXISTS publicado_en TIMESTAMP NULL;
+
+ALTER TABLE contenido
+    ADD COLUMN IF NOT EXISTS creado_en TIMESTAMP NOT NULL DEFAULT NOW();
+
+ALTER TABLE contenido
+    ADD COLUMN IF NOT EXISTS actualizado_en TIMESTAMP NOT NULL DEFAULT NOW();
+
+ALTER TABLE contenido
+    ADD COLUMN IF NOT EXISTS eliminado_en TIMESTAMP NULL;
+
+ALTER TABLE contenido
+    DROP CONSTRAINT IF EXISTS chk_contenido_estado_publicacion;
+
+ALTER TABLE contenido
+    ADD CONSTRAINT chk_contenido_estado_publicacion CHECK (estado_publicacion IN ('draft', 'scheduled', 'published', 'deleted'));
+
+CREATE TABLE IF NOT EXISTS auditoria_contenido (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contenido_id UUID NOT NULL REFERENCES contenido(id) ON DELETE CASCADE,
+    usuario_admin_id UUID NULL,
+    accion VARCHAR(30) NOT NULL,
+    estado_anterior VARCHAR(20) NULL,
+    estado_nuevo VARCHAR(20) NULL,
+    resumen_cambios JSONB NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_auditoria_contenido_accion CHECK (accion IN ('CREATE', 'UPDATE', 'SCHEDULE', 'PUBLISH', 'DELETE')),
+    CONSTRAINT chk_auditoria_contenido_estado_anterior CHECK (estado_anterior IS NULL OR estado_anterior IN ('draft', 'scheduled', 'published', 'deleted')),
+    CONSTRAINT chk_auditoria_contenido_estado_nuevo CHECK (estado_nuevo IS NULL OR estado_nuevo IN ('draft', 'scheduled', 'published', 'deleted'))
+);
+
+CREATE TABLE IF NOT EXISTS auditoria_transaccional_catalogo (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tabla_afectada VARCHAR(100) NOT NULL,
+    usuario_responsable_id UUID NULL,
+    accion VARCHAR(10) NOT NULL CHECK (accion IN ('INSERT', 'UPDATE')),
+    estado_anterior JSONB NULL,
+    estado_nuevo JSONB NULL,
+    auditado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_contenido_contenido_id ON auditoria_contenido(contenido_id);
+CREATE INDEX IF NOT EXISTS idx_auditoria_contenido_creado_en ON auditoria_contenido(creado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_catalogo_tabla ON auditoria_transaccional_catalogo(tabla_afectada, auditado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_catalogo_usuario ON auditoria_transaccional_catalogo(usuario_responsable_id, auditado_en DESC);
 
 -- Tabla de géneros
 CREATE TABLE IF NOT EXISTS generos (
@@ -97,6 +157,12 @@ INSERT INTO contenido (titulo, sinopsis, tipo_contenido, anio_estreno, duracion_
 ('Amor en Antigua', 'Cuatro historias de amor entrelazadas en la mágica ciudad de Antigua, donde el pasado y presente se encuentran.', 'serie', 2024, 42, '13+', 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=600&fit=crop'),
 ('Cazadores de Mitos', 'Un equipo de investigadores paranormales explora las leyendas y mitos más aterradores.', 'serie', 2024, 45, '16+', 'https://images.unsplash.com/photo-1559583985-c80d8ad9b29f?w=400&h=600&fit=crop'),
 ('Galaxia Chapina', 'Serie animada que sigue las aventuras de un grupo de jóvenes que viajan por el espacio protegiendo la galaxia.', 'serie', 2024, 25, 'PG', 'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=400&h=600&fit=crop');
+
+UPDATE contenido
+SET estado_publicacion = 'published',
+    publicado_en = COALESCE(publicado_en, NOW())
+WHERE estado = 'activo'
+  AND estado_publicacion = 'draft';
 
 -- Relaciones contenido-géneros
 
@@ -266,11 +332,208 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION trg_preparar_estado_publicacion_contenido()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.actualizado_en = NOW();
+
+    IF TG_OP = 'INSERT' THEN
+        NEW.creado_en = COALESCE(NEW.creado_en, NOW());
+    END IF;
+
+    IF NEW.estado_publicacion = 'scheduled' AND NEW.fecha_estreno_disponible IS NULL THEN
+        RAISE EXCEPTION 'El contenido programado debe tener fecha_estreno_disponible';
+    END IF;
+
+    IF NEW.estado_publicacion = 'published' THEN
+        NEW.publicado_en = COALESCE(NEW.publicado_en, NOW());
+        NEW.eliminado_en = NULL;
+    END IF;
+
+    IF NEW.estado_publicacion = 'deleted' THEN
+        NEW.eliminado_en = COALESCE(NEW.eliminado_en, NOW());
+    END IF;
+
+    IF NEW.estado_publicacion IN ('draft', 'scheduled') THEN
+        NEW.publicado_en = CASE
+            WHEN NEW.estado_publicacion = 'draft' THEN NULL
+            ELSE NEW.publicado_en
+        END;
+        NEW.eliminado_en = NULL;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION trg_auditar_contenido()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_usuario_admin_id UUID;
+    v_accion VARCHAR(30);
+BEGIN
+    BEGIN
+        v_usuario_admin_id := NULLIF(current_setting('app.user_id', true), '')::UUID;
+    EXCEPTION WHEN others THEN
+        v_usuario_admin_id := NULL;
+    END;
+
+    IF TG_OP = 'INSERT' THEN
+        v_accion := 'CREATE';
+
+        INSERT INTO auditoria_contenido (
+            contenido_id,
+            usuario_admin_id,
+            accion,
+            estado_anterior,
+            estado_nuevo,
+            resumen_cambios
+        ) VALUES (
+            NEW.id,
+            v_usuario_admin_id,
+            v_accion,
+            NULL,
+            NEW.estado_publicacion,
+            jsonb_build_object(
+                'titulo', NEW.titulo,
+                'tipo_contenido', NEW.tipo_contenido
+            )
+        );
+
+        RETURN NEW;
+    END IF;
+
+    v_accion := CASE
+        WHEN NEW.estado_publicacion = 'deleted' AND OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion THEN 'DELETE'
+        WHEN NEW.estado_publicacion = 'published' AND OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion THEN 'PUBLISH'
+        WHEN NEW.estado_publicacion = 'scheduled' AND (
+            OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion
+            OR OLD.fecha_estreno_disponible IS DISTINCT FROM NEW.fecha_estreno_disponible
+        ) THEN 'SCHEDULE'
+        ELSE 'UPDATE'
+    END;
+
+    INSERT INTO auditoria_contenido (
+        contenido_id,
+        usuario_admin_id,
+        accion,
+        estado_anterior,
+        estado_nuevo,
+        resumen_cambios
+    ) VALUES (
+        NEW.id,
+        v_usuario_admin_id,
+        v_accion,
+        OLD.estado_publicacion,
+        NEW.estado_publicacion,
+        jsonb_build_object(
+            'titulo_anterior', OLD.titulo,
+            'titulo_nuevo', NEW.titulo,
+            'tipo_contenido_anterior', OLD.tipo_contenido,
+            'tipo_contenido_nuevo', NEW.tipo_contenido,
+            'anio_estreno_anterior', OLD.anio_estreno,
+            'anio_estreno_nuevo', NEW.anio_estreno,
+            'duracion_minutos_anterior', OLD.duracion_minutos,
+            'duracion_minutos_nuevo', NEW.duracion_minutos,
+            'clasificacion_edad_anterior', OLD.clasificacion_edad,
+            'clasificacion_edad_nueva', NEW.clasificacion_edad,
+            'fecha_estreno_anterior', OLD.fecha_estreno_disponible,
+            'fecha_estreno_nueva', NEW.fecha_estreno_disponible,
+            'estado_anterior_logico', OLD.estado,
+            'estado_nuevo_logico', NEW.estado
+        )
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION trg_registrar_auditoria_transaccional_catalogo()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_usuario_responsable_text TEXT;
+BEGIN
+    BEGIN
+        v_usuario_responsable_text := NULLIF(current_setting('app.user_id', true), '');
+    EXCEPTION WHEN others THEN
+        v_usuario_responsable_text := NULL;
+    END;
+
+    INSERT INTO auditoria_transaccional_catalogo (
+        tabla_afectada,
+        usuario_responsable_id,
+        accion,
+        estado_anterior,
+        estado_nuevo
+    ) VALUES (
+        TG_TABLE_NAME,
+        CASE
+            WHEN v_usuario_responsable_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+                THEN v_usuario_responsable_text::UUID
+            ELSE NULL
+        END,
+        TG_OP,
+        CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ELSE NULL END,
+        to_jsonb(NEW)
+    );
+
+    RETURN NEW;
+END;
+$$;
+
 DROP TRIGGER IF EXISTS trg_validar_generos_contenido ON contenido_generos;
 CREATE TRIGGER trg_validar_generos_contenido
 AFTER INSERT ON contenido_generos
 FOR EACH ROW
 EXECUTE FUNCTION trg_validar_generos_contenido();
+
+DROP TRIGGER IF EXISTS trg_preparar_estado_publicacion_contenido ON contenido;
+CREATE TRIGGER trg_preparar_estado_publicacion_contenido
+BEFORE INSERT OR UPDATE OF estado_publicacion, fecha_estreno_disponible, publicado_en, eliminado_en, titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, estado ON contenido
+FOR EACH ROW
+EXECUTE FUNCTION trg_preparar_estado_publicacion_contenido();
+
+DROP TRIGGER IF EXISTS trg_auditar_contenido ON contenido;
+CREATE TRIGGER trg_auditar_contenido
+AFTER INSERT OR UPDATE OF estado_publicacion, fecha_estreno_disponible, publicado_en, eliminado_en, titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, estado ON contenido
+FOR EACH ROW
+EXECUTE FUNCTION trg_auditar_contenido();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_contenido ON contenido;
+CREATE TRIGGER trg_auditoria_transaccional_contenido
+AFTER INSERT OR UPDATE ON contenido
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_catalogo();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_generos ON generos;
+CREATE TRIGGER trg_auditoria_transaccional_generos
+AFTER INSERT OR UPDATE ON generos
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_catalogo();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_contenido_generos ON contenido_generos;
+CREATE TRIGGER trg_auditoria_transaccional_contenido_generos
+AFTER INSERT OR UPDATE ON contenido_generos
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_catalogo();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_personas ON personas;
+CREATE TRIGGER trg_auditoria_transaccional_personas
+AFTER INSERT OR UPDATE ON personas
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_catalogo();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_reparto_contenido ON reparto_contenido;
+CREATE TRIGGER trg_auditoria_transaccional_reparto_contenido
+AFTER INSERT OR UPDATE ON reparto_contenido
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_catalogo();
 
 CREATE OR REPLACE FUNCTION trg_validar_temporada_episodios()
 RETURNS TRIGGER
@@ -296,6 +559,18 @@ CREATE TRIGGER trg_validar_temporada_episodios
 BEFORE INSERT ON episodios
 FOR EACH ROW
 EXECUTE FUNCTION trg_validar_temporada_episodios();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_temporadas ON temporadas;
+CREATE TRIGGER trg_auditoria_transaccional_temporadas
+AFTER INSERT OR UPDATE ON temporadas
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_catalogo();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_episodios ON episodios;
+CREATE TRIGGER trg_auditoria_transaccional_episodios
+AFTER INSERT OR UPDATE ON episodios
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_catalogo();
 
 -- ============================================================
 -- PROCEDIMIENTOS
@@ -328,6 +603,9 @@ BEGIN
     LEFT JOIN generos g ON g.id = cg.genero_id
     WHERE (p_contenido_id IS NULL OR c.id = p_contenido_id)
       AND c.estado = 'activo'
+      AND c.estado_publicacion = 'published'
+      AND c.eliminado_en IS NULL
+      AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
     GROUP BY c.id
     ORDER BY c.anio_estreno DESC;
 END;
@@ -355,7 +633,32 @@ BEGIN
     JOIN generos g ON g.id = cg.genero_id
     WHERE LOWER(g.nombre) = LOWER(p_genero_nombre)
       AND c.estado = 'activo'
+      AND c.estado_publicacion = 'published'
+      AND c.eliminado_en IS NULL
+      AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
     ORDER BY c.anio_estreno DESC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION publicar_contenido_programado()
+RETURNS INTEGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_total INTEGER;
+BEGIN
+    UPDATE contenido
+    SET estado_publicacion = 'published',
+        publicado_en = COALESCE(publicado_en, NOW()),
+        actualizado_en = NOW()
+    WHERE estado = 'activo'
+      AND estado_publicacion = 'scheduled'
+      AND fecha_estreno_disponible IS NOT NULL
+      AND fecha_estreno_disponible <= NOW()
+      AND eliminado_en IS NULL;
+
+    GET DIAGNOSTICS v_total = ROW_COUNT;
+    RETURN v_total;
 END;
 $$;
 
@@ -420,6 +723,12 @@ SELECT
     c.clasificacion_edad,
     c.url_poster,
     c.estado,
+    c.estado_publicacion,
+    c.fecha_estreno_disponible,
+    c.publicado_en,
+    c.creado_en,
+    c.actualizado_en,
+    c.eliminado_en,
     STRING_AGG(g.nombre, ', ' ORDER BY g.nombre) AS generos,
     COUNT(DISTINCT rc.reparto_id) AS total_reparto
 FROM contenido c
@@ -440,6 +749,9 @@ LEFT JOIN temporadas t ON t.contenido_id = c.id
 LEFT JOIN episodios e ON e.temporada_id = t.id
 WHERE c.tipo_contenido = 'serie'
   AND c.estado = 'activo'
+  AND c.estado_publicacion = 'published'
+  AND c.eliminado_en IS NULL
+  AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
 GROUP BY c.id, c.titulo, c.anio_estreno;
 
 CREATE OR REPLACE VIEW vw_generos_populares AS
@@ -448,6 +760,10 @@ SELECT
     COUNT(DISTINCT cg.contenido_id) AS total_contenido
 FROM generos g
 LEFT JOIN contenido_generos cg ON cg.genero_id = g.id
-LEFT JOIN contenido c ON c.id = cg.contenido_id AND c.estado = 'activo'
+LEFT JOIN contenido c ON c.id = cg.contenido_id
+    AND c.estado = 'activo'
+    AND c.estado_publicacion = 'published'
+    AND c.eliminado_en IS NULL
+    AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
 GROUP BY g.nombre
 ORDER BY total_contenido DESC;

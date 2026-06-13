@@ -25,6 +25,7 @@ export interface TokenResponse {
   userId: string;
   sessionId: string;
   activeProfileId: string;
+  rol: string;
   errorMessage: string;
 }
 
