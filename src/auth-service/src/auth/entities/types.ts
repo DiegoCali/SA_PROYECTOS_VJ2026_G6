@@ -4,6 +4,7 @@ export interface UserRecord {
   correo: string;
   contrasena_hash: string;
   estado: string;
+  rol: string;
 }
 
 export interface SessionRecord {
@@ -27,6 +28,7 @@ export interface ProfileRecord {
 export interface JwtPayload {
   sub: string;
   sid: string;
+  rol: string;
   activeProfileId?: string;
   iss?: string;
   aud?: string;

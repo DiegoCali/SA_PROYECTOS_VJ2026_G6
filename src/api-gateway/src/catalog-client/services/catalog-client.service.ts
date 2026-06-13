@@ -67,14 +67,87 @@ interface GetContentDetailResponse extends ContentResponse {
 interface CatalogServiceGrpc {
     getGenres(req: {}): Observable<GetGenresResponse>;
     getFilters(req: {}): Observable<GetFiltersResponse>;
-    searchContent(req: { 
+    searchContent(req: {
         q?: string;
         tipo?: string;
         genero?: string;
         anio_desde?: number;
-        anio_hasta?: number;        
-     }): Observable<GetContentResponse>;
+        anio_hasta?: number;
+    }): Observable<GetContentResponse>;
     getContentDetail(req: { id: string }): Observable<GetContentDetailResponse>;
+    createContent(req: {
+        titulo: string;
+        sinopsis: string;
+        tipo_contenido: string;
+        anio_estreno: number;
+        duracion_minutos: number;
+        clasificacion_edad: string;
+        url_poster: string;
+        generos: string[];
+        fecha_estreno_disponible?: string;
+        admin_user_id: string;
+    }): Observable<ContentOperationResponse>;
+    updateContent(req: {
+        id: string;
+        titulo?: string;
+        sinopsis?: string;
+        tipo_contenido?: string;
+        anio_estreno?: number;
+        duracion_minutos?: number;
+        clasificacion_edad?: string;
+        url_poster?: string;
+        generos?: string[];
+        fecha_estreno_disponible?: string;
+        admin_user_id: string;
+    }): Observable<ContentOperationResponse>;
+    deleteContent(req: { id: string; admin_user_id: string }): Observable<ContentOperationResponse>;
+    scheduleContent(req: { id: string; fecha_estreno_disponible: string; admin_user_id: string }): Observable<ContentOperationResponse>;
+    listAllContent(req: {
+        page?: number;
+        limit?: number;
+        estado_publicacion?: string;
+    }): Observable<ListAllContentResponse>;
+    getAuditLog(req: {
+        contenido_id?: string;
+        accion?: string;
+        desde?: string;
+        hasta?: string;
+        page?: number;
+        limit?: number;
+    }): Observable<GetAuditLogResponse>;
+    publishScheduledContent(req: { id?: string; admin_user_id: string }): Observable<ContentOperationResponse>;
+}
+
+export interface ContentOperationResponse {
+    success: boolean;
+    data?: any;
+    error_message?: string;
+    affected_count?: number;
+}
+
+export interface ListAllContentResponse {
+    success: boolean;
+    total: number;
+    data: any[];
+    error_message?: string;
+}
+
+export interface AuditLogEntry {
+    id: string;
+    contenido_id: string;
+    usuario_admin_id: string;
+    accion: string;
+    estado_anterior: string;
+    estado_nuevo: string;
+    resumen_cambios: string;
+    creado_en: string;
+}
+
+export interface GetAuditLogResponse {
+    success: boolean;
+    data: AuditLogEntry[];
+    total: number;
+    error_message?: string;
 }
 
 @Injectable()
@@ -104,5 +177,62 @@ export class CatalogClientService implements OnModuleInit {
 
     async getContentDetail(id: string): Promise<GetContentDetailResponse> {
         return firstValueFrom(this.catalogGrpc.getContentDetail({ id }));
+    }
+
+    async createContent(data: {
+        titulo: string;
+        sinopsis: string;
+        tipo_contenido: string;
+        anio_estreno: number;
+        duracion_minutos: number;
+        clasificacion_edad: string;
+        url_poster: string;
+        generos: string[];
+        fecha_estreno_disponible?: string;
+        admin_user_id: string;
+    }): Promise<ContentOperationResponse> {
+        return firstValueFrom(this.catalogGrpc.createContent(data));
+    }
+
+    async updateContent(id: string, data: {
+        titulo?: string;
+        sinopsis?: string;
+        tipo_contenido?: string;
+        anio_estreno?: number;
+        duracion_minutos?: number;
+        clasificacion_edad?: string;
+        url_poster?: string;
+        generos?: string[];
+        fecha_estreno_disponible?: string;
+        admin_user_id: string;
+    }): Promise<ContentOperationResponse> {
+        return firstValueFrom(this.catalogGrpc.updateContent({ id, ...data }));
+    }
+
+    async deleteContent(id: string, adminUserId: string): Promise<ContentOperationResponse> {
+        return firstValueFrom(this.catalogGrpc.deleteContent({ id, admin_user_id: adminUserId }));
+    }
+
+    async scheduleContent(id: string, fechaEstreno: string, adminUserId: string): Promise<ContentOperationResponse> {
+        return firstValueFrom(this.catalogGrpc.scheduleContent({ id, fecha_estreno_disponible: fechaEstreno, admin_user_id: adminUserId }));
+    }
+
+    async listAllContent(page = 1, limit = 20, estadoPublicacion?: string): Promise<ListAllContentResponse> {
+        return firstValueFrom(this.catalogGrpc.listAllContent({ page, limit, estado_publicacion: estadoPublicacion }));
+    }
+
+    async getAuditLog(filters: {
+        contenido_id?: string;
+        accion?: string;
+        desde?: string;
+        hasta?: string;
+        page?: number;
+        limit?: number;
+    }): Promise<GetAuditLogResponse> {
+        return firstValueFrom(this.catalogGrpc.getAuditLog(filters));
+    }
+
+    async publishScheduledContent(id: string | undefined, adminUserId: string): Promise<ContentOperationResponse> {
+        return firstValueFrom(this.catalogGrpc.publishScheduledContent({ id, admin_user_id: adminUserId }));
     }
 }

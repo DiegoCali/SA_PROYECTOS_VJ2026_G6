@@ -1,7 +1,7 @@
 import path from 'path';
 import { Server, ServerCredentials, loadPackageDefinition } from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
-import { getGenres, getFilters, searchContent, getContentDetail } from '../services/catalog.service.js';
+import { getGenres, getFilters, searchContent, getContentDetail, createContent, updateContent, deleteContentAsAdmin, scheduleContent, listAllContent, getAuditLog, publishScheduledContent } from '../services/catalog.service.js';
 
 const PROTO_PATH = path.join(__dirname, '../proto/catalog_service.proto');
 
@@ -74,6 +74,130 @@ const handlers = {
       callback({
         code: 13,
         details: 'Failed to fetch content detail',
+      });
+    }
+  },
+
+  CreateContent: async (call: any, callback: any) => {
+    try {
+      const result = await createContent({
+        titulo: call.request.titulo,
+        sinopsis: call.request.sinopsis,
+        tipo_contenido: call.request.tipo_contenido,
+        anio_estreno: call.request.anio_estreno,
+        duracion_minutos: call.request.duracion_minutos,
+        clasificacion_edad: call.request.clasificacion_edad,
+        url_poster: call.request.url_poster,
+        generos: call.request.generos || [],
+        fecha_estreno_disponible: call.request.fecha_estreno_disponible,
+        admin_user_id: call.request.admin_user_id,
+      });
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in CreateContent:', error);
+      callback({
+        code: 13,
+        details: 'Failed to create content',
+      });
+    }
+  },
+
+  UpdateContent: async (call: any, callback: any) => {
+    try {
+      const result = await updateContent(call.request.id, {
+        titulo: call.request.titulo,
+        sinopsis: call.request.sinopsis,
+        tipo_contenido: call.request.tipo_contenido,
+        anio_estreno: call.request.anio_estreno,
+        duracion_minutos: call.request.duracion_minutos,
+        clasificacion_edad: call.request.clasificacion_edad,
+        url_poster: call.request.url_poster,
+        generos: call.request.generos,
+        fecha_estreno_disponible: call.request.fecha_estreno_disponible,
+        admin_user_id: call.request.admin_user_id,
+      });
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in UpdateContent:', error);
+      callback({
+        code: 13,
+        details: 'Failed to update content',
+      });
+    }
+  },
+
+  DeleteContent: async (call: any, callback: any) => {
+    try {
+      const result = await deleteContentAsAdmin(call.request.id, call.request.admin_user_id);
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in DeleteContent:', error);
+      callback({
+        code: 13,
+        details: 'Failed to delete content',
+      });
+    }
+  },
+
+  ScheduleContent: async (call: any, callback: any) => {
+    try {
+      const result = await scheduleContent(call.request.id, call.request.fecha_estreno_disponible, call.request.admin_user_id);
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in ScheduleContent:', error);
+      callback({
+        code: 13,
+        details: 'Failed to schedule content',
+      });
+    }
+  },
+
+  ListAllContent: async (call: any, callback: any) => {
+    try {
+      const result = await listAllContent(
+        call.request.page || 1,
+        call.request.limit || 20,
+        call.request.estado_publicacion
+      );
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in ListAllContent:', error);
+      callback({
+        code: 13,
+        details: 'Failed to list all content',
+      });
+    }
+  },
+
+  GetAuditLog: async (call: any, callback: any) => {
+    try {
+      const result = await getAuditLog({
+        contenido_id: call.request.contenido_id,
+        accion: call.request.accion,
+        desde: call.request.desde,
+        hasta: call.request.hasta,
+        page: call.request.page || 1,
+        limit: call.request.limit || 20,
+      });
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in GetAuditLog:', error);
+      callback({
+        code: 13,
+        details: 'Failed to fetch audit log',
+      });
+    }
+  },
+
+  PublishScheduledContent: async (call: any, callback: any) => {
+    try {
+      const result = await publishScheduledContent(call.request.id, call.request.admin_user_id);
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in PublishScheduledContent:', error);
+      callback({
+        code: 13,
+        details: 'Failed to publish scheduled content',
       });
     }
   },

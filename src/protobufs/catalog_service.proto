@@ -7,6 +7,13 @@ service CatalogService {
   rpc GetFilters (GetFiltersRequest) returns (GetFiltersResponse);
   rpc SearchContent (SearchContentRequest) returns (SearchContentResponse);
   rpc GetContentDetail (GetContentDetailRequest) returns (GetContentDetailResponse);
+  rpc CreateContent (CreateContentRequest) returns (ContentOperationResponse);
+  rpc UpdateContent (UpdateContentRequest) returns (ContentOperationResponse);
+  rpc DeleteContent (DeleteContentRequest) returns (ContentOperationResponse);
+  rpc ScheduleContent (ScheduleContentRequest) returns (ContentOperationResponse);
+  rpc ListAllContent (ListAllContentRequest) returns (ListAllContentResponse);
+  rpc GetAuditLog (GetAuditLogRequest) returns (GetAuditLogResponse);
+  rpc PublishScheduledContent (PublishScheduledRequest) returns (ContentOperationResponse);
 }
 
 message GetGenresRequest {}
@@ -97,4 +104,96 @@ message ContentDetail {
 message GetContentDetailResponse {
   bool success = 1;
   ContentDetail data = 2;
+}
+
+// Admin messages
+
+message CreateContentRequest {
+  string titulo = 1;
+  string sinopsis = 2;
+  string tipo_contenido = 3;
+  int32 anio_estreno = 4;
+  int32 duracion_minutos = 5;
+  string clasificacion_edad = 6;
+  string url_poster = 7;
+  repeated string generos = 8;
+  string fecha_estreno_disponible = 9;
+  string admin_user_id = 10;
+}
+
+message UpdateContentRequest {
+  string id = 1;
+  string titulo = 2;
+  string sinopsis = 3;
+  string tipo_contenido = 4;
+  int32 anio_estreno = 5;
+  int32 duracion_minutos = 6;
+  string clasificacion_edad = 7;
+  string url_poster = 8;
+  repeated string generos = 9;
+  string fecha_estreno_disponible = 10;
+  string admin_user_id = 11;
+}
+
+message DeleteContentRequest {
+  string id = 1;
+  string admin_user_id = 2;
+}
+
+message ScheduleContentRequest {
+  string id = 1;
+  string fecha_estreno_disponible = 2;
+  string admin_user_id = 3;
+}
+
+message PublishScheduledRequest {
+  string id = 1;
+  string admin_user_id = 2;
+}
+
+message ContentOperationResponse {
+  bool success = 1;
+  ContentDetail data = 2;
+  string error_message = 3;
+  int32 affected_count = 4;
+}
+
+message ListAllContentRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string estado_publicacion = 3;
+}
+
+message ListAllContentResponse {
+  bool success = 1;
+  int32 total = 2;
+  repeated ContentItem data = 3;
+  string error_message = 4;
+}
+
+message AuditLogEntry {
+  string id = 1;
+  string contenido_id = 2;
+  string usuario_admin_id = 3;
+  string accion = 4;
+  string estado_anterior = 5;
+  string estado_nuevo = 6;
+  string resumen_cambios = 7;
+  string creado_en = 8;
+}
+
+message GetAuditLogRequest {
+  string contenido_id = 1;
+  string accion = 2;
+  string desde = 3;
+  string hasta = 4;
+  int32 page = 5;
+  int32 limit = 6;
+}
+
+message GetAuditLogResponse {
+  bool success = 1;
+  repeated AuditLogEntry data = 2;
+  int32 total = 3;
+  string error_message = 4;
 }

@@ -32,5 +32,6 @@ import { CatalogClientService } from './services/catalog-client.service.js';
   ],
   providers: [CatalogClientService],
   controllers: [CatalogClientController],
+  exports: [CatalogClientService],
 })
 export class CatalogClientModule {}

@@ -37,6 +37,15 @@ message TokenResponse {
   string session_id = 3;
   string active_profile_id = 4;
   string error_message = 5;
+  string rol = 6;
+}
+
+message UserResponse {
+  string user_id = 1;
+  string name = 2;
+  string email = 3;
+  string error_message = 4;
+  string rol = 5;
 }
 
 message AuthenticatedRequest {
@@ -121,11 +130,4 @@ message SelectProfileResponse {
 
 message UserRequest {
   string user_id = 1;
-}
-
-message UserResponse {
-  string user_id = 1;
-  string name = 2;
-  string email = 3;
-  string error_message = 4;
 }

@@ -88,9 +88,9 @@ export class AuthController {
     try {
       const user = await this.authService.findUserById(request.userId);
       if (!user) {
-        return { userId: '', name: '', email: '', errorMessage: 'Usuario no encontrado' };
+        return { userId: '', name: '', email: '', rol: '', errorMessage: 'Usuario no encontrado' };
       }
-      return { userId: user.id, name: user.nombre, email: user.correo, errorMessage: '' };
+      return { userId: user.id, name: user.nombre, email: user.correo, rol: user.rol, errorMessage: '' };
     } catch (error) {
       return { userId: '', name: '', email: '', errorMessage: (error as Error).message };
     }

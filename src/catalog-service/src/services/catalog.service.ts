@@ -1,5 +1,13 @@
 import { pool } from '../config/database.js';
 
+async function setAuditUserId(client: { query: (text: string, params?: unknown[]) => Promise<unknown> }, adminUserId?: string) {
+  if (!adminUserId) {
+    return;
+  }
+
+  await client.query(`SELECT set_config('app.user_id', $1, true)`, [adminUserId]);
+}
+
 export async function getGenres() {
   const result = await pool.query('SELECT id, nombre FROM generos ORDER BY nombre');
   return {
@@ -35,7 +43,9 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
     FROM contenido c
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
     LEFT JOIN generos g ON cg.genero_id = g.id
-    WHERE 1=1
+    WHERE c.estado_publicacion = 'published'
+      AND c.eliminado_en IS NULL
+      AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
   `;
 
   const params = [];
@@ -93,6 +103,9 @@ export async function getContentDetail({ id }: { id: string }) {
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
     LEFT JOIN generos g ON cg.genero_id = g.id
     WHERE c.id = $1
+      AND c.estado_publicacion = 'published'
+      AND c.eliminado_en IS NULL
+      AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
     GROUP BY c.id`,
     [id]
   );
@@ -151,5 +164,412 @@ export async function getContentDetail({ id }: { id: string }) {
   return {
     success: true,
     data: content,
+  };
+}
+
+export async function createContent(data: {
+  titulo: string;
+  sinopsis: string;
+  tipo_contenido: string;
+  anio_estreno: number;
+  duracion_minutos: number;
+  clasificacion_edad: string;
+  url_poster: string;
+  generos: string[];
+  fecha_estreno_disponible?: string;
+  admin_user_id?: string;
+}) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await setAuditUserId(client, data.admin_user_id);
+
+    const insertResult = await client.query(
+      `INSERT INTO contenido (titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, fecha_estreno_disponible, estado_publicacion)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id, titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, estado_publicacion, fecha_estreno_disponible, publicado_en, creado_en, actualizado_en, eliminado_en`,
+      [
+        data.titulo,
+        data.sinopsis,
+        data.tipo_contenido,
+        data.anio_estreno,
+        data.duracion_minutos,
+        data.clasificacion_edad,
+        data.url_poster,
+        data.fecha_estreno_disponible || null,
+        data.fecha_estreno_disponible ? 'scheduled' : 'draft',
+      ]
+    );
+
+    const content = insertResult.rows[0];
+
+    if (data.generos && data.generos.length > 0) {
+      for (const generoNombre of data.generos) {
+        await client.query(
+          `INSERT INTO contenido_generos (contenido_id, genero_id)
+           SELECT $1, g.id FROM generos g WHERE g.nombre = $2`,
+          [content.id, generoNombre]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+
+    const generosResult = await pool.query(
+      `SELECT ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos
+       FROM contenido_generos cg
+       JOIN generos g ON cg.genero_id = g.id
+       WHERE cg.contenido_id = $1`,
+      [content.id]
+    );
+    content.generos = generosResult.rows[0]?.generos || [];
+
+    return { success: true, data: content };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error in createContent:', error);
+    return { success: false, data: null, error_message: 'Error al crear contenido' };
+  } finally {
+    client.release();
+  }
+}
+
+export async function updateContent(id: string, data: {
+  titulo?: string;
+  sinopsis?: string;
+  tipo_contenido?: string;
+  anio_estreno?: number;
+  duracion_minutos?: number;
+  clasificacion_edad?: string;
+  url_poster?: string;
+  generos?: string[];
+  fecha_estreno_disponible?: string;
+  admin_user_id?: string;
+}) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await setAuditUserId(client, data.admin_user_id);
+
+    const existing = await client.query('SELECT * FROM contenido WHERE id = $1 AND eliminado_en IS NULL', [id]);
+    if (existing.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return { success: false, data: null, error_message: 'Contenido no encontrado' };
+    }
+
+    const fields: string[] = [];
+    const values: any[] = [];
+    let idx = 1;
+
+    const updatableFields: [string, string | undefined][] = [
+      ['titulo', data.titulo],
+      ['sinopsis', data.sinopsis],
+      ['tipo_contenido', data.tipo_contenido],
+      ['anio_estreno', data.anio_estreno !== undefined ? String(data.anio_estreno) : undefined],
+      ['duracion_minutos', data.duracion_minutos !== undefined ? String(data.duracion_minutos) : undefined],
+      ['clasificacion_edad', data.clasificacion_edad],
+      ['url_poster', data.url_poster],
+      ['fecha_estreno_disponible', data.fecha_estreno_disponible],
+    ];
+
+    for (const [col, val] of updatableFields) {
+      if (val !== undefined) {
+        fields.push(`${col} = $${idx}`);
+        values.push(val === '' ? null : val);
+        idx++;
+      }
+    }
+
+    if (fields.length > 0) {
+      values.push(id);
+      await client.query(
+        `UPDATE contenido SET ${fields.join(', ')} WHERE id = $${idx}`,
+        values
+      );
+    }
+
+    if (data.generos !== undefined) {
+      await client.query('DELETE FROM contenido_generos WHERE contenido_id = $1', [id]);
+      for (const generoNombre of data.generos) {
+        await client.query(
+          `INSERT INTO contenido_generos (contenido_id, genero_id)
+           SELECT $1, g.id FROM generos g WHERE g.nombre = $2`,
+          [id, generoNombre]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+
+    const contentResult = await client.query(
+      `SELECT c.*,
+              ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos
+       FROM contenido c
+       LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
+       LEFT JOIN generos g ON cg.genero_id = g.id
+       WHERE c.id = $1
+       GROUP BY c.id`,
+      [id]
+    );
+
+    return { success: true, data: contentResult.rows[0] };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error in updateContent:', error);
+    return { success: false, data: null, error_message: 'Error al actualizar contenido' };
+  } finally {
+    client.release();
+  }
+}
+
+export async function deleteContent(id: string) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const result = await client.query(
+      `UPDATE contenido
+       SET estado_publicacion = 'deleted', eliminado_en = NOW(), actualizado_en = NOW()
+       WHERE id = $1 AND eliminado_en IS NULL`,
+      [id]
+    );
+
+    if (result.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return { success: false, error_message: 'Contenido no encontrado o ya eliminado' };
+    }
+
+    await client.query('COMMIT');
+
+    return { success: true, data: null, error_message: '' };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error in deleteContent:', error);
+    return { success: false, error_message: 'Error al eliminar contenido' };
+  } finally {
+    client.release();
+  }
+}
+
+export async function deleteContentAsAdmin(id: string, adminUserId?: string) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await setAuditUserId(client, adminUserId);
+
+    const result = await client.query(
+      `UPDATE contenido
+       SET estado_publicacion = 'deleted', eliminado_en = NOW(), actualizado_en = NOW()
+       WHERE id = $1 AND eliminado_en IS NULL`,
+      [id]
+    );
+
+    if (result.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return { success: false, error_message: 'Contenido no encontrado o ya eliminado' };
+    }
+
+    await client.query('COMMIT');
+    return { success: true, data: null, error_message: '', affected_count: result.rowCount };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error in deleteContentAsAdmin:', error);
+    return { success: false, error_message: 'Error al eliminar contenido' };
+  } finally {
+    client.release();
+  }
+}
+
+export async function scheduleContent(id: string, fechaEstreno: string, adminUserId?: string) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await setAuditUserId(client, adminUserId);
+
+    const result = await client.query(
+      `UPDATE contenido
+       SET estado_publicacion = 'scheduled',
+           fecha_estreno_disponible = $1::TIMESTAMP,
+           actualizado_en = NOW()
+       WHERE id = $2 AND eliminado_en IS NULL`,
+      [fechaEstreno, id]
+    );
+
+    if (result.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return { success: false, data: null, error_message: 'Contenido no encontrado o eliminado' };
+    }
+
+    await client.query('COMMIT');
+
+    const contentResult = await pool.query(
+      `SELECT c.*,
+              ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos
+       FROM contenido c
+       LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
+       LEFT JOIN generos g ON cg.genero_id = g.id
+       WHERE c.id = $1
+       GROUP BY c.id`,
+      [id]
+    );
+
+    return { success: true, data: contentResult.rows[0] };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error in scheduleContent:', error);
+    return { success: false, data: null, error_message: 'Error al programar contenido' };
+  } finally {
+    client.release();
+  }
+}
+
+export async function publishScheduledContent(id?: string, adminUserId?: string) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await setAuditUserId(client, adminUserId);
+
+    let queryText: string;
+    let params: any[];
+
+    if (id) {
+      queryText = `UPDATE contenido
+                   SET estado_publicacion = 'published',
+                       publicado_en = COALESCE(publicado_en, NOW()),
+                       actualizado_en = NOW()
+                   WHERE estado_publicacion = 'scheduled'
+                     AND fecha_estreno_disponible IS NOT NULL
+                     AND fecha_estreno_disponible <= NOW()
+                     AND eliminado_en IS NULL
+                     AND id = $1`;
+      params = [id];
+    } else {
+      queryText = `UPDATE contenido
+                   SET estado_publicacion = 'published',
+                       publicado_en = COALESCE(publicado_en, NOW()),
+                       actualizado_en = NOW()
+                   WHERE estado_publicacion = 'scheduled'
+                     AND fecha_estreno_disponible IS NOT NULL
+                     AND fecha_estreno_disponible <= NOW()
+                     AND eliminado_en IS NULL`;
+      params = [];
+    }
+
+    const result = await client.query(queryText, params);
+    await client.query('COMMIT');
+
+    return { success: true, data: null, error_message: '', affected_count: result.rowCount };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error in publishScheduledContent:', error);
+    return { success: false, data: null, error_message: 'Error al publicar contenido programado' };
+  } finally {
+    client.release();
+  }
+}
+
+export async function listAllContent(page = 1, limit = 20, estadoPublicacion?: string) {
+  const offset = (page - 1) * limit;
+
+  let countSql = 'SELECT COUNT(*) as total FROM contenido';
+  let dataSql = `
+    SELECT c.id, c.titulo, c.sinopsis, c.tipo_contenido, c.anio_estreno,
+           c.duracion_minutos, c.clasificacion_edad, c.url_poster,
+           ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos,
+           c.estado_publicacion, c.fecha_estreno_disponible, c.publicado_en,
+           c.creado_en, c.actualizado_en, c.eliminado_en
+    FROM contenido c
+    LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
+    LEFT JOIN generos g ON cg.genero_id = g.id
+  `;
+
+  const params: any[] = [];
+  let whereClause = ' WHERE 1=1';
+
+  if (estadoPublicacion) {
+    whereClause += ` AND c.estado_publicacion = $1`;
+    params.push(estadoPublicacion);
+  }
+
+  countSql += whereClause;
+  dataSql += whereClause;
+  dataSql += ` GROUP BY c.id ORDER BY c.actualizado_en DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+  params.push(limit, offset);
+
+  const [countResult, dataResult] = await Promise.all([
+    pool.query(countSql, params.slice(0, estadoPublicacion ? 1 : 0)),
+    pool.query(dataSql, params),
+  ]);
+
+  return {
+    success: true,
+    total: parseInt(countResult.rows[0]?.total || '0', 10),
+    data: dataResult.rows,
+  };
+}
+
+export async function getAuditLog(filters: {
+  contenido_id?: string;
+  accion?: string;
+  desde?: string;
+  hasta?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const page = filters.page || 1;
+  const limit = filters.limit || 20;
+  const offset = (page - 1) * limit;
+
+  let countSql = 'SELECT COUNT(*) as total FROM auditoria_contenido a';
+  let dataSql = `
+    SELECT a.id, a.contenido_id, a.usuario_admin_id, a.accion,
+           a.estado_anterior, a.estado_nuevo, a.resumen_cambios::text AS resumen_cambios, a.creado_en::text AS creado_en
+    FROM auditoria_contenido a
+  `;
+
+  const conditions: string[] = [];
+  const params: any[] = [];
+  let idx = 1;
+
+  if (filters.contenido_id) {
+    conditions.push(`a.contenido_id = $${idx}`);
+    params.push(filters.contenido_id);
+    idx++;
+  }
+
+  if (filters.accion) {
+    conditions.push(`a.accion = $${idx}`);
+    params.push(filters.accion);
+    idx++;
+  }
+
+  if (filters.desde) {
+    conditions.push(`a.creado_en >= $${idx}::TIMESTAMP`);
+    params.push(filters.desde);
+    idx++;
+  }
+
+  if (filters.hasta) {
+    conditions.push(`a.creado_en <= $${idx}::TIMESTAMP`);
+    params.push(filters.hasta);
+    idx++;
+  }
+
+  const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+
+  countSql += whereClause;
+  dataSql += whereClause;
+  dataSql += ` ORDER BY a.creado_en DESC LIMIT $${idx} OFFSET $${idx + 1}`;
+  params.push(limit, offset);
+
+  const [countResult, dataResult] = await Promise.all([
+    pool.query(countSql, params.slice(0, params.length - 2)),
+    pool.query(dataSql, params),
+  ]);
+
+  return {
+    success: true,
+    data: dataResult.rows,
+    total: parseInt(countResult.rows[0]?.total || '0', 10),
   };
 }
