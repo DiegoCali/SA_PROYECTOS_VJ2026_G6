@@ -41,5 +41,13 @@ export async function getTrendingMovies(): Promise<Movie[]> {
 
 export async function getNewReleases(): Promise<Movie[]> {
   const results = await searchContent()
-  return results.filter((m) => m.year >= 2020).slice(0, 8)
+  return [...results]
+    .sort((a, b) => {
+      if (a.premiereDate && b.premiereDate)
+        return new Date(b.premiereDate).getTime() - new Date(a.premiereDate).getTime()
+      if (a.premiereDate) return -1
+      if (b.premiereDate) return 1
+      return b.year - a.year
+    })
+    .slice(0, 8)
 }

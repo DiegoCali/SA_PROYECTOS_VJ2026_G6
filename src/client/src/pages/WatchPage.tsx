@@ -13,7 +13,7 @@ import {
   ChevronUp,
   ListVideo,
 } from "lucide-react"
-import { useState, useRef, useEffect, useCallback } from "react"
+import { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
@@ -56,7 +56,7 @@ export default function WatchPage() {
   const [episode, setEpisode] = useState(1)
   const [showResumeModal, setShowResumeModal] = useState(false)
   const [savedProgress, setSavedProgress] = useState<number | null>(null)
-  const [savedMinutes, setSavedMinutes] = useState(0)
+  const [savedTimeSec, setSavedTimeSec] = useState(0)
   const [quality, setQuality] = useState<Quality>("1080p")
   const [showEpisodePanel, setShowEpisodePanel] = useState(false)
   const [panelView, setPanelView] = useState<"episodes" | "seasons">("episodes")
@@ -77,7 +77,7 @@ export default function WatchPage() {
       const saved = getProgress(movie.id)
       if (saved && saved.progress > 5 && saved.progress < 95) {
         setSavedProgress(saved.progress)
-        setSavedMinutes(saved.currentTimeMin)
+        setSavedTimeSec(saved.currentTimeSec ?? 0)
         setShowResumeModal(true)
         if (saved.season) setSeason(saved.season)
         if (saved.episode) setEpisode(saved.episode)
@@ -198,12 +198,18 @@ export default function WatchPage() {
 
   // ── Active video URL (changes with quality selection) ────────────────────
 
-  const activeVideoUrl =
-    quality !== "Auto"
-      ? (movie?.videoUrls?.[quality as "1080p" | "720p" | "480p"] ??
-        movie?.videoUrl ??
-        TEST_VIDEO_URL)
-      : (movie?.videoUrl ?? TEST_VIDEO_URL)
+  const activeVideoUrl = useMemo(() => {
+    if (movie?.type === "series") {
+      const currentEp = movie.episodeList?.find(
+        (ep) => ep.season === season && ep.episode === episode
+      )
+      if (currentEp?.videoUrl) return currentEp.videoUrl
+    }
+    if (quality !== "Auto") {
+      return movie?.videoUrls?.[quality as "1080p" | "720p" | "480p"] ?? movie?.videoUrl ?? TEST_VIDEO_URL
+    }
+    return movie?.videoUrl ?? TEST_VIDEO_URL
+  }, [movie, season, episode, quality])
 
   const handleQualityChange = useCallback(
     (q: Quality) => {
@@ -274,6 +280,15 @@ export default function WatchPage() {
 
   // ── Format time ───────────────────────────────────────────────────────────
 
+  function formatResumeTime(secs: number): string {
+    if (secs <= 0) return "0s"
+    const m = Math.floor(secs / 60)
+    const s = secs % 60
+    if (m > 0 && s > 0) return `${m}min ${s}s`
+    if (m > 0) return `${m}min`
+    return `${s}s`
+  }
+
   const formatTime = (percent: number) => {
     const secs = Math.floor((percent / 100) * duration)
     const h = Math.floor(secs / 3600)
@@ -312,9 +327,9 @@ export default function WatchPage() {
               Continuar viendo {movie.title}?
             </h2>
             <p className="mb-6 text-sm text-muted-foreground">
-              Te quedaste en el minuto {savedMinutes} (
+              Te quedaste en {formatResumeTime(savedTimeSec)} (
               {Math.round(savedProgress)}% completado)
-              {season && episode ? ` · S${season}:E${episode}` : ""}
+              {movie.type === "series" ? ` · S${season}:E${episode}` : ""}
             </p>
             <div className="mb-6 h-1.5 w-full rounded-full bg-gray-700">
               <div
@@ -594,7 +609,7 @@ export default function WatchPage() {
             />
             <div className="mt-1.5 flex justify-between text-xs text-white/50">
               <span>{formatTime(progress)}</span>
-              <span>{movie.duration}</span>
+              <span>{formatTime(100)}</span>
             </div>
           </div>
 
