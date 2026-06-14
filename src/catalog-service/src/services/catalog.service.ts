@@ -52,7 +52,31 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
   let paramIndex = 1;
 
   if (q) {
-    sql += ` AND (c.titulo ILIKE $${paramIndex} OR c.sinopsis ILIKE $${paramIndex})`;
+    sql += ` AND (
+      c.titulo ILIKE $${paramIndex}
+      OR c.sinopsis ILIKE $${paramIndex}
+      OR EXISTS (
+        SELECT 1 FROM reparto_contenido rc
+        JOIN personas p ON p.id = rc.reparto_id
+        WHERE rc.contenido_id = c.id
+          AND (
+            p.nombre ILIKE $${paramIndex}
+            OR rc.rol_nombre ILIKE $${paramIndex}
+            OR rc.personaje_nombre ILIKE $${paramIndex}
+          )
+      )
+      OR EXISTS (
+        SELECT 1 FROM temporadas t
+        WHERE t.contenido_id = c.id
+          AND t.titulo ILIKE $${paramIndex}
+      )
+      OR EXISTS (
+        SELECT 1 FROM episodios e
+        JOIN temporadas t2 ON t2.id = e.temporada_id
+        WHERE t2.contenido_id = c.id
+          AND e.titulo ILIKE $${paramIndex}
+      )
+    )`;
     params.push(`%${q}%`);
     paramIndex++;
   }
