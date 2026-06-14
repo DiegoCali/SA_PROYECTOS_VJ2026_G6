@@ -14,6 +14,7 @@ service CatalogService {
   rpc ListAllContent (ListAllContentRequest) returns (ListAllContentResponse);
   rpc GetAuditLog (GetAuditLogRequest) returns (GetAuditLogResponse);
   rpc PublishScheduledContent (PublishScheduledRequest) returns (ContentOperationResponse);
+  rpc SaveSeriesContent (SaveSeriesContentRequest) returns (ContentOperationResponse);
 }
 
 message GetGenresRequest {}
@@ -57,6 +58,8 @@ message ContentItem {
   string fecha_estreno_disponible = 11;
   repeated RepartoItem reparto = 12;
   repeated TemporadaItem temporadas = 13;
+  string url_backdrop = 14;
+  string url_video = 15;
 }
 
 message SearchContentResponse {
@@ -81,6 +84,27 @@ message EpisodioItem {
   int32 numero_episodio = 2;
   string titulo = 3;
   string sinopsis = 4;
+  string url_video = 5;
+}
+
+message EpisodioInput {
+  int32 numero_episodio = 1;
+  string titulo = 2;
+  string sinopsis = 3;
+  string url_video = 4;
+}
+
+message TemporadaInput {
+  int32 numero_temporada = 1;
+  string titulo = 2;
+  int32 anio_estreno = 3;
+  repeated EpisodioInput episodios = 4;
+}
+
+message SaveSeriesContentRequest {
+  string serie_id = 1;
+  string admin_user_id = 2;
+  repeated TemporadaInput temporadas = 3;
 }
 
 message TemporadaItem {
@@ -105,6 +129,8 @@ message ContentDetail {
   repeated TemporadaItem temporadas = 11;
   string estado_publicacion = 12;
   string fecha_estreno_disponible = 13;
+  string url_backdrop = 14;
+  string url_video = 15;
 }
 
 message GetContentDetailResponse {
@@ -125,6 +151,8 @@ message CreateContentRequest {
   repeated string generos = 8;
   string fecha_estreno_disponible = 9;
   string admin_user_id = 10;
+  string url_backdrop = 11;
+  string url_video = 12;
 }
 
 message UpdateContentRequest {
@@ -140,6 +168,8 @@ message UpdateContentRequest {
   string fecha_estreno_disponible = 10;
   string admin_user_id = 11;
   string estado_publicacion = 12;
+  string url_backdrop = 13;
+  string url_video = 14;
 }
 
 message DeleteContentRequest {

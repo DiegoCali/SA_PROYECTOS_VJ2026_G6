@@ -14,6 +14,7 @@ import {
   FileBarChart,
 } from "lucide-react"
 import { AdminProvider } from "@/contexts/AdminContext"
+import { useAuth } from "@/contexts/AuthContext"
 
 const navItems = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -26,11 +27,15 @@ const navItems = [
 function SidebarContent({ onClose }: { onClose?: () => void }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const { logout } = useAuth()
 
   const isActive = (to: string, end?: boolean) =>
     end ? location.pathname === to : location.pathname.startsWith(to)
 
-  const handleLogout = () => navigate("/")
+  const handleLogout = async () => {
+    await logout()
+    navigate("/login")
+  }
 
   return (
     <div className="flex h-full flex-col">

@@ -39,6 +39,9 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
       c.duracion_minutos,
       c.clasificacion_edad,
       c.url_poster,
+      c.url_backdrop,
+      c.url_video,
+      c.fecha_estreno_disponible,
       ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos
     FROM contenido c
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
@@ -168,7 +171,7 @@ export async function getContentDetail({ id }: { id: string }) {
 
       for (const temp of temporadasResult.rows) {
         const episodiosResult = await pool.query(
-          `SELECT id, numero_episodio, titulo, sinopsis
+          `SELECT id, numero_episodio, titulo, sinopsis, url_video
           FROM episodios
           WHERE temporada_id = $1
           ORDER BY numero_episodio`,
@@ -199,6 +202,8 @@ export async function createContent(data: {
   duracion_minutos: number;
   clasificacion_edad: string;
   url_poster: string;
+  url_backdrop?: string;
+  url_video?: string;
   generos: string[];
   fecha_estreno_disponible?: string;
   admin_user_id?: string;
@@ -209,9 +214,9 @@ export async function createContent(data: {
     await setAuditUserId(client, data.admin_user_id);
 
     const insertResult = await client.query(
-      `INSERT INTO contenido (titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, fecha_estreno_disponible, estado_publicacion)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id, titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, estado_publicacion, fecha_estreno_disponible, publicado_en, creado_en, actualizado_en, eliminado_en`,
+      `INSERT INTO contenido (titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, url_backdrop, url_video, fecha_estreno_disponible, estado_publicacion)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       RETURNING id, titulo, sinopsis, tipo_contenido, anio_estreno, duracion_minutos, clasificacion_edad, url_poster, url_backdrop, url_video, estado_publicacion, fecha_estreno_disponible, publicado_en, creado_en, actualizado_en, eliminado_en`,
       [
         data.titulo,
         data.sinopsis,
@@ -220,8 +225,10 @@ export async function createContent(data: {
         data.duracion_minutos,
         data.clasificacion_edad,
         data.url_poster,
+        data.url_backdrop || null,
+        data.url_video || null,
         data.fecha_estreno_disponible || null,
-        data.fecha_estreno_disponible ? 'programado' : 'borrador',
+        data.fecha_estreno_disponible ? 'programado' : 'publicado',
       ]
     );
 
@@ -266,6 +273,8 @@ export async function updateContent(id: string, data: {
   duracion_minutos?: number;
   clasificacion_edad?: string;
   url_poster?: string;
+  url_backdrop?: string;
+  url_video?: string;
   generos?: string[];
   fecha_estreno_disponible?: string;
   estado_publicacion?: string;
@@ -294,14 +303,16 @@ export async function updateContent(id: string, data: {
       ['duracion_minutos', data.duracion_minutos !== undefined ? String(data.duracion_minutos) : undefined],
       ['clasificacion_edad', data.clasificacion_edad],
       ['url_poster', data.url_poster],
+      ['url_backdrop', data.url_backdrop],
+      ['url_video', data.url_video],
       ['fecha_estreno_disponible', data.fecha_estreno_disponible],
       ['estado_publicacion', data.estado_publicacion],
     ];
 
     for (const [col, val] of updatableFields) {
-      if (val !== undefined) {
+      if (val !== undefined && val !== '') {
         fields.push(`${col} = $${idx}`);
-        values.push(val === '' ? null : val);
+        values.push(val);
         idx++;
       }
     }
@@ -500,7 +511,7 @@ export async function listAllContent(page = 1, limit = 20, estadoPublicacion?: s
   let countSql = 'SELECT COUNT(*) as total FROM contenido c';
   let dataSql = `
     SELECT c.id, c.titulo, c.sinopsis, c.tipo_contenido, c.anio_estreno,
-           c.duracion_minutos, c.clasificacion_edad, c.url_poster,
+           c.duracion_minutos, c.clasificacion_edad, c.url_poster, c.url_backdrop, c.url_video,
            ARRAY_AGG(DISTINCT g.nombre) FILTER (WHERE g.nombre IS NOT NULL) as generos,
            c.estado_publicacion, c.fecha_estreno_disponible, c.publicado_en,
            c.creado_en, c.actualizado_en, c.eliminado_en
@@ -551,7 +562,7 @@ export async function listAllContent(page = 1, limit = 20, estadoPublicacion?: s
 
       temporadas = await Promise.all(temporadasResult.rows.map(async (temporada: any) => {
         const episodiosResult = await pool.query(
-          `SELECT id, numero_episodio, titulo, sinopsis
+          `SELECT id, numero_episodio, titulo, sinopsis, url_video
            FROM episodios
            WHERE temporada_id = $1
            ORDER BY numero_episodio`,
@@ -654,6 +665,61 @@ export async function getAuditLog(filters: {
     data: dataResult.rows,
     total: parseInt(countResult.rows[0]?.total || '0', 10),
   };
+}
+
+export async function saveSeriesContent(serieId: string, adminUserId: string | undefined, temporadas: Array<{
+  numero_temporada: number;
+  titulo?: string;
+  anio_estreno?: number;
+  episodios: Array<{
+    numero_episodio: number;
+    titulo?: string;
+    sinopsis?: string;
+    url_video?: string;
+  }>;
+}>) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await setAuditUserId(client, adminUserId);
+
+    const check = await client.query(
+      `SELECT id FROM contenido WHERE id = $1 AND tipo_contenido = 'serie' AND eliminado_en IS NULL`,
+      [serieId]
+    );
+    if (check.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return { success: false, data: null, error_message: 'Serie no encontrada' };
+    }
+
+    await client.query('DELETE FROM temporadas WHERE contenido_id = $1', [serieId]);
+
+    for (const temp of temporadas) {
+      const tRes = await client.query(
+        `INSERT INTO temporadas (contenido_id, numero_temporada, titulo, anio_estreno)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
+        [serieId, temp.numero_temporada, temp.titulo || null, temp.anio_estreno || null]
+      );
+      const tempId = tRes.rows[0].id;
+
+      for (const ep of temp.episodios) {
+        await client.query(
+          `INSERT INTO episodios (temporada_id, numero_episodio, titulo, sinopsis, url_video)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [tempId, ep.numero_episodio, ep.titulo || null, ep.sinopsis || null, ep.url_video || null]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+    return { success: true, data: null, error_message: '', affected_count: temporadas.length };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error in saveSeriesContent:', error);
+    return { success: false, data: null, error_message: 'Error al guardar episodios' };
+  } finally {
+    client.release();
+  }
 }
 
 function normalizeDates(obj: any): any {

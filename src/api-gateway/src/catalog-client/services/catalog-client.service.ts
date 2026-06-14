@@ -27,8 +27,11 @@ interface ContentResponse {
     anio_estreno: number;
     duracion_minutos: number | null;
     clasificacion_edad: string;
-    url_poster: string;    
+    url_poster: string;
+    url_backdrop?: string;
+    url_video?: string;
     generos: string[];
+    fecha_estreno_disponible?: string;
 }
 
 interface GetContentResponse {
@@ -49,6 +52,7 @@ interface EpisodioResponse {
     numero_episodio: number;
     titulo: string;
     sinopsis: string;
+    url_video?: string;
 }
 
 interface TemporadaResponse {
@@ -83,6 +87,8 @@ interface CatalogServiceGrpc {
         duracion_minutos: number;
         clasificacion_edad: string;
         url_poster: string;
+        url_backdrop?: string;
+        url_video?: string;
         generos: string[];
         fecha_estreno_disponible?: string;
         admin_user_id: string;
@@ -96,6 +102,8 @@ interface CatalogServiceGrpc {
         duracion_minutos?: number;
         clasificacion_edad?: string;
         url_poster?: string;
+        url_backdrop?: string;
+        url_video?: string;
         generos?: string[];
         fecha_estreno_disponible?: string;
         estado_publicacion?: string;
@@ -117,6 +125,16 @@ interface CatalogServiceGrpc {
         limit?: number;
     }): Observable<GetAuditLogResponse>;
     publishScheduledContent(req: { id?: string; admin_user_id: string }): Observable<ContentOperationResponse>;
+    saveSeriesContent(req: {
+        serie_id: string;
+        admin_user_id?: string;
+        temporadas: Array<{
+            numero_temporada: number;
+            titulo?: string;
+            anio_estreno?: number;
+            episodios: Array<{ numero_episodio: number; titulo?: string; sinopsis?: string; url_video?: string }>;
+        }>;
+    }): Observable<ContentOperationResponse>;
 }
 
 export interface ContentOperationResponse {
@@ -190,6 +208,8 @@ export class CatalogClientService implements OnModuleInit {
         duracion_minutos: number;
         clasificacion_edad: string;
         url_poster: string;
+        url_backdrop?: string;
+        url_video?: string;
         generos: string[];
         fecha_estreno_disponible?: string;
         admin_user_id: string;
@@ -205,6 +225,8 @@ export class CatalogClientService implements OnModuleInit {
         duracion_minutos?: number;
         clasificacion_edad?: string;
         url_poster?: string;
+        url_backdrop?: string;
+        url_video?: string;
         generos?: string[];
         fecha_estreno_disponible?: string;
         estado_publicacion?: string;
@@ -236,7 +258,16 @@ export class CatalogClientService implements OnModuleInit {
         return firstValueFrom(this.catalogGrpc.getAuditLog(filters));
     }
 
-    async publishScheduledContent(id: string | undefined, adminUserId: string): Promise<ContentOperationResponse> {
-        return firstValueFrom(this.catalogGrpc.publishScheduledContent({ id, admin_user_id: adminUserId }));
+    async publishScheduledContent(id: string | undefined, adminUserId: string | undefined): Promise<ContentOperationResponse> {
+        return firstValueFrom(this.catalogGrpc.publishScheduledContent({ id, admin_user_id: adminUserId || '' }));
+    }
+
+    async saveSeriesContent(serieId: string, adminUserId: string, temporadas: Array<{
+        numero_temporada: number;
+        titulo?: string;
+        anio_estreno?: number;
+        episodios: Array<{ numero_episodio: number; titulo?: string; sinopsis?: string; url_video?: string }>;
+    }>): Promise<ContentOperationResponse> {
+        return firstValueFrom(this.catalogGrpc.saveSeriesContent({ serie_id: serieId, admin_user_id: adminUserId, temporadas }));
     }
 }

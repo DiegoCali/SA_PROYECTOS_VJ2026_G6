@@ -1,4 +1,6 @@
 import { apiGet, apiPost, apiPut, apiDelete } from "@/api/client"
+import { buildApiUrl } from "@/api/config"
+import { ApiError } from "@/api/client"
 
 export interface CatalogContent {
   id: string
@@ -9,6 +11,8 @@ export interface CatalogContent {
   duracion_minutos: number
   clasificacion_edad: string
   url_poster: string
+  url_backdrop?: string
+  url_video?: string
   generos: string[]
   estado_publicacion: string
   fecha_estreno_disponible: string | null
@@ -22,7 +26,7 @@ export interface CatalogContent {
     numero_temporada: number
     titulo: string
     anio_estreno: number
-    episodios?: { id: string; numero_episodio: number; titulo: string; sinopsis: string }[]
+    episodios?: { id: string; numero_episodio: number; titulo: string; sinopsis: string; url_video?: string }[]
   }[]
 }
 
@@ -55,11 +59,44 @@ export async function createContent(data: {
   duracion_minutos: number
   clasificacion_edad: string
   url_poster: string
+  url_backdrop?: string
+  url_video?: string
   generos: string[]
 }) {
   return apiPost<{ success: boolean; data: CatalogContent; error_message?: string }>(
     "/api/admin/content", data
   )
+}
+
+export type MediaKind = "poster" | "backdrop" | "video"
+
+export async function uploadMedia(file: File, kind: MediaKind): Promise<{ url: string }> {
+  const form = new FormData()
+  form.append("file", file)
+  form.append("kind", kind)
+
+  const res = await fetch(buildApiUrl("/api/admin/upload"), {
+    method: "POST",
+    credentials: "include",
+    body: form,
+  })
+
+  if (!res.ok) {
+    let message = `API ${res.status}: /api/admin/upload`
+    try {
+      const data = (await res.json()) as { message?: string; error?: string }
+      message = data.message || data.error || message
+    } catch {
+      // Ignore non-JSON error bodies.
+    }
+    throw new ApiError(res.status, message)
+  }
+
+  const data = (await res.json()) as { success: boolean; url: string; error_message?: string }
+  if (!data.success || !data.url) {
+    throw new ApiError(res.status, data.error_message || "No se pudo subir el archivo")
+  }
+  return { url: data.url }
 }
 
 export async function updateContent(id: string, data: Record<string, unknown>) {
@@ -83,6 +120,17 @@ export async function scheduleContent(id: string, fechaEstreno: string) {
 export async function publishScheduledContent(contentId?: string) {
   return apiPost<{ success: boolean; error_message?: string }>(
     "/api/admin/content/publish-scheduled", contentId ? { id: contentId } : {}
+  )
+}
+
+export async function saveSeriesEpisodes(contentId: string, temporadas: Array<{
+  numero_temporada: number
+  titulo?: string
+  anio_estreno?: number
+  episodios: Array<{ numero_episodio: number; titulo?: string; sinopsis?: string; url_video?: string }>
+}>) {
+  return apiPost<{ success: boolean; error_message?: string }>(
+    `/api/admin/content/${contentId}/episodes`, { temporadas }
   )
 }
 

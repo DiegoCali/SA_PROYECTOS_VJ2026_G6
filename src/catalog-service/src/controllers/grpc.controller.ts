@@ -1,7 +1,7 @@
 import path from 'path';
 import { Server, ServerCredentials, loadPackageDefinition } from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
-import { getGenres, getFilters, searchContent, getContentDetail, createContent, updateContent, deleteContentAsAdmin, scheduleContent, listAllContent, getAuditLog, publishScheduledContent } from '../services/catalog.service.js';
+import { getGenres, getFilters, searchContent, getContentDetail, createContent, updateContent, deleteContentAsAdmin, scheduleContent, listAllContent, getAuditLog, publishScheduledContent, saveSeriesContent } from '../services/catalog.service.js';
 
 const PROTO_PATH = path.join(__dirname, '../proto/catalog_service.proto');
 
@@ -88,6 +88,8 @@ const handlers = {
         duracion_minutos: call.request.duracion_minutos,
         clasificacion_edad: call.request.clasificacion_edad,
         url_poster: call.request.url_poster,
+        url_backdrop: call.request.url_backdrop,
+        url_video: call.request.url_video,
         generos: call.request.generos || [],
         fecha_estreno_disponible: call.request.fecha_estreno_disponible,
         admin_user_id: call.request.admin_user_id,
@@ -112,6 +114,8 @@ const handlers = {
         duracion_minutos: call.request.duracion_minutos,
         clasificacion_edad: call.request.clasificacion_edad,
         url_poster: call.request.url_poster,
+        url_backdrop: call.request.url_backdrop,
+        url_video: call.request.url_video,
         generos: call.request.generos,
         fecha_estreno_disponible: call.request.fecha_estreno_disponible,
         estado_publicacion: call.request.estado_publicacion,
@@ -199,6 +203,23 @@ const handlers = {
       callback({
         code: 13,
         details: 'Failed to publish scheduled content',
+      });
+    }
+  },
+
+  SaveSeriesContent: async (call: any, callback: any) => {
+    try {
+      const result = await saveSeriesContent(
+        call.request.serie_id,
+        call.request.admin_user_id || undefined,
+        call.request.temporadas || [],
+      );
+      callback(null, result);
+    } catch (error) {
+      console.error('Error in SaveSeriesContent:', error);
+      callback({
+        code: 13,
+        details: 'Failed to save series content',
       });
     }
   },

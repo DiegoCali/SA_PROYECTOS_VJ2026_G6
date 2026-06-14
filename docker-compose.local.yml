@@ -27,6 +27,7 @@ services:
       - rating-service
       - catalog-service
       - history-service
+      - minio
 
   auth-service:
     build:
@@ -230,5 +231,37 @@ services:
     depends_on:
       - api-gateway
 
+  minio:
+    image: minio/minio
+    container_name: minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"   # API S3
+      - "9001:9001"   # consola web
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: crea el bucket y lo deja con lectura pública (anónima).
+  minio-setup:
+    image: minio/mc
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin; do echo 'esperando minio...'; sleep 2; done;
+      mc mb -p local/quetxal-media || true;
+      mc anonymous set download local/quetxal-media;
+      echo 'bucket quetxal-media listo (público para lectura)';
+      exit 0;"
+
 volumes:
   redis_data:
+  minio_data:

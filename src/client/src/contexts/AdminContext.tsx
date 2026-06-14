@@ -9,6 +9,7 @@ import {
   scheduleContent as apiScheduleContent,
   getAuditLog as apiGetAuditLog,
   publishScheduledContent as apiPublishScheduled,
+  saveSeriesEpisodes as apiSaveSeriesEpisodes,
   type CatalogContent,
   type AuditLogEntry,
 } from "@/api/admin.api"
@@ -65,7 +66,7 @@ const BACKEND_GENRE_LABELS: Record<string, string> = {
 
 type LocalMovieFields = Pick<
   Movie,
-  "backdrop" | "director" | "badge" | "cast" | "videoUrl" | "videoUrls" | "seasons" | "episodes" | "episodeList"
+  "director" | "badge" | "cast" | "seasons" | "episodes" | "episodeList"
 >
 
 const ADMIN_CONTENT_EXTRAS_KEY = "quetxal-admin-content-extras"
@@ -120,12 +121,9 @@ function saveLocalMovieExtras(id: string, data: Omit<Movie, "id">) {
   if (typeof window === "undefined") return
   const extras = getLocalMovieExtras()
   extras[id] = {
-    backdrop: data.backdrop,
     director: data.director,
     badge: data.badge,
     cast: data.cast,
-    videoUrl: data.videoUrl,
-    videoUrls: data.videoUrls,
     seasons: data.seasons,
     episodes: data.episodes,
     episodeList: data.episodeList,
@@ -146,12 +144,9 @@ function mergeLocalFields(movie: Movie, existing?: Movie | null): Movie {
     ...movie,
     rating: existing?.rating ?? movie.rating,
     votes: existing?.votes ?? movie.votes,
-    backdrop: localExtras.backdrop ?? existing?.backdrop ?? movie.backdrop,
     director: movie.director ?? localExtras.director ?? existing?.director,
     badge: localExtras.badge ?? existing?.badge ?? movie.badge,
     cast: movie.cast ?? localExtras.cast ?? existing?.cast,
-    videoUrl: localExtras.videoUrl ?? existing?.videoUrl ?? movie.videoUrl,
-    videoUrls: localExtras.videoUrls ?? existing?.videoUrls ?? movie.videoUrls,
     seasons: movie.seasons ?? localExtras.seasons ?? existing?.seasons,
     episodes: movie.episodes ?? localExtras.episodes ?? existing?.episodes,
     episodeList: movie.episodeList ?? localExtras.episodeList ?? existing?.episodeList,
@@ -172,7 +167,7 @@ function mapToMovie(c: CatalogContent, existing?: Movie | null): Movie {
       season: season.numero_temporada,
       episode: episode.numero_episodio,
       title: episode.titulo,
-      videoUrl: "",
+      videoUrl: episode.url_video || "",
     }))
   )
 
@@ -180,9 +175,10 @@ function mapToMovie(c: CatalogContent, existing?: Movie | null): Movie {
     id: c.id,
     title: c.titulo,
     year: c.anio_estreno,
-    duration: `${c.duracion_minutos} min`,
+    duration: String(c.duracion_minutos || 0),
     poster: c.url_poster,
-    backdrop: c.url_poster,
+    backdrop: c.url_backdrop || c.url_poster,
+    videoUrl: c.url_video || undefined,
     rating: 0,
     votes: 0,
     genre: (c.generos || []).filter(Boolean).map(mapGenreToFrontend),
@@ -197,16 +193,39 @@ function mapToMovie(c: CatalogContent, existing?: Movie | null): Movie {
   }, existing)
 }
 
+function episodeListToTemporadas(episodeList: Movie["episodeList"]) {
+  if (!episodeList || episodeList.length === 0) return []
+  const byseason = new Map<number, typeof episodeList>()
+  for (const ep of episodeList) {
+    if (!byseason.has(ep.season)) byseason.set(ep.season, [])
+    byseason.get(ep.season)!.push(ep)
+  }
+  return Array.from(byseason.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([season, episodes]) => ({
+      numero_temporada: season,
+      episodios: episodes
+        .sort((a, b) => a.episode - b.episode)
+        .map((ep) => ({
+          numero_episodio: ep.episode,
+          titulo: ep.title,
+          url_video: ep.videoUrl || undefined,
+        })),
+    }))
+}
+
 function mapToBackendMovie(data: Omit<Movie, "id">) {
-  const durationMins = parseInt(data.duration) || 0
+  const durationSecs = parseInt(data.duration) || 0
   return {
     titulo: data.title,
     sinopsis: data.description,
     tipo_contenido: data.type === "movie" ? "pelicula" : "serie",
     anio_estreno: data.year,
-    duracion_minutos: durationMins,
+    duracion_minutos: durationSecs,
     clasificacion_edad: data.maturityRating,
     url_poster: data.poster,
+    url_backdrop: data.backdrop,
+    url_video: data.videoUrl,
     generos: data.genre.map(mapGenreToBackend),
   }
 }
@@ -215,17 +234,39 @@ function mapToScheduledPremiere(c: CatalogContent): ScheduledPremiere {
   let premiereDate = ""
   let premiereTime = "20:00"
   if (c.fecha_estreno_disponible) {
-    const d = new Date(c.fecha_estreno_disponible)
-    premiereDate = d.toISOString().slice(0, 10)
-    premiereTime = d.toTimeString().slice(0, 5)
+    // Backend stores the raw admin input as UTC literal (no conversion).
+    // Stripping the timezone designator makes the browser parse it as local time,
+    // recovering the exact datetime the admin entered.
+    const naiveStr = c.fecha_estreno_disponible
+      .replace(/Z$/, "")
+      .replace(/[+-]\d{2}:\d{2}$/, "")
+    const d = new Date(naiveStr)
+    premiereDate = [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0"),
+    ].join("-")
+    premiereTime = [
+      String(d.getHours()).padStart(2, "0"),
+      String(d.getMinutes()).padStart(2, "0"),
+    ].join(":")
   }
+
+  let status: ScheduledPremiere["status"] = "scheduled"
+  if (c.estado_publicacion === "publicado") {
+    status = "passed"
+  } else if (premiereDate) {
+    const ms = new Date(`${premiereDate}T${premiereTime}`).getTime()
+    if (ms < Date.now()) status = "passed"
+  }
+
   return {
     id: c.id,
     movieId: c.id,
     title: c.titulo,
     premiereDate,
     premiereTime,
-    status: "scheduled",
+    status,
   }
 }
 
@@ -332,7 +373,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const scheduledPremieres = useMemo(() => {
     const result: ScheduledPremiere[] = []
     catalogMap.forEach((c) => {
-      if (c.estado_publicacion === "programado") {
+      if (
+        c.estado_publicacion === "programado" ||
+        (c.estado_publicacion === "publicado" && c.fecha_estreno_disponible)
+      ) {
         result.push(mapToScheduledPremiere(c))
       }
     })
@@ -349,11 +393,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     if (!res.success || !res.data) {
       throw new Error(res.error_message || "No se pudo crear el contenido")
     }
-    saveLocalMovieExtras(res.data.id, data)
-    setMovies((prev) => [...prev, mapToMovie(res.data, { id: res.data!.id, ...data })])
+    const newId = res.data.id
+    if (data.type === "series" && data.episodeList && data.episodeList.length > 0) {
+      await apiSaveSeriesEpisodes(newId, episodeListToTemporadas(data.episodeList))
+    }
+    saveLocalMovieExtras(newId, data)
+    setMovies((prev) => [...prev, mapToMovie(res.data, { id: newId, ...data })])
     setCatalogMap((prev) => {
       const next = new Map(prev)
-      next.set(res.data!.id, res.data!)
+      next.set(newId, res.data!)
       return next
     })
     refreshAudit()
@@ -364,6 +412,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     const res = await apiUpdateContent(id, backend)
     if (!res.success || !res.data) {
       throw new Error(res.error_message || "No se pudo actualizar el contenido")
+    }
+    if (data.type === "series" && data.episodeList !== undefined) {
+      await apiSaveSeriesEpisodes(id, episodeListToTemporadas(data.episodeList))
     }
     saveLocalMovieExtras(id, data)
     setMovies((prev) => prev.map((m) => (m.id === id ? mapToMovie(res.data!, { id, ...data }) : m)))
