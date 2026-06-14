@@ -85,6 +85,7 @@ interface AuthServiceGrpc {
   }): Observable<ProfileResponse>;
   deleteProfile(request: { token: string; profileId: string }): Observable<OperationResponse>;
   selectProfile(request: { token: string; profileId: string }): Observable<SelectProfileResponse>;
+  getUser(request: { userId: string }): Observable<{ userId: string; name: string; email: string; errorMessage: string; rol: string }>;
 }
 
 @Injectable()
@@ -147,5 +148,9 @@ export class AuthClientService implements OnModuleInit {
 
   selectProfile(token: string, profileId: string): Promise<SelectProfileResponse> {
     return firstValueFrom(this.authServiceGrpc.selectProfile({ token, profileId }));
+  }
+
+  getUser(userId: string): Promise<{ userId: string; name: string; email: string; errorMessage: string; rol: string }> {
+    return firstValueFrom(this.authServiceGrpc.getUser({ userId }));
   }
 }

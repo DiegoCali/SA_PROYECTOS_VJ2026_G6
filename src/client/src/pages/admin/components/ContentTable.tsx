@@ -3,6 +3,7 @@ import { Edit2, Trash2, Search, Plus, Film, Tv, ArrowLeft } from "lucide-react"
 import { Link } from "react-router-dom"
 import type { Movie } from "@/types/movie"
 import { useAdmin } from "@/contexts/AdminContext"
+import { getContentById } from "@/api/catalog.api"
 import MovieFormModal from "./MovieFormModal"
 import DeleteConfirmModal from "./DeleteConfirmModal"
 
@@ -16,6 +17,7 @@ export default function ContentTable({ type }: ContentTableProps) {
   const [formOpen, setFormOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<Movie | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Movie | null>(null)
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null)
 
   const filtered = movies
     .filter((m) => m.type === type)
@@ -25,9 +27,26 @@ export default function ContentTable({ type }: ContentTableProps) {
         m.genre.some((g) => g.toLowerCase().includes(search.toLowerCase()))
     )
 
-  const handleEdit = (movie: Movie) => {
+  const handleEdit = async (movie: Movie) => {
+    setLoadingEditId(movie.id)
     setEditTarget(movie)
     setFormOpen(true)
+    try {
+      const detailedMovie = await getContentById(movie.id)
+      if (detailedMovie) {
+        setEditTarget({
+          ...movie,
+          ...detailedMovie,
+          backdrop: movie.backdrop || detailedMovie.backdrop,
+          videoUrl: movie.videoUrl || detailedMovie.videoUrl,
+          episodeList: movie.episodeList ?? detailedMovie.episodeList,
+          seasons: movie.seasons ?? detailedMovie.seasons,
+          episodes: movie.episodes ?? detailedMovie.episodes,
+        })
+      }
+    } finally {
+      setLoadingEditId(null)
+    }
   }
 
   const handleAdd = () => {
@@ -35,11 +54,11 @@ export default function ContentTable({ type }: ContentTableProps) {
     setFormOpen(true)
   }
 
-  const handleFormSubmit = (data: Omit<Movie, "id">) => {
+  const handleFormSubmit = async (data: Omit<Movie, "id">) => {
     if (editTarget) {
-      updateMovie(editTarget.id, data)
+      await updateMovie(editTarget.id, data)
     } else {
-      addMovie(data)
+      await addMovie(data)
     }
   }
 
@@ -95,7 +114,7 @@ export default function ContentTable({ type }: ContentTableProps) {
           <div />
           <div>Titulo</div>
           <div>Genero</div>
-          <div>Anio</div>
+          <div>Año</div>
           <div>Acciones</div>
         </div>
 
@@ -164,9 +183,10 @@ export default function ContentTable({ type }: ContentTableProps) {
                 {/* Actions */}
                 <div className="flex items-center gap-1">
                   <button
-                    onClick={() => handleEdit(movie)}
+                    onClick={() => void handleEdit(movie)}
+                    disabled={loadingEditId === movie.id}
                     className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                    title="Editar"
+                    title={loadingEditId === movie.id ? "Cargando datos" : "Editar"}
                   >
                     <Edit2 className="h-4 w-4" />
                   </button>
@@ -195,8 +215,8 @@ export default function ContentTable({ type }: ContentTableProps) {
       <DeleteConfirmModal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={() => {
-          if (deleteTarget) deleteMovie(deleteTarget.id)
+        onConfirm={async () => {
+          if (deleteTarget) await deleteMovie(deleteTarget.id)
           setDeleteTarget(null)
         }}
         title={deleteTarget?.title ?? ""}

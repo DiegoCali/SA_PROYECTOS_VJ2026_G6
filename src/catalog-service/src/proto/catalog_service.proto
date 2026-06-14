@@ -53,6 +53,10 @@ message ContentItem {
   string clasificacion_edad = 7;
   string url_poster = 8;
   repeated string generos = 9;
+  string estado_publicacion = 10;
+  string fecha_estreno_disponible = 11;
+  repeated RepartoItem reparto = 12;
+  repeated TemporadaItem temporadas = 13;
 }
 
 message SearchContentResponse {
@@ -99,6 +103,8 @@ message ContentDetail {
   repeated string generos = 9;
   repeated RepartoItem reparto = 10;
   repeated TemporadaItem temporadas = 11;
+  string estado_publicacion = 12;
+  string fecha_estreno_disponible = 13;
 }
 
 message GetContentDetailResponse {
@@ -133,6 +139,7 @@ message UpdateContentRequest {
   repeated string generos = 9;
   string fecha_estreno_disponible = 10;
   string admin_user_id = 11;
+  string estado_publicacion = 12;
 }
 
 message DeleteContentRequest {
@@ -180,6 +187,7 @@ message AuditLogEntry {
   string estado_nuevo = 6;
   string resumen_cambios = 7;
   string creado_en = 8;
+  string tabla_afectada = 9;
 }
 
 message GetAuditLogRequest {

@@ -19,6 +19,8 @@ services:
       - CATALOG_SERVICE_PORT=50053
       - HISTORY_SERVICE_HOST=history-service
       - HISTORY_SERVICE_PORT=50057
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
     depends_on:
       - auth-service
       - subscription-service
@@ -36,6 +38,8 @@ services:
       - GRPC_HOST=0.0.0.0
       - NOTIFICATION_SERVICE_HOST=notification-service
       - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
     depends_on:
       - auth-service-db
   auth-service-db:
@@ -169,6 +173,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
 
   notification-service:
     build:
@@ -200,6 +205,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
 
   redis:
     image: redis:7-alpine

@@ -1,5 +1,17 @@
-import { createContext, useContext, useState, useMemo } from "react"
-import type { Movie } from "@/types/movie"
+import { createContext, useContext, useState, useMemo, useEffect, useCallback } from "react"
+import type { Genre, Movie } from "@/types/movie"
+import { GENRE_LABELS } from "@/types/movie"
+import {
+  listAllContent as apiListAllContent,
+  createContent as apiCreateContent,
+  updateContent as apiUpdateContent,
+  deleteContent as apiDeleteContent,
+  scheduleContent as apiScheduleContent,
+  getAuditLog as apiGetAuditLog,
+  publishScheduledContent as apiPublishScheduled,
+  type CatalogContent,
+  type AuditLogEntry,
+} from "@/api/admin.api"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,289 +39,231 @@ export interface AuditEntry {
   id: string
   timestamp: string
   action: AuditAction
+  tableAffected: string
   entityId: string
   entityTitle: string
   user: string
+  previousState?: string
+  newState?: string
   details?: string
 }
 
-// ─── Mock data ────────────────────────────────────────────────────────────────
+// ─── Mapping helpers ──────────────────────────────────────────────────────────
 
-const MOCK_MOVIES: Movie[] = [
-  {
-    id: "m1",
-    title: "Codigo Quetzal",
-    year: 2024,
-    duration: "2h 08min",
-    poster: "https://picsum.photos/seed/qtz1/300/450",
-    backdrop: "https://picsum.photos/seed/qtz1b/1280/720",
-    rating: 8.2,
-    votes: 4120,
-    badge: "Estreno",
-    genre: ["accion", "thriller"],
-    description: "Un agente encubierto guatemalteco debe infiltrarse en una red de ciberespionaje que amenaza la seguridad regional.",
-    director: "Ana Lucía Méndez",
-    cast: ["Carlos Estrada", "Viviana López", "Ricardo Tun"],
-    maturityRating: "13+",
-    type: "movie",
-    videoUrl: "",
-  },
-  {
-    id: "m2",
-    title: "Horizontes del Lago",
-    year: 2023,
-    duration: "1h 52min",
-    poster: "https://picsum.photos/seed/lago2/300/450",
-    backdrop: "https://picsum.photos/seed/lago2b/1280/720",
-    rating: 7.6,
-    votes: 2890,
-    genre: ["drama", "romance"],
-    description: "Dos desconocidos se encuentran a orillas del lago Atitlán y descubren que sus vidas están entrelazadas de maneras inesperadas.",
-    director: "Roberto Juárez",
-    cast: ["Sofía Morales", "Diego Chen"],
-    maturityRating: "PG",
-    type: "movie",
-    videoUrl: "",
-  },
-  {
-    id: "m3",
-    title: "La Bestia del Volcán",
-    year: 2025,
-    duration: "1h 44min",
-    poster: "https://picsum.photos/seed/volc3/300/450",
-    backdrop: "https://picsum.photos/seed/volc3b/1280/720",
-    rating: 7.1,
-    votes: 1560,
-    badge: "Top 10",
-    genre: ["terror", "thriller"],
-    description: "Una expedición científica desata algo antiguo en las cavernas del volcán Santiaguito.",
-    director: "Marcos Pérez",
-    cast: ["Laura Ajú", "Héctor Batz", "Alejandro Caal"],
-    maturityRating: "16+",
-    type: "movie",
-    videoUrl: "",
-  },
-  {
-    id: "m4",
-    title: "Corazón de Maíz",
-    year: 2022,
-    duration: "1h 38min",
-    poster: "https://picsum.photos/seed/maiz4/300/450",
-    backdrop: "https://picsum.photos/seed/maiz4b/1280/720",
-    rating: 8.8,
-    votes: 6700,
-    genre: ["drama", "documental"],
-    description: "Documental sobre las comunidades mayas que preservan el cultivo ancestral del maíz ante el avance de la agroindustria.",
-    director: "Ixchel Toj",
-    cast: ["Comunidad de Sipacapa"],
-    maturityRating: "G",
-    type: "movie",
-    videoUrl: "",
-  },
-  {
-    id: "m5",
-    title: "Neon Tikal",
-    year: 2026,
-    duration: "2h 01min",
-    poster: "https://picsum.photos/seed/neon5/300/450",
-    backdrop: "https://picsum.photos/seed/neon5b/1280/720",
-    rating: 6.9,
-    votes: 820,
-    badge: "Pre-estreno",
-    genre: ["ciencia-ficcion", "accion"],
-    description: "En el año 2147, las ruinas de Tikal son el último refugio humano en un mundo dominado por IA corporativas.",
-    director: "Samuel Gómez",
-    cast: ["Andrea Xol", "Daniel Marroquín"],
-    maturityRating: "13+",
-    type: "movie",
-    videoUrl: "",
-  },
-  {
-    id: "m6",
-    title: "El Último Huipil",
-    year: 2023,
-    duration: "1h 29min",
-    poster: "https://picsum.photos/seed/huip6/300/450",
-    backdrop: "https://picsum.photos/seed/huip6b/1280/720",
-    rating: 9.1,
-    votes: 3340,
-    genre: ["drama", "documental"],
-    description: "La historia de una tejedora de Nebaj cuyo arte corre el riesgo de desaparecer con ella.",
-    director: "Rosa Mendoza",
-    cast: ["Petrona Laynez"],
-    maturityRating: "G",
-    type: "movie",
-    videoUrl: "",
-  },
-  {
-    id: "s1",
-    title: "Horizontes",
-    year: 2024,
-    duration: "48min/ep",
-    poster: "https://picsum.photos/seed/hor_s1/300/450",
-    backdrop: "https://picsum.photos/seed/hor_s1b/1280/720",
-    rating: 8.4,
-    votes: 9210,
-    badge: "Nueva temporada",
-    genre: ["drama", "thriller"],
-    description: "Una fiscal incorruptible enfrenta una red de corrupción que llega hasta los más altos niveles del poder guatemalteco.",
-    director: "Claudia Fuentes",
-    cast: ["Patricia Ramos", "Eduardo Lima", "Silvia Bac"],
-    maturityRating: "16+",
-    type: "series",
-    seasons: 2,
-    episodes: 18,
-    videoUrl: "",
-  },
-  {
-    id: "s2",
-    title: "Xibalbá",
-    year: 2025,
-    duration: "35min/ep",
-    poster: "https://picsum.photos/seed/xib_s2/300/450",
-    backdrop: "https://picsum.photos/seed/xib_s2b/1280/720",
-    rating: 7.9,
-    votes: 5670,
-    genre: ["fantasia", "terror"],
-    description: "Seis jóvenes descubren que los mitos del inframundo maya son más reales de lo que pensaban.",
-    director: "Iván Coy",
-    cast: ["Jennifer Xó", "Raúl Caal", "Mónica Tzul"],
-    maturityRating: "13+",
-    type: "series",
-    seasons: 1,
-    episodes: 8,
-    videoUrl: "",
-  },
-  {
-    id: "s3",
-    title: "Barrio Central",
-    year: 2023,
-    duration: "28min/ep",
-    poster: "https://picsum.photos/seed/bar_s3/300/450",
-    backdrop: "https://picsum.photos/seed/bar_s3b/1280/720",
-    rating: 7.3,
-    votes: 4100,
-    genre: ["comedia", "drama"],
-    description: "Comedia de situación sobre los habitantes de un vecindario de la Ciudad de Guatemala.",
-    director: "Luis Cifuentes",
-    cast: ["Mario Polanco", "Wendy Asencio", "Abel Cux"],
-    maturityRating: "PG",
-    type: "series",
-    seasons: 3,
-    episodes: 36,
-    videoUrl: "",
-  },
-]
+const BACKEND_GENRE_LABELS: Record<string, string> = {
+  accion: "Acción",
+  drama: "Drama",
+  comedia: "Comedia",
+  terror: "Terror",
+  "ciencia-ficcion": "Ciencia Ficción",
+  romance: "Romance",
+  animacion: "Animación",
+  documental: "Documental",
+  thriller: "Thriller",
+  fantasia: "Fantasía",
+}
 
-const MOCK_PREMIERES: ScheduledPremiere[] = [
-  {
-    id: "p1",
-    movieId: "m5",
-    title: "Neon Tikal",
-    premiereDate: "2026-06-20",
-    premiereTime: "20:00",
-    status: "scheduled",
-  },
-  {
-    id: "p2",
-    movieId: "s2",
-    title: "Xibalbá — Temporada 2",
-    premiereDate: "2026-07-04",
-    premiereTime: "21:00",
-    status: "scheduled",
-  },
-  {
-    id: "p3",
-    movieId: "m1",
-    title: "Codigo Quetzal — Reestreno 4K",
-    premiereDate: "2026-06-28",
-    premiereTime: "19:30",
-    status: "scheduled",
-  },
-  {
-    id: "p4",
-    movieId: "s1",
-    title: "Horizontes — Temporada 3",
-    premiereDate: "2026-05-10",
-    premiereTime: "20:00",
-    status: "passed",
-  },
-]
+type LocalMovieFields = Pick<
+  Movie,
+  "backdrop" | "director" | "badge" | "cast" | "videoUrl" | "videoUrls" | "seasons" | "episodes" | "episodeList"
+>
 
-const MOCK_AUDIT: AuditEntry[] = [
-  {
-    id: "a1",
-    timestamp: "2026-06-10T14:23:11.000Z",
-    action: "CREAR_PELICULA",
-    entityId: "m5",
-    entityTitle: "Neon Tikal",
-    user: "admin@quetxaltv.gt",
-    details: "Creado con badge Pre-estreno",
+const ADMIN_CONTENT_EXTRAS_KEY = "quetxal-admin-content-extras"
+
+const FRONTEND_GENRE_KEYS = Object.keys(GENRE_LABELS) as Genre[]
+const GENRE_KEY_BY_LABEL = Object.entries(GENRE_LABELS).reduce<Record<string, Genre>>(
+  (acc, [key, label]) => {
+    acc[normalizeGenreText(label)] = key as Genre
+    return acc
   },
-  {
-    id: "a2",
-    timestamp: "2026-06-10T14:31:05.000Z",
-    action: "PROGRAMAR_ESTRENO",
-    entityId: "p1",
-    entityTitle: "Neon Tikal",
-    user: "admin@quetxaltv.gt",
-    details: "2026-06-20 a las 20:00",
-  },
-  {
-    id: "a3",
-    timestamp: "2026-06-09T09:05:44.000Z",
-    action: "EDITAR_SERIE",
-    entityId: "s1",
-    entityTitle: "Horizontes",
-    user: "content@quetxaltv.gt",
-    details: "Actualizado badge a 'Nueva temporada'",
-  },
-  {
-    id: "a4",
-    timestamp: "2026-06-08T17:12:30.000Z",
-    action: "CREAR_SERIE",
-    entityId: "s2",
-    entityTitle: "Xibalbá",
-    user: "admin@quetxaltv.gt",
-    details: "Serie agregada al catalogo",
-  },
-  {
-    id: "a5",
-    timestamp: "2026-06-07T11:45:00.000Z",
-    action: "ELIMINAR_PELICULA",
-    entityId: "m_old",
-    entityTitle: "Prueba Draft",
-    user: "admin@quetxaltv.gt",
-    details: "Contenido de prueba eliminado",
-  },
-  {
-    id: "a6",
-    timestamp: "2026-06-06T15:20:18.000Z",
-    action: "PROGRAMAR_ESTRENO",
-    entityId: "p2",
-    entityTitle: "Xibalbá — Temporada 2",
-    user: "content@quetxaltv.gt",
-    details: "2026-07-04 a las 21:00",
-  },
-  {
-    id: "a7",
-    timestamp: "2026-06-05T08:55:02.000Z",
-    action: "EDITAR_PELICULA",
-    entityId: "m4",
-    entityTitle: "Corazón de Maíz",
-    user: "content@quetxaltv.gt",
-    details: "Actualizada descripcion y reparto",
-  },
-  {
-    id: "a8",
-    timestamp: "2026-06-04T13:00:00.000Z",
-    action: "ELIMINAR_ESTRENO",
-    entityId: "p_old",
-    entityTitle: "Barrio Central — Especial",
-    user: "admin@quetxaltv.gt",
-    details: "Estreno cancelado por produccion",
-  },
-]
+  {}
+)
+
+function normalizeGenreText(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+}
+
+function normalizeRoleText(value?: string) {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+}
+
+function mapGenreToFrontend(genre: string): Genre | string {
+  const normalized = normalizeGenreText(genre)
+  if (FRONTEND_GENRE_KEYS.includes(normalized as Genre)) return normalized as Genre
+  return GENRE_KEY_BY_LABEL[normalized] ?? genre
+}
+
+function mapGenreToBackend(genre: string) {
+  const normalized = mapGenreToFrontend(genre)
+  return BACKEND_GENRE_LABELS[normalized] ?? genre
+}
+
+function getLocalMovieExtras(): Record<string, Partial<LocalMovieFields>> {
+  if (typeof window === "undefined") return {}
+  try {
+    return JSON.parse(localStorage.getItem(ADMIN_CONTENT_EXTRAS_KEY) || "{}")
+  } catch {
+    return {}
+  }
+}
+
+function saveLocalMovieExtras(id: string, data: Omit<Movie, "id">) {
+  if (typeof window === "undefined") return
+  const extras = getLocalMovieExtras()
+  extras[id] = {
+    backdrop: data.backdrop,
+    director: data.director,
+    badge: data.badge,
+    cast: data.cast,
+    videoUrl: data.videoUrl,
+    videoUrls: data.videoUrls,
+    seasons: data.seasons,
+    episodes: data.episodes,
+    episodeList: data.episodeList,
+  }
+  localStorage.setItem(ADMIN_CONTENT_EXTRAS_KEY, JSON.stringify(extras))
+}
+
+function deleteLocalMovieExtras(id: string) {
+  if (typeof window === "undefined") return
+  const extras = getLocalMovieExtras()
+  delete extras[id]
+  localStorage.setItem(ADMIN_CONTENT_EXTRAS_KEY, JSON.stringify(extras))
+}
+
+function mergeLocalFields(movie: Movie, existing?: Movie | null): Movie {
+  const localExtras = getLocalMovieExtras()[movie.id] ?? {}
+  return {
+    ...movie,
+    rating: existing?.rating ?? movie.rating,
+    votes: existing?.votes ?? movie.votes,
+    backdrop: localExtras.backdrop ?? existing?.backdrop ?? movie.backdrop,
+    director: movie.director ?? localExtras.director ?? existing?.director,
+    badge: localExtras.badge ?? existing?.badge ?? movie.badge,
+    cast: movie.cast ?? localExtras.cast ?? existing?.cast,
+    videoUrl: localExtras.videoUrl ?? existing?.videoUrl ?? movie.videoUrl,
+    videoUrls: localExtras.videoUrls ?? existing?.videoUrls ?? movie.videoUrls,
+    seasons: movie.seasons ?? localExtras.seasons ?? existing?.seasons,
+    episodes: movie.episodes ?? localExtras.episodes ?? existing?.episodes,
+    episodeList: movie.episodeList ?? localExtras.episodeList ?? existing?.episodeList,
+  }
+}
+
+function mapToMovie(c: CatalogContent, existing?: Movie | null): Movie {
+  const isPelicula = c.tipo_contenido === "pelicula"
+  const reparto = c.reparto ?? []
+  const temporadas = c.temporadas ?? []
+  const director = reparto.find((person) => normalizeRoleText(person.rol_nombre).includes("director"))
+  const cast = reparto
+    .filter((person) => !normalizeRoleText(person.rol_nombre).includes("director"))
+    .map((person) => person.nombre)
+    .filter(Boolean)
+  const episodeList = temporadas.flatMap((season) =>
+    (season.episodios ?? []).map((episode) => ({
+      season: season.numero_temporada,
+      episode: episode.numero_episodio,
+      title: episode.titulo,
+      videoUrl: "",
+    }))
+  )
+
+  return mergeLocalFields({
+    id: c.id,
+    title: c.titulo,
+    year: c.anio_estreno,
+    duration: `${c.duracion_minutos} min`,
+    poster: c.url_poster,
+    backdrop: c.url_poster,
+    rating: 0,
+    votes: 0,
+    genre: (c.generos || []).filter(Boolean).map(mapGenreToFrontend),
+    description: c.sinopsis,
+    maturityRating: c.clasificacion_edad,
+    type: isPelicula ? "movie" : "series",
+    director: director?.nombre,
+    cast: cast.length > 0 ? cast : undefined,
+    seasons: temporadas.length || undefined,
+    episodes: episodeList.length || undefined,
+    episodeList: episodeList.length > 0 ? episodeList : undefined,
+  }, existing)
+}
+
+function mapToBackendMovie(data: Omit<Movie, "id">) {
+  const durationMins = parseInt(data.duration) || 0
+  return {
+    titulo: data.title,
+    sinopsis: data.description,
+    tipo_contenido: data.type === "movie" ? "pelicula" : "serie",
+    anio_estreno: data.year,
+    duracion_minutos: durationMins,
+    clasificacion_edad: data.maturityRating,
+    url_poster: data.poster,
+    generos: data.genre.map(mapGenreToBackend),
+  }
+}
+
+function mapToScheduledPremiere(c: CatalogContent): ScheduledPremiere {
+  let premiereDate = ""
+  let premiereTime = "20:00"
+  if (c.fecha_estreno_disponible) {
+    const d = new Date(c.fecha_estreno_disponible)
+    premiereDate = d.toISOString().slice(0, 10)
+    premiereTime = d.toTimeString().slice(0, 5)
+  }
+  return {
+    id: c.id,
+    movieId: c.id,
+    title: c.titulo,
+    premiereDate,
+    premiereTime,
+    status: "scheduled",
+  }
+}
+
+const BACKEND_ACTION_MAP: Record<string, AuditAction> = {
+  CREATE: "CREAR_PELICULA",
+  UPDATE: "EDITAR_PELICULA",
+  SCHEDULE: "PROGRAMAR_ESTRENO",
+  PUBLISH: "EDITAR_PELICULA",
+  DELETE: "ELIMINAR_PELICULA",
+}
+
+function mapToAuditEntry(e: AuditLogEntry): AuditEntry {
+  let title = ""
+  let type = ""
+  try {
+    const cambios = JSON.parse(e.resumen_cambios)
+    title = cambios.titulo || cambios.titulo_nuevo || cambios.titulo_anterior || ""
+    type = cambios.tipo_contenido || cambios.tipo_contenido_nuevo || cambios.tipo_contenido_anterior || ""
+  } catch {}
+  let action = BACKEND_ACTION_MAP[e.accion] || "EDITAR_PELICULA"
+  if (type === "serie") {
+    if (action === "CREAR_PELICULA") action = "CREAR_SERIE"
+    if (action === "EDITAR_PELICULA") action = "EDITAR_SERIE"
+    if (action === "ELIMINAR_PELICULA") action = "ELIMINAR_SERIE"
+  }
+  return {
+    id: e.id,
+    timestamp: e.creado_en,
+    action,
+    tableAffected: e.tabla_afectada || "contenido",
+    entityId: e.contenido_id,
+    entityTitle: title || e.contenido_id,
+    user: e.usuario_admin_nombre || e.usuario_admin_id.slice(0, 8) + "...",
+    previousState: e.estado_anterior || "-",
+    newState: e.estado_nuevo || "-",
+    details: e.resumen_cambios || e.accion,
+  }
+}
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 
@@ -317,96 +271,219 @@ interface AdminContextValue {
   movies: Movie[]
   scheduledPremieres: ScheduledPremiere[]
   auditLog: AuditEntry[]
-  addMovie(data: Omit<Movie, "id">): void
-  updateMovie(id: string, data: Omit<Movie, "id">): void
-  deleteMovie(id: string): void
-  addPremiere(data: Omit<ScheduledPremiere, "id">): void
-  updatePremiere(id: string, data: Omit<ScheduledPremiere, "id">): void
-  deletePremiere(id: string): void
+  loading: boolean
+  addMovie(data: Omit<Movie, "id">): Promise<void>
+  updateMovie(id: string, data: Omit<Movie, "id">): Promise<void>
+  deleteMovie(id: string): Promise<void>
+  addPremiere(data: Omit<ScheduledPremiere, "id">): Promise<void>
+  updatePremiere(id: string, data: Omit<ScheduledPremiere, "id">): Promise<void>
+  deletePremiere(id: string): Promise<void>
+  publishScheduled(contentId?: string): Promise<void>
+  refreshContent(): Promise<void>
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null)
 
-function log(
-  prev: AuditEntry[],
-  action: AuditAction,
-  entityId: string,
-  entityTitle: string,
-  details?: string
-): AuditEntry[] {
-  const entry: AuditEntry = {
-    id: crypto.randomUUID(),
-    timestamp: new Date().toISOString(),
-    action,
-    entityId,
-    entityTitle,
-    user: "admin@quetxaltv.gt",
-    details,
-  }
-  return [entry, ...prev]
-}
-
 export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const [movies, setMovies] = useState<Movie[]>(MOCK_MOVIES)
-  const [scheduledPremieres, setPremieres] = useState<ScheduledPremiere[]>(MOCK_PREMIERES)
-  const [auditLog, setAuditLog] = useState<AuditEntry[]>(MOCK_AUDIT)
+  const [movies, setMovies] = useState<Movie[]>([])
+  const [auditLog, setAuditLog] = useState<AuditEntry[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Keep catalog metadata (estado_publicacion, fecha_estreno) mapped by movie id
+  const [catalogMap, setCatalogMap] = useState<Map<string, CatalogContent>>(new Map())
+
+  const refreshContent = useCallback(async () => {
+    try {
+      const res = await apiListAllContent(1, 200)
+      if (res.success) {
+        const items = res.data || []
+        setMovies((prev) =>
+          items.map((item) => mapToMovie(item, prev.find((movie) => movie.id === item.id)))
+        )
+        const map = new Map<string, CatalogContent>()
+        items.forEach((c) => map.set(c.id, c))
+        setCatalogMap(map)
+      }
+    } catch {
+      // Keep current state on error
+    }
+  }, [])
+
+  const refreshAudit = useCallback(async () => {
+    try {
+      const res = await apiGetAuditLog({ page: 1, limit: 100 })
+      if (res.success) {
+        setAuditLog((res.data || []).map(mapToAuditEntry))
+      }
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function bootstrap() {
+      setLoading(true)
+      await Promise.all([refreshContent(), refreshAudit()])
+      if (!cancelled) setLoading(false)
+    }
+    bootstrap()
+    return () => { cancelled = true }
+  }, [refreshContent, refreshAudit])
+
+  const scheduledPremieres = useMemo(() => {
+    const result: ScheduledPremiere[] = []
+    catalogMap.forEach((c) => {
+      if (c.estado_publicacion === "programado") {
+        result.push(mapToScheduledPremiere(c))
+      }
+    })
+    return result.sort(
+      (a, b) =>
+        new Date(`${a.premiereDate}T${a.premiereTime}`).getTime() -
+        new Date(`${b.premiereDate}T${b.premiereTime}`).getTime()
+    )
+  }, [catalogMap])
+
+  const addMovie = useCallback(async (data: Omit<Movie, "id">) => {
+    const backend = mapToBackendMovie(data)
+    const res = await apiCreateContent(backend)
+    if (!res.success || !res.data) {
+      throw new Error(res.error_message || "No se pudo crear el contenido")
+    }
+    saveLocalMovieExtras(res.data.id, data)
+    setMovies((prev) => [...prev, mapToMovie(res.data, { id: res.data!.id, ...data })])
+    setCatalogMap((prev) => {
+      const next = new Map(prev)
+      next.set(res.data!.id, res.data!)
+      return next
+    })
+    refreshAudit()
+  }, [refreshAudit])
+
+  const updateMovie = useCallback(async (id: string, data: Omit<Movie, "id">) => {
+    const backend = mapToBackendMovie(data)
+    const res = await apiUpdateContent(id, backend)
+    if (!res.success || !res.data) {
+      throw new Error(res.error_message || "No se pudo actualizar el contenido")
+    }
+    saveLocalMovieExtras(id, data)
+    setMovies((prev) => prev.map((m) => (m.id === id ? mapToMovie(res.data!, { id, ...data }) : m)))
+    setCatalogMap((prev) => {
+      const next = new Map(prev)
+      next.set(id, res.data!)
+      return next
+    })
+    refreshAudit()
+  }, [refreshAudit])
+
+  const deleteMovie = useCallback(async (id: string) => {
+    const res = await apiDeleteContent(id)
+    if (!res.success) {
+      throw new Error(res.error_message || "No se pudo eliminar el contenido")
+    }
+
+    setMovies((prev) => prev.filter((m) => m.id !== id))
+    deleteLocalMovieExtras(id)
+    setCatalogMap((prev) => {
+      const next = new Map(prev)
+      next.delete(id)
+      return next
+    })
+    refreshAudit()
+  }, [refreshAudit])
+
+  const addPremiere = useCallback(async (data: Omit<ScheduledPremiere, "id">) => {
+    const fullDate = `${data.premiereDate}T${data.premiereTime}:00`
+    const res = await apiScheduleContent(data.movieId, fullDate)
+    if (res.success && res.data) {
+      setCatalogMap((prev) => {
+        const next = new Map(prev)
+        next.set(data.movieId, res.data!)
+        return next
+      })
+      setMovies((prev) =>
+        prev.map((m) => (m.id === data.movieId ? mapToMovie(res.data!) : m))
+      )
+      refreshAudit()
+    }
+  }, [refreshAudit])
+
+  const updatePremiere = useCallback(async (id: string, data: Omit<ScheduledPremiere, "id">) => {
+    const fullDate = `${data.premiereDate}T${data.premiereTime}:00`
+    const res = await apiScheduleContent(id, fullDate)
+    if (res.success && res.data) {
+      setCatalogMap((prev) => {
+        const next = new Map(prev)
+        next.set(id, res.data!)
+        return next
+      })
+      setMovies((prev) =>
+        prev.map((m) => (m.id === id ? mapToMovie(res.data!) : m))
+      )
+      refreshAudit()
+    }
+  }, [refreshAudit])
+
+  const deletePremiere = useCallback(async (id: string) => {
+    const movie = movies.find((m) => m.id === id)
+    if (!movie) {
+      throw new Error("No se encontro el contenido del estreno")
+    }
+
+    const res = await apiUpdateContent(id, {
+      ...mapToBackendMovie(movie),
+      estado_publicacion: "borrador",
+      fecha_estreno_disponible: null,
+    })
+    if (!res.success || !res.data) {
+      throw new Error(res.error_message || "No se pudo eliminar el estreno")
+    }
+
+    setCatalogMap((prev) => {
+      const next = new Map(prev)
+      next.set(id, res.data!)
+      return next
+    })
+    setMovies((prev) =>
+      prev.map((m) => (m.id === id ? mapToMovie(res.data!, m) : m))
+    )
+    refreshAudit()
+  }, [movies, refreshAudit])
+
+  const publishScheduled = useCallback(async (contentId?: string) => {
+    await apiPublishScheduled(contentId)
+    await refreshContent()
+    await refreshAudit()
+  }, [refreshContent, refreshAudit])
 
   const value = useMemo<AdminContextValue>(
     () => ({
       movies,
       scheduledPremieres,
       auditLog,
-
-      addMovie(data) {
-        const id = crypto.randomUUID()
-        setMovies((prev) => [...prev, { ...data, id }])
-        setAuditLog((prev) =>
-          log(prev, data.type === "movie" ? "CREAR_PELICULA" : "CREAR_SERIE", id, data.title)
-        )
-      },
-
-      updateMovie(id, data) {
-        setMovies((prev) => prev.map((m) => (m.id === id ? { ...data, id } : m)))
-        setAuditLog((prev) =>
-          log(prev, data.type === "movie" ? "EDITAR_PELICULA" : "EDITAR_SERIE", id, data.title)
-        )
-      },
-
-      deleteMovie(id) {
-        const movie = movies.find((m) => m.id === id)
-        setMovies((prev) => prev.filter((m) => m.id !== id))
-        setAuditLog((prev) =>
-          log(
-            prev,
-            movie?.type === "movie" ? "ELIMINAR_PELICULA" : "ELIMINAR_SERIE",
-            id,
-            movie?.title ?? id
-          )
-        )
-      },
-
-      addPremiere(data) {
-        const id = crypto.randomUUID()
-        setPremieres((prev) => [...prev, { ...data, id }])
-        setAuditLog((prev) =>
-          log(prev, "PROGRAMAR_ESTRENO", id, data.title, `${data.premiereDate} a las ${data.premiereTime}`)
-        )
-      },
-
-      updatePremiere(id, data) {
-        setPremieres((prev) => prev.map((p) => (p.id === id ? { ...data, id } : p)))
-        setAuditLog((prev) => log(prev, "EDITAR_ESTRENO", id, data.title))
-      },
-
-      deletePremiere(id) {
-        const premiere = scheduledPremieres.find((p) => p.id === id)
-        setPremieres((prev) => prev.filter((p) => p.id !== id))
-        setAuditLog((prev) =>
-          log(prev, "ELIMINAR_ESTRENO", id, premiere?.title ?? id)
-        )
-      },
+      loading,
+      addMovie,
+      updateMovie,
+      deleteMovie,
+      addPremiere,
+      updatePremiere,
+      deletePremiere,
+      publishScheduled,
+      refreshContent,
     }),
-    [movies, scheduledPremieres, auditLog]
+    [
+      movies,
+      scheduledPremieres,
+      auditLog,
+      loading,
+      addMovie,
+      updateMovie,
+      deleteMovie,
+      addPremiere,
+      updatePremiere,
+      deletePremiere,
+      publishScheduled,
+      refreshContent,
+    ]
   )
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>

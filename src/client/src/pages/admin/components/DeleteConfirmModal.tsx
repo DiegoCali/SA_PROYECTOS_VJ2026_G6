@@ -1,10 +1,11 @@
 import { motion, AnimatePresence } from "framer-motion"
 import { Trash2, AlertTriangle } from "lucide-react"
+import { useState } from "react"
 
 interface DeleteConfirmModalProps {
   open: boolean
   onClose: () => void
-  onConfirm: () => void
+  onConfirm: () => void | Promise<void>
   title: string
 }
 
@@ -14,6 +15,23 @@ export default function DeleteConfirmModal({
   onConfirm,
   title,
 }: DeleteConfirmModalProps) {
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState("")
+
+  const handleConfirm = async () => {
+    if (deleting) return
+    setDeleting(true)
+    setError("")
+    try {
+      await onConfirm()
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo eliminar el contenido")
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return (
     <AnimatePresence>
       {open && (
@@ -48,21 +66,21 @@ export default function DeleteConfirmModal({
             <div className="mt-5 flex gap-3">
               <button
                 onClick={onClose}
+                disabled={deleting}
                 className="flex-1 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
               >
                 Cancelar
               </button>
               <button
-                onClick={() => {
-                  onConfirm()
-                  onClose()
-                }}
+                onClick={() => void handleConfirm()}
+                disabled={deleting}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground transition-colors hover:bg-destructive/90"
               >
                 <Trash2 className="h-4 w-4" />
-                Eliminar
+                {deleting ? "Eliminando..." : "Eliminar"}
               </button>
             </div>
+            {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
           </motion.div>
         </div>
       )}

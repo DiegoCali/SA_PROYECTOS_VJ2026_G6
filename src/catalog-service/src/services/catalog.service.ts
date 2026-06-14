@@ -43,7 +43,7 @@ export async function searchContent({ q, tipo, genero, anio_desde, anio_hasta }:
     FROM contenido c
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
     LEFT JOIN generos g ON cg.genero_id = g.id
-    WHERE c.estado_publicacion = 'published'
+    WHERE c.estado_publicacion = 'publicado'
       AND c.eliminado_en IS NULL
       AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
   `;
@@ -103,7 +103,7 @@ export async function getContentDetail({ id }: { id: string }) {
     LEFT JOIN contenido_generos cg ON c.id = cg.contenido_id
     LEFT JOIN generos g ON cg.genero_id = g.id
     WHERE c.id = $1
-      AND c.estado_publicacion = 'published'
+      AND c.estado_publicacion = 'publicado'
       AND c.eliminado_en IS NULL
       AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
     GROUP BY c.id`,
@@ -163,7 +163,7 @@ export async function getContentDetail({ id }: { id: string }) {
 
   return {
     success: true,
-    data: content,
+    data: normalizeDates(content),
   };
 }
 
@@ -197,7 +197,7 @@ export async function createContent(data: {
         data.clasificacion_edad,
         data.url_poster,
         data.fecha_estreno_disponible || null,
-        data.fecha_estreno_disponible ? 'scheduled' : 'draft',
+        data.fecha_estreno_disponible ? 'programado' : 'borrador',
       ]
     );
 
@@ -224,7 +224,7 @@ export async function createContent(data: {
     );
     content.generos = generosResult.rows[0]?.generos || [];
 
-    return { success: true, data: content };
+    return { success: true, data: normalizeDates(content) };
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error in createContent:', error);
@@ -244,6 +244,7 @@ export async function updateContent(id: string, data: {
   url_poster?: string;
   generos?: string[];
   fecha_estreno_disponible?: string;
+  estado_publicacion?: string;
   admin_user_id?: string;
 }) {
   const client = await pool.connect();
@@ -270,6 +271,7 @@ export async function updateContent(id: string, data: {
       ['clasificacion_edad', data.clasificacion_edad],
       ['url_poster', data.url_poster],
       ['fecha_estreno_disponible', data.fecha_estreno_disponible],
+      ['estado_publicacion', data.estado_publicacion],
     ];
 
     for (const [col, val] of updatableFields) {
@@ -312,7 +314,7 @@ export async function updateContent(id: string, data: {
       [id]
     );
 
-    return { success: true, data: contentResult.rows[0] };
+    return { success: true, data: normalizeDates(contentResult.rows[0]) };
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error in updateContent:', error);
@@ -329,7 +331,7 @@ export async function deleteContent(id: string) {
 
     const result = await client.query(
       `UPDATE contenido
-       SET estado_publicacion = 'deleted', eliminado_en = NOW(), actualizado_en = NOW()
+       SET estado_publicacion = 'eliminado', eliminado_en = NOW(), actualizado_en = NOW()
        WHERE id = $1 AND eliminado_en IS NULL`,
       [id]
     );
@@ -359,7 +361,7 @@ export async function deleteContentAsAdmin(id: string, adminUserId?: string) {
 
     const result = await client.query(
       `UPDATE contenido
-       SET estado_publicacion = 'deleted', eliminado_en = NOW(), actualizado_en = NOW()
+       SET estado_publicacion = 'eliminado', eliminado_en = NOW(), actualizado_en = NOW()
        WHERE id = $1 AND eliminado_en IS NULL`,
       [id]
     );
@@ -388,7 +390,7 @@ export async function scheduleContent(id: string, fechaEstreno: string, adminUse
 
     const result = await client.query(
       `UPDATE contenido
-       SET estado_publicacion = 'scheduled',
+       SET estado_publicacion = 'programado',
            fecha_estreno_disponible = $1::TIMESTAMP,
            actualizado_en = NOW()
        WHERE id = $2 AND eliminado_en IS NULL`,
@@ -413,7 +415,7 @@ export async function scheduleContent(id: string, fechaEstreno: string, adminUse
       [id]
     );
 
-    return { success: true, data: contentResult.rows[0] };
+    return { success: true, data: normalizeDates(contentResult.rows[0]) };
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error in scheduleContent:', error);
@@ -434,10 +436,10 @@ export async function publishScheduledContent(id?: string, adminUserId?: string)
 
     if (id) {
       queryText = `UPDATE contenido
-                   SET estado_publicacion = 'published',
+                   SET estado_publicacion = 'publicado',
                        publicado_en = COALESCE(publicado_en, NOW()),
                        actualizado_en = NOW()
-                   WHERE estado_publicacion = 'scheduled'
+                   WHERE estado_publicacion = 'programado'
                      AND fecha_estreno_disponible IS NOT NULL
                      AND fecha_estreno_disponible <= NOW()
                      AND eliminado_en IS NULL
@@ -445,10 +447,10 @@ export async function publishScheduledContent(id?: string, adminUserId?: string)
       params = [id];
     } else {
       queryText = `UPDATE contenido
-                   SET estado_publicacion = 'published',
+                   SET estado_publicacion = 'publicado',
                        publicado_en = COALESCE(publicado_en, NOW()),
                        actualizado_en = NOW()
-                   WHERE estado_publicacion = 'scheduled'
+                   WHERE estado_publicacion = 'programado'
                      AND fecha_estreno_disponible IS NOT NULL
                      AND fecha_estreno_disponible <= NOW()
                      AND eliminado_en IS NULL`;
@@ -471,7 +473,7 @@ export async function publishScheduledContent(id?: string, adminUserId?: string)
 export async function listAllContent(page = 1, limit = 20, estadoPublicacion?: string) {
   const offset = (page - 1) * limit;
 
-  let countSql = 'SELECT COUNT(*) as total FROM contenido';
+  let countSql = 'SELECT COUNT(*) as total FROM contenido c';
   let dataSql = `
     SELECT c.id, c.titulo, c.sinopsis, c.tipo_contenido, c.anio_estreno,
            c.duracion_minutos, c.clasificacion_edad, c.url_poster,
@@ -489,6 +491,8 @@ export async function listAllContent(page = 1, limit = 20, estadoPublicacion?: s
   if (estadoPublicacion) {
     whereClause += ` AND c.estado_publicacion = $1`;
     params.push(estadoPublicacion);
+  } else {
+    whereClause += ` AND c.eliminado_en IS NULL`;
   }
 
   countSql += whereClause;
@@ -501,10 +505,64 @@ export async function listAllContent(page = 1, limit = 20, estadoPublicacion?: s
     pool.query(dataSql, params),
   ]);
 
+  const rows = await Promise.all(dataResult.rows.map(async (row: any) => {
+    const repartoResult = await pool.query(
+      `SELECT p.id, p.nombre, rc.rol_nombre, rc.personaje_nombre
+       FROM reparto_contenido rc
+       JOIN personas p ON rc.reparto_id = p.id
+       WHERE rc.contenido_id = $1
+       ORDER BY rc.rol_nombre, p.nombre`,
+      [row.id]
+    );
+
+    let temporadas: any[] = [];
+    if (row.tipo_contenido === 'serie') {
+      const temporadasResult = await pool.query(
+        `SELECT id, numero_temporada, titulo, anio_estreno
+         FROM temporadas
+         WHERE contenido_id = $1
+         ORDER BY numero_temporada`,
+        [row.id]
+      );
+
+      temporadas = await Promise.all(temporadasResult.rows.map(async (temporada: any) => {
+        const episodiosResult = await pool.query(
+          `SELECT id, numero_episodio, titulo, sinopsis
+           FROM episodios
+           WHERE temporada_id = $1
+           ORDER BY numero_episodio`,
+          [temporada.id]
+        );
+        return { ...temporada, episodios: episodiosResult.rows };
+      }));
+    }
+
+    return {
+      ...row,
+      reparto: repartoResult.rows,
+      temporadas,
+      fecha_estreno_disponible: row.fecha_estreno_disponible instanceof Date
+        ? row.fecha_estreno_disponible.toISOString()
+        : row.fecha_estreno_disponible,
+      publicado_en: row.publicado_en instanceof Date
+        ? row.publicado_en.toISOString()
+        : row.publicado_en,
+      creado_en: row.creado_en instanceof Date
+        ? row.creado_en.toISOString()
+        : row.creado_en,
+      actualizado_en: row.actualizado_en instanceof Date
+        ? row.actualizado_en.toISOString()
+        : row.actualizado_en,
+      eliminado_en: row.eliminado_en instanceof Date
+        ? row.eliminado_en.toISOString()
+        : row.eliminado_en,
+    };
+  }));
+
   return {
     success: true,
     total: parseInt(countResult.rows[0]?.total || '0', 10),
-    data: dataResult.rows,
+    data: rows,
   };
 }
 
@@ -522,7 +580,7 @@ export async function getAuditLog(filters: {
 
   let countSql = 'SELECT COUNT(*) as total FROM auditoria_contenido a';
   let dataSql = `
-    SELECT a.id, a.contenido_id, a.usuario_admin_id, a.accion,
+    SELECT a.id, a.tabla_afectada, a.contenido_id, a.usuario_admin_id, a.accion,
            a.estado_anterior, a.estado_nuevo, a.resumen_cambios::text AS resumen_cambios, a.creado_en::text AS creado_en
     FROM auditoria_contenido a
   `;
@@ -572,4 +630,18 @@ export async function getAuditLog(filters: {
     data: dataResult.rows,
     total: parseInt(countResult.rows[0]?.total || '0', 10),
   };
+}
+
+function normalizeDates(obj: any): any {
+  if (obj === null || obj === undefined) return obj;
+  if (obj instanceof Date) return obj.toISOString();
+  if (Array.isArray(obj)) return obj.map(normalizeDates);
+  if (typeof obj === 'object') {
+    const result: any = {};
+    for (const key of Object.keys(obj)) {
+      result[key] = normalizeDates(obj[key]);
+    }
+    return result;
+  }
+  return obj;
 }

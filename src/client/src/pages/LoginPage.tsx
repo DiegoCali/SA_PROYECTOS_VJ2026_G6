@@ -4,6 +4,7 @@ import { Play, Eye, EyeOff, Mail, Lock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/AuthContext"
+import { validateSession as validateSessionRequest } from "@/api/auth.api"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -21,7 +22,16 @@ export default function LoginPage() {
 
     const result = await login(email, password)
     if (result.success) {
-      navigate("/seleccionar-perfil")
+      try {
+        const session = await validateSessionRequest()
+        if (session.rol === "ADMIN") {
+          navigate("/admin")
+        } else {
+          navigate("/seleccionar-perfil")
+        }
+      } catch {
+        navigate("/seleccionar-perfil")
+      }
     } else {
       setError(result.error ?? "Error al iniciar sesion")
     }

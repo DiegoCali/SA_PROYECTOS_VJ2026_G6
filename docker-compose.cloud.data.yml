@@ -27,6 +27,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
 
   subscription-service-db:
@@ -45,6 +46,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
 
   catalog-service-db:
@@ -63,6 +65,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
 
   rating-service-db:
@@ -81,6 +84,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
 
   history-service-db:
@@ -99,6 +103,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
 
   notification-service-db:
@@ -117,6 +122,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
 
 volumes:
