@@ -114,6 +114,7 @@ const handlers = {
         url_poster: call.request.url_poster,
         generos: call.request.generos,
         fecha_estreno_disponible: call.request.fecha_estreno_disponible,
+        estado_publicacion: call.request.estado_publicacion,
         admin_user_id: call.request.admin_user_id,
       });
       callback(null, result);

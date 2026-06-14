@@ -1,12 +1,16 @@
 import { Body, Controller, Delete, Get, Headers, HttpException, HttpStatus, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { CatalogClientService } from '../catalog-client/services/catalog-client.service';
+import { AuthClientService } from '../auth-client/services/auth-client.service';
 import type { Request } from 'express';
 
 const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || 'qtv_session';
 
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly catalogClientService: CatalogClientService) {}
+  constructor(
+    private readonly catalogClientService: CatalogClientService,
+    private readonly authClientService: AuthClientService,
+  ) {}
 
   @Post('content')
   async createContent(
@@ -24,7 +28,7 @@ export class AdminController {
       fecha_estreno_disponible?: string;
     },
   ) {
-    const admin = this.requireAdmin(request, authorization);
+    const admin = await this.requireAdmin(request, authorization);
     return this.catalogClientService.createContent({
       ...body,
       admin_user_id: admin.sub,
@@ -46,9 +50,10 @@ export class AdminController {
       url_poster?: string;
       generos?: string[];
       fecha_estreno_disponible?: string;
+      estado_publicacion?: string;
     },
   ) {
-    const admin = this.requireAdmin(request, authorization);
+    const admin = await this.requireAdmin(request, authorization);
     return this.catalogClientService.updateContent(id, {
       ...body,
       admin_user_id: admin.sub,
@@ -61,7 +66,7 @@ export class AdminController {
     @Req() request: Request,
     @Param('id') id: string,
   ) {
-    const admin = this.requireAdmin(request, authorization);
+    const admin = await this.requireAdmin(request, authorization);
     return this.catalogClientService.deleteContent(id, admin.sub);
   }
 
@@ -72,7 +77,7 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: { fecha_estreno_disponible: string },
   ) {
-    const admin = this.requireAdmin(request, authorization);
+    const admin = await this.requireAdmin(request, authorization);
     return this.catalogClientService.scheduleContent(id, body.fecha_estreno_disponible, admin.sub);
   }
 
@@ -82,7 +87,7 @@ export class AdminController {
     @Req() request: Request,
     @Body() body?: { id?: string },
   ) {
-    const admin = this.requireAdmin(request, authorization);
+    const admin = await this.requireAdmin(request, authorization);
     return this.catalogClientService.publishScheduledContent(body?.id, admin.sub);
   }
 
@@ -94,7 +99,7 @@ export class AdminController {
     @Query('limit') limit?: number,
     @Query('estado_publicacion') estadoPublicacion?: string,
   ) {
-    this.requireAdmin(request, authorization);
+    await this.requireAdmin(request, authorization);
     return this.catalogClientService.listAllContent(page || 1, limit || 20, estadoPublicacion);
   }
 
@@ -109,8 +114,8 @@ export class AdminController {
     @Query('page') page?: number,
     @Query('limit') limit?: number,
   ) {
-    this.requireAdmin(request, authorization);
-    return this.catalogClientService.getAuditLog({
+    await this.requireAdmin(request, authorization);
+    const response = await this.catalogClientService.getAuditLog({
       contenido_id: contenidoId,
       accion,
       desde,
@@ -118,34 +123,40 @@ export class AdminController {
       page: page || 1,
       limit: limit || 20,
     });
+
+    if (response.data?.length > 0) {
+      const uniqueIds = [...new Set(response.data.map(e => e.usuario_admin_id).filter(Boolean))];
+      const userMap = new Map<string, string>();
+
+      await Promise.all(uniqueIds.map(async (id) => {
+        try {
+          const user = await this.authClientService.getUser(id);
+          if (user?.name) userMap.set(id, user.name);
+        } catch {}
+      }));
+
+      response.data = response.data.map(e => ({
+        ...e,
+        usuario_admin_nombre: userMap.get(e.usuario_admin_id) || e.usuario_admin_id.slice(0, 8) + '...',
+      }));
+    }
+
+    return response;
   }
 
-  private requireAdmin(request: Request, authorization = '') {
+  private async requireAdmin(request: Request, authorization = '') {
     const token = this.extractToken(request, authorization);
-    const payload = this.decodeToken(token);
-    if (payload.rol !== 'ADMIN') {
+    const session = await this.authClientService.validateToken(token);
+
+    if (!session.isValid) {
+      throw new HttpException('Token inválido o expirado', HttpStatus.UNAUTHORIZED);
+    }
+
+    if (session.rol !== 'ADMIN') {
       throw new HttpException('Acceso denegado: se requiere rol de administrador', HttpStatus.FORBIDDEN);
     }
 
-    return payload;
-  }
-
-  private decodeToken(token: string): { sub: string; rol: string } {
-    try {
-      const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
-      if (!payload.sub) throw new Error('Sin claim sub');
-      return { sub: payload.sub as string, rol: (payload.rol as string) || 'USER' };
-    } catch {
-      throw new HttpException('Token inválido o expirado', HttpStatus.UNAUTHORIZED);
-    }
-  }
-
-  private extractBearerToken(authorization = ''): string {
-    const [scheme, token] = authorization.split(' ');
-    if (scheme !== 'Bearer' || !token) {
-      throw new HttpException('Se requiere token Bearer', HttpStatus.UNAUTHORIZED);
-    }
-    return token;
+    return { sub: session.userId, rol: session.rol };
   }
 
   private extractToken(request: Request, authorization = ''): string {

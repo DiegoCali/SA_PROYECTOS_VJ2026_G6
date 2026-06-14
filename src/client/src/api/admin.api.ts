@@ -1,0 +1,104 @@
+import { apiGet, apiPost, apiPut, apiDelete } from "@/api/client"
+
+export interface CatalogContent {
+  id: string
+  titulo: string
+  sinopsis: string
+  tipo_contenido: string
+  anio_estreno: number
+  duracion_minutos: number
+  clasificacion_edad: string
+  url_poster: string
+  generos: string[]
+  estado_publicacion: string
+  fecha_estreno_disponible: string | null
+  publicado_en: string | null
+  creado_en: string
+  actualizado_en: string
+  eliminado_en: string | null
+  reparto?: { id: string; nombre: string; rol_nombre: string; personaje_nombre: string }[]
+  temporadas?: {
+    id: string
+    numero_temporada: number
+    titulo: string
+    anio_estreno: number
+    episodios?: { id: string; numero_episodio: number; titulo: string; sinopsis: string }[]
+  }[]
+}
+
+export interface AuditLogEntry {
+  id: string
+  tabla_afectada: string
+  contenido_id: string
+  usuario_admin_id: string
+  usuario_admin_nombre?: string
+  accion: string
+  estado_anterior: string
+  estado_nuevo: string
+  resumen_cambios: string
+  creado_en: string
+}
+
+export async function listAllContent(page = 1, limit = 50, estadoPublicacion?: string) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) })
+  if (estadoPublicacion) params.set("estado_publicacion", estadoPublicacion)
+  return apiGet<{ success: boolean; total: number; data: CatalogContent[]; error_message?: string }>(
+    `/api/admin/content?${params}`
+  )
+}
+
+export async function createContent(data: {
+  titulo: string
+  sinopsis: string
+  tipo_contenido: string
+  anio_estreno: number
+  duracion_minutos: number
+  clasificacion_edad: string
+  url_poster: string
+  generos: string[]
+}) {
+  return apiPost<{ success: boolean; data: CatalogContent; error_message?: string }>(
+    "/api/admin/content", data
+  )
+}
+
+export async function updateContent(id: string, data: Record<string, unknown>) {
+  return apiPut<{ success: boolean; data: CatalogContent; error_message?: string }>(
+    `/api/admin/content/${id}`, data
+  )
+}
+
+export async function deleteContent(id: string) {
+  return apiDelete<{ success: boolean; error_message?: string }>(
+    `/api/admin/content/${id}`
+  )
+}
+
+export async function scheduleContent(id: string, fechaEstreno: string) {
+  return apiPost<{ success: boolean; data: CatalogContent; error_message?: string }>(
+    `/api/admin/content/${id}/schedule`, { fecha_estreno_disponible: fechaEstreno }
+  )
+}
+
+export async function publishScheduledContent(contentId?: string) {
+  return apiPost<{ success: boolean; error_message?: string }>(
+    "/api/admin/content/publish-scheduled", contentId ? { id: contentId } : {}
+  )
+}
+
+export async function getAuditLog(params: {
+  contenido_id?: string
+  accion?: string
+  desde?: string
+  hasta?: string
+  page?: number
+  limit?: number
+}) {
+  const qs = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== "") qs.set(k, String(v))
+  })
+  return apiGet<{ success: boolean; data: AuditLogEntry[]; total: number; error_message?: string }>(
+    `/api/admin/audit?${qs}`
+  )
+}

@@ -89,16 +89,27 @@ Tabla `contenido` ampliada con:
 
 Estados válidos:
 
-- `draft`
-- `scheduled`
-- `published`
-- `deleted`
+- `borrador`
+- `programado`
+- `publicado`
+- `eliminado`
 
 Además ya existía:
 
 - `auditoria_contenido`
 - trigger editorial para transiciones de publicación
 - función `publicar_contenido_programado()`
+
+La tabla exclusiva de auditoría editorial de catálogo queda con estos datos clave para el panel administrativo:
+
+- `tabla_afectada`: tabla funcional modificada, por defecto `contenido`
+- `contenido_id`: título afectado
+- `usuario_admin_id`: administrador responsable
+- `accion`: `CREATE | UPDATE | SCHEDULE | PUBLISH | DELETE`
+- `estado_anterior`: estado de publicación previo
+- `estado_nuevo`: estado de publicación posterior
+- `resumen_cambios`: detalle JSONB de metadatos modificados
+- `creado_en`: timestamp exacto del evento
 
 ### Auditoría transaccional agregada
 
@@ -123,6 +134,8 @@ Tablas cubiertas con `AFTER INSERT OR UPDATE`:
 Auditoría específica que se mantiene:
 
 - `auditoria_contenido`
+
+El reporte web de administración consume `GET /api/admin/audit` y muestra explícitamente las columnas `tabla_afectada`, `estado_anterior` y `estado_nuevo`, además de fecha, acción, título y usuario administrador.
 
 ### Nota importante
 
@@ -253,3 +266,33 @@ Regla de responsable:
 - `calificaciones`
 - `notificaciones_correo`
 
+
+## 8. Rutas protegidas del panel admin
+
+Todas estas rutas pasan por `api-gateway` y requieren sesión válida con `rol = ADMIN`. La validación no depende solo de la interfaz: el gateway valida el token contra `auth-service`, por lo que una llamada externa con `curl`, Postman u otro cliente necesita cookie o Bearer token admin real.
+
+- `POST /api/admin/content`: agregar nuevo contenido
+- `PUT /api/admin/content/:id`: actualizar o editar metadatos
+- `DELETE /api/admin/content/:id`: eliminar título
+- `POST /api/admin/content/:id/schedule`: programar estreno
+- `POST /api/admin/content/publish-scheduled`: publicar estrenos programados
+- `GET /api/admin/content`: listar contenido para administración
+- `GET /api/admin/audit`: consultar tabla de auditoría para reportes
+
+Respuestas esperadas de seguridad:
+
+- sin token: `401`
+- token inválido o falsificado: `401`
+- usuario autenticado sin rol admin: `403`
+- usuario con rol admin: acceso permitido
+
+## 9. Reportes y exportación
+
+El módulo `Reportes y Auditoría` permite:
+
+- consultar acciones administrativas registradas
+- filtrar por fecha y tipo de acción
+- buscar por título, usuario, acción, tabla afectada o estado
+- visualizar `tabla_afectada`, `estado_anterior` y `estado_nuevo` como columnas separadas
+- exportar CSV con los campos completos de auditoría
+- exportar PDF con los campos principales de auditoría

@@ -1,13 +1,11 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react"
 import {
   X,
-  Upload,
-  ImageIcon,
+  Link as LinkIcon,
   Film,
   Tv,
   Plus,
   Trash2,
-  Check,
 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import type { Movie, Genre, EpisodeEntry } from "@/types/movie"
@@ -21,7 +19,7 @@ import { cn } from "@/lib/utils"
 interface MovieFormModalProps {
   open: boolean
   onClose: () => void
-  onSubmit: (data: Omit<Movie, "id">) => void
+  onSubmit: (data: Omit<Movie, "id">) => void | Promise<void>
   initialData?: Movie | null
   type: "movie" | "series"
 }
@@ -33,97 +31,16 @@ const MATURITY_RATINGS = ["G", "PG", "PG-13", "13+", "16+", "18+"]
 
 const labelCls = "mb-1.5 block text-xs font-semibold text-foreground"
 
-// ─── FileUploadZone (memoized) ────────────────────────────────────────────────
-
-interface FileUploadZoneProps {
-  label: string
-  accept: string
-  icon: React.ElementType
-  preview?: string
-  onFile: (file: File, url: string) => void
-  hint: string
-  error?: string
-  aspect?: string
-  loaded?: boolean
+function parseDurationMins(duration?: string) {
+  if (!duration) return ""
+  const hourMatch = duration.match(/(\d+)\s*h/i)
+  const minuteMatch = duration.match(/(\d+)\s*min/i)
+  if (hourMatch || minuteMatch) {
+    return String((parseInt(hourMatch?.[1] ?? "0") * 60) + parseInt(minuteMatch?.[1] ?? "0"))
+  }
+  const minutes = parseInt(duration)
+  return Number.isFinite(minutes) && minutes > 0 ? String(minutes) : ""
 }
-
-const FileUploadZone = memo(function FileUploadZone({
-  label,
-  accept,
-  icon: Icon,
-  preview,
-  onFile,
-  hint,
-  error,
-  aspect,
-  loaded,
-}: FileUploadZoneProps) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
-
-  const handleFiles = useCallback(
-    (files: FileList | null) => {
-      const file = files?.[0]
-      if (!file) return
-      onFile(file, URL.createObjectURL(file))
-    },
-    [onFile]
-  )
-
-  const isImage = accept.startsWith("image")
-  const hasImagePreview = isImage && preview
-
-  return (
-    <div>
-      <label className={labelCls}>{label}</label>
-      <div
-        onClick={() => inputRef.current?.click()}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => { e.preventDefault(); setDragging(false); handleFiles(e.dataTransfer.files) }}
-        className={cn(
-          "relative flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed transition-colors",
-          aspect,
-          dragging
-            ? "border-primary bg-primary/5"
-            : hasImagePreview || loaded
-              ? "border-primary/30 bg-muted/30"
-              : "border-border bg-muted/20 hover:border-primary/50 hover:bg-primary/5"
-        )}
-      >
-        {hasImagePreview ? (
-          <img src={preview} alt="preview" className="h-full w-full object-cover" />
-        ) : loaded ? (
-          <div className="flex flex-col items-center gap-1.5 py-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500/15">
-              <Check className="h-4 w-4 text-green-600" />
-            </div>
-            <p className="text-xs font-medium text-foreground">Archivo cargado</p>
-            <p className="text-[10px] text-muted-foreground">Click para cambiar</p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-1.5 px-2 py-4 text-center">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted">
-              <Icon className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <p className="text-xs font-medium text-foreground">
-              Arrastra o <span className="text-primary">selecciona</span>
-            </p>
-            <p className="text-[10px] text-muted-foreground">{hint}</p>
-          </div>
-        )}
-        <input
-          ref={inputRef}
-          type="file"
-          accept={accept}
-          className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
-        />
-      </div>
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-    </div>
-  )
-})
 
 // ─── EpisodeItem (memoized) ───────────────────────────────────────────────────
 
@@ -138,11 +55,6 @@ const EpisodeItem = memo(function EpisodeItem({
   onUpdate: (index: number, field: keyof EpisodeEntry, value: unknown) => void
   onRemove: (index: number) => void
 }) {
-  const handleVideoFile = useCallback(
-    (_: File, url: string) => { onUpdate(index, "videoUrl", url) },
-    [index, onUpdate]
-  )
-
   return (
     <div className="flex gap-3 rounded-2xl border border-border bg-muted/20 p-3.5">
       {/* Episode number badge */}
@@ -186,14 +98,16 @@ const EpisodeItem = memo(function EpisodeItem({
             />
           </div>
         </div>
-        <FileUploadZone
-          label=""
-          accept="video/*"
-          icon={Film}
-          loaded={!!episode.videoUrl}
-          hint="MP4, MKV, MOV"
-          onFile={handleVideoFile}
-        />
+        <div>
+          <label className={labelCls}>Link del video</label>
+          <Input
+            type="url"
+            value={episode.videoUrl}
+            onChange={(e) => onUpdate(index, "videoUrl", e.target.value)}
+            placeholder="https://..."
+            className="h-8"
+          />
+        </div>
       </div>
     </div>
   )
@@ -238,6 +152,7 @@ export default function MovieFormModal({
   const [maturityRating, setMaturityRating] = useState("PG")
   const [episodeList, setEpisodeList] = useState<EpisodeEntry[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [submitting, setSubmitting] = useState(false)
   const [resetKey, setResetKey] = useState(0)
 
   // ── Uncontrolled refs ──────────────────────────────────────────────────────
@@ -262,12 +177,24 @@ export default function MovieFormModal({
     setMaturityRating(initialData?.maturityRating ?? "PG")
     setEpisodeList(initialData?.episodeList ?? [])
     setErrors({})
+    setSubmitting(false)
   }, [open, initialData])
 
-  // ── Stable handlers ────────────────────────────────────────────────────────
-  const handlePosterFile = useCallback((_: File, url: string) => setPoster(url), [])
-  const handleBackdropFile = useCallback((_: File, url: string) => setBackdrop(url), [])
-  const handleVideoFile = useCallback((_: File, url: string) => setVideoUrl(url), [])
+  useEffect(() => {
+    if (!open) return
+
+    if (titleRef.current) titleRef.current.value = initialData?.title ?? ""
+    if (yearRef.current) yearRef.current.value = String(initialData?.year ?? new Date().getFullYear())
+    if (durationRef.current) durationRef.current.value = parseDurationMins(initialData?.duration)
+    if (descriptionRef.current) descriptionRef.current.value = initialData?.description ?? ""
+    if (directorRef.current) directorRef.current.value = initialData?.director ?? ""
+    if (badgeRef.current) badgeRef.current.value = initialData?.badge ?? ""
+    if (castRef.current) castRef.current.value = initialData?.cast?.join(", ") ?? ""
+    if (seasonsRef.current) seasonsRef.current.value = initialData?.seasons ? String(initialData.seasons) : ""
+    if (episodesCountRef.current) {
+      episodesCountRef.current.value = initialData?.episodes ? String(initialData.episodes) : ""
+    }
+  }, [open, resetKey, initialData])
 
   const handleEpisodeUpdate = useCallback(
     (index: number, field: keyof EpisodeEntry, value: unknown) => {
@@ -283,7 +210,8 @@ export default function MovieFormModal({
   }, [])
 
   // ── Submit ─────────────────────────────────────────────────────────────────
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return
     const title = titleRef.current?.value.trim() ?? ""
     const year = parseInt(yearRef.current?.value ?? "") || new Date().getFullYear()
     const durationMins = parseInt(durationRef.current?.value ?? "") || 0
@@ -303,27 +231,37 @@ export default function MovieFormModal({
     if (genre.length === 0) errs.genre = "Selecciona al menos un genero"
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
 
-    onSubmit({
-      title,
-      year,
-      duration: `${durationMins} min`,
-      poster,
-      backdrop,
-      rating: initialData?.rating ?? 0,
-      votes: initialData?.votes ?? 0,
-      badge,
-      genre,
-      description,
-      director,
-      cast,
-      maturityRating,
-      type,
-      seasons,
-      episodes: totalEpisodes,
-      videoUrl: type === "movie" ? videoUrl : undefined,
-      episodeList: type === "series" && episodeList.length > 0 ? episodeList : undefined,
-    })
-    onClose()
+    setSubmitting(true)
+    setErrors({})
+    try {
+      await onSubmit({
+        title,
+        year,
+        duration: `${durationMins} min`,
+        poster,
+        backdrop,
+        rating: initialData?.rating ?? 0,
+        votes: initialData?.votes ?? 0,
+        badge,
+        genre,
+        description,
+        director,
+        cast,
+        maturityRating,
+        type,
+        seasons,
+        episodes: totalEpisodes,
+        videoUrl: type === "movie" ? videoUrl : undefined,
+        episodeList: type === "series" && episodeList.length > 0 ? episodeList : undefined,
+      })
+      onClose()
+    } catch (error) {
+      setErrors({
+        submit: error instanceof Error ? error.message : "No se pudo guardar el contenido",
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const TypeIcon = type === "movie" ? Film : Tv
@@ -389,7 +327,7 @@ export default function MovieFormModal({
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className={labelCls}>Anio *</label>
+                      <label className={labelCls}>Año *</label>
                       <Input
                         ref={yearRef}
                         type="number"
@@ -406,7 +344,7 @@ export default function MovieFormModal({
                         <Input
                           ref={durationRef}
                           type="number"
-                          defaultValue={initialData?.duration ? parseInt(initialData.duration) || "" : ""}
+                          defaultValue={parseDurationMins(initialData?.duration)}
                           placeholder="120"
                           min={1}
                           className="pr-10"
@@ -514,40 +452,43 @@ export default function MovieFormModal({
                 {/* ── Multimedia ── */}
                 <Section
                   title="Multimedia"
-                  description={type === "movie" ? "Imagenes y video del titulo" : "Imagenes y episodios"}
+                  description={type === "movie" ? "Links de imagenes y video del titulo" : "Links de imagenes y episodios"}
                 >
-                  <div className="grid grid-cols-[1fr_1.6fr] gap-4">
-                    <FileUploadZone
-                      label="Poster *"
-                      accept="image/*"
-                      icon={ImageIcon}
-                      preview={poster}
-                      hint="2:3"
-                      error={errors.poster}
-                      onFile={handlePosterFile}
-                      aspect="aspect-[2/3]"
-                    />
-                    <FileUploadZone
-                      label="Imagen de fondo *"
-                      accept="image/*"
-                      icon={ImageIcon}
-                      preview={backdrop}
-                      hint="16:9"
-                      error={errors.backdrop}
-                      onFile={handleBackdropFile}
-                      aspect="aspect-video"
-                    />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={labelCls}>Link del poster *</label>
+                      <Input
+                        type="url"
+                        value={poster}
+                        onChange={(e) => setPoster(e.target.value)}
+                        placeholder="https://..."
+                        aria-invalid={!!errors.poster}
+                      />
+                      {errors.poster && <p className="mt-1 text-xs text-destructive">{errors.poster}</p>}
+                    </div>
+                    <div>
+                      <label className={labelCls}>Link de imagen de fondo *</label>
+                      <Input
+                        type="url"
+                        value={backdrop}
+                        onChange={(e) => setBackdrop(e.target.value)}
+                        placeholder="https://..."
+                        aria-invalid={!!errors.backdrop}
+                      />
+                      {errors.backdrop && <p className="mt-1 text-xs text-destructive">{errors.backdrop}</p>}
+                    </div>
                   </div>
 
                   {type === "movie" && (
-                    <FileUploadZone
-                      label="Archivo de video"
-                      accept="video/*"
-                      icon={Film}
-                      loaded={!!videoUrl}
-                      hint="MP4, MKV, MOV — max 4GB"
-                      onFile={handleVideoFile}
-                    />
+                    <div>
+                      <label className={labelCls}>Link del video</label>
+                      <Input
+                        type="url"
+                        value={videoUrl}
+                        onChange={(e) => setVideoUrl(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
                   )}
 
                   {type === "series" && (
@@ -589,10 +530,13 @@ export default function MovieFormModal({
 
             {/* Footer */}
             <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-4">
+              {errors.submit && (
+                <p className="mr-auto max-w-xs text-sm text-destructive">{errors.submit}</p>
+              )}
               <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-              <Button type="button" onClick={handleSubmit}>
-                <Upload className="h-4 w-4" />
-                {initialData ? "Guardar cambios" : "Agregar contenido"}
+              <Button type="button" onClick={handleSubmit} disabled={submitting}>
+                <LinkIcon className="h-4 w-4" />
+                {submitting ? "Guardando..." : initialData ? "Guardar cambios" : "Agregar contenido"}
               </Button>
             </div>
           </motion.div>

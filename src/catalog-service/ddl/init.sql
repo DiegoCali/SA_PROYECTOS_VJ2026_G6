@@ -9,19 +9,19 @@ CREATE TABLE IF NOT EXISTS contenido (
     anio_estreno INTEGER,
     duracion_minutos INTEGER,
     clasificacion_edad VARCHAR(10),
-    url_poster VARCHAR(500),
+    url_poster TEXT,
     estado VARCHAR(20) DEFAULT 'activo',
-    estado_publicacion VARCHAR(20) NOT NULL DEFAULT 'draft',
+    estado_publicacion VARCHAR(20) NOT NULL DEFAULT 'borrador',
     fecha_estreno_disponible TIMESTAMP NULL,
     publicado_en TIMESTAMP NULL,
     creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
     actualizado_en TIMESTAMP NOT NULL DEFAULT NOW(),
     eliminado_en TIMESTAMP NULL,
-    CONSTRAINT chk_contenido_estado_publicacion CHECK (estado_publicacion IN ('draft', 'scheduled', 'published', 'deleted'))
+    CONSTRAINT chk_contenido_estado_publicacion CHECK (estado_publicacion IN ('borrador', 'programado', 'publicado', 'eliminado'))
 );
 
 ALTER TABLE contenido
-    ADD COLUMN IF NOT EXISTS estado_publicacion VARCHAR(20) NOT NULL DEFAULT 'draft';
+    ADD COLUMN IF NOT EXISTS estado_publicacion VARCHAR(20) NOT NULL DEFAULT 'borrador';
 
 ALTER TABLE contenido
     ADD COLUMN IF NOT EXISTS fecha_estreno_disponible TIMESTAMP NULL;
@@ -39,13 +39,17 @@ ALTER TABLE contenido
     ADD COLUMN IF NOT EXISTS eliminado_en TIMESTAMP NULL;
 
 ALTER TABLE contenido
+    ALTER COLUMN url_poster TYPE TEXT;
+
+ALTER TABLE contenido
     DROP CONSTRAINT IF EXISTS chk_contenido_estado_publicacion;
 
 ALTER TABLE contenido
-    ADD CONSTRAINT chk_contenido_estado_publicacion CHECK (estado_publicacion IN ('draft', 'scheduled', 'published', 'deleted'));
+    ADD CONSTRAINT chk_contenido_estado_publicacion CHECK (estado_publicacion IN ('borrador', 'programado', 'publicado', 'eliminado'));
 
 CREATE TABLE IF NOT EXISTS auditoria_contenido (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tabla_afectada VARCHAR(100) NOT NULL DEFAULT 'contenido',
     contenido_id UUID NOT NULL REFERENCES contenido(id) ON DELETE CASCADE,
     usuario_admin_id UUID NULL,
     accion VARCHAR(30) NOT NULL,
@@ -54,9 +58,12 @@ CREATE TABLE IF NOT EXISTS auditoria_contenido (
     resumen_cambios JSONB NULL,
     creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_auditoria_contenido_accion CHECK (accion IN ('CREATE', 'UPDATE', 'SCHEDULE', 'PUBLISH', 'DELETE')),
-    CONSTRAINT chk_auditoria_contenido_estado_anterior CHECK (estado_anterior IS NULL OR estado_anterior IN ('draft', 'scheduled', 'published', 'deleted')),
-    CONSTRAINT chk_auditoria_contenido_estado_nuevo CHECK (estado_nuevo IS NULL OR estado_nuevo IN ('draft', 'scheduled', 'published', 'deleted'))
+    CONSTRAINT chk_auditoria_contenido_estado_anterior CHECK (estado_anterior IS NULL OR estado_anterior IN ('borrador', 'programado', 'publicado', 'eliminado')),
+    CONSTRAINT chk_auditoria_contenido_estado_nuevo CHECK (estado_nuevo IS NULL OR estado_nuevo IN ('borrador', 'programado', 'publicado', 'eliminado'))
 );
+
+ALTER TABLE auditoria_contenido
+    ADD COLUMN IF NOT EXISTS tabla_afectada VARCHAR(100) NOT NULL DEFAULT 'contenido';
 
 CREATE TABLE IF NOT EXISTS auditoria_transaccional_catalogo (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -159,10 +166,10 @@ INSERT INTO contenido (titulo, sinopsis, tipo_contenido, anio_estreno, duracion_
 ('Galaxia Chapina', 'Serie animada que sigue las aventuras de un grupo de jóvenes que viajan por el espacio protegiendo la galaxia.', 'serie', 2024, 25, 'PG', 'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=400&h=600&fit=crop');
 
 UPDATE contenido
-SET estado_publicacion = 'published',
+SET estado_publicacion = 'publicado',
     publicado_en = COALESCE(publicado_en, NOW())
 WHERE estado = 'activo'
-  AND estado_publicacion = 'draft';
+  AND estado_publicacion = 'borrador';
 
 -- Relaciones contenido-géneros
 
@@ -343,22 +350,22 @@ BEGIN
         NEW.creado_en = COALESCE(NEW.creado_en, NOW());
     END IF;
 
-    IF NEW.estado_publicacion = 'scheduled' AND NEW.fecha_estreno_disponible IS NULL THEN
+    IF NEW.estado_publicacion = 'programado' AND NEW.fecha_estreno_disponible IS NULL THEN
         RAISE EXCEPTION 'El contenido programado debe tener fecha_estreno_disponible';
     END IF;
 
-    IF NEW.estado_publicacion = 'published' THEN
+    IF NEW.estado_publicacion = 'publicado' THEN
         NEW.publicado_en = COALESCE(NEW.publicado_en, NOW());
         NEW.eliminado_en = NULL;
     END IF;
 
-    IF NEW.estado_publicacion = 'deleted' THEN
+    IF NEW.estado_publicacion = 'eliminado' THEN
         NEW.eliminado_en = COALESCE(NEW.eliminado_en, NOW());
     END IF;
 
-    IF NEW.estado_publicacion IN ('draft', 'scheduled') THEN
+    IF NEW.estado_publicacion IN ('borrador', 'programado') THEN
         NEW.publicado_en = CASE
-            WHEN NEW.estado_publicacion = 'draft' THEN NULL
+            WHEN NEW.estado_publicacion = 'borrador' THEN NULL
             ELSE NEW.publicado_en
         END;
         NEW.eliminado_en = NULL;
@@ -386,6 +393,7 @@ BEGIN
         v_accion := 'CREATE';
 
         INSERT INTO auditoria_contenido (
+            tabla_afectada,
             contenido_id,
             usuario_admin_id,
             accion,
@@ -393,6 +401,7 @@ BEGIN
             estado_nuevo,
             resumen_cambios
         ) VALUES (
+            TG_TABLE_NAME,
             NEW.id,
             v_usuario_admin_id,
             v_accion,
@@ -408,9 +417,9 @@ BEGIN
     END IF;
 
     v_accion := CASE
-        WHEN NEW.estado_publicacion = 'deleted' AND OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion THEN 'DELETE'
-        WHEN NEW.estado_publicacion = 'published' AND OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion THEN 'PUBLISH'
-        WHEN NEW.estado_publicacion = 'scheduled' AND (
+        WHEN NEW.estado_publicacion = 'eliminado' AND OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion THEN 'DELETE'
+        WHEN NEW.estado_publicacion = 'publicado' AND OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion THEN 'PUBLISH'
+        WHEN NEW.estado_publicacion = 'programado' AND (
             OLD.estado_publicacion IS DISTINCT FROM NEW.estado_publicacion
             OR OLD.fecha_estreno_disponible IS DISTINCT FROM NEW.fecha_estreno_disponible
         ) THEN 'SCHEDULE'
@@ -418,6 +427,7 @@ BEGIN
     END;
 
     INSERT INTO auditoria_contenido (
+        tabla_afectada,
         contenido_id,
         usuario_admin_id,
         accion,
@@ -425,6 +435,7 @@ BEGIN
         estado_nuevo,
         resumen_cambios
     ) VALUES (
+        TG_TABLE_NAME,
         NEW.id,
         v_usuario_admin_id,
         v_accion,
@@ -585,7 +596,7 @@ RETURNS TABLE(
     anio_estreno INTEGER,
     duracion_minutos INTEGER,
     clasificacion_edad VARCHAR,
-    url_poster VARCHAR,
+    url_poster TEXT,
     estado VARCHAR,
     generos TEXT
 )
@@ -603,7 +614,7 @@ BEGIN
     LEFT JOIN generos g ON g.id = cg.genero_id
     WHERE (p_contenido_id IS NULL OR c.id = p_contenido_id)
       AND c.estado = 'activo'
-      AND c.estado_publicacion = 'published'
+      AND c.estado_publicacion = 'publicado'
       AND c.eliminado_en IS NULL
       AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
     GROUP BY c.id
@@ -619,7 +630,7 @@ RETURNS TABLE(
     tipo_contenido VARCHAR,
     anio_estreno INTEGER,
     clasificacion_edad VARCHAR,
-    url_poster VARCHAR
+    url_poster TEXT
 )
 LANGUAGE plpgsql
 STABLE
@@ -633,7 +644,7 @@ BEGIN
     JOIN generos g ON g.id = cg.genero_id
     WHERE LOWER(g.nombre) = LOWER(p_genero_nombre)
       AND c.estado = 'activo'
-      AND c.estado_publicacion = 'published'
+      AND c.estado_publicacion = 'publicado'
       AND c.eliminado_en IS NULL
       AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
     ORDER BY c.anio_estreno DESC;
@@ -648,11 +659,11 @@ DECLARE
     v_total INTEGER;
 BEGIN
     UPDATE contenido
-    SET estado_publicacion = 'published',
+    SET estado_publicacion = 'publicado',
         publicado_en = COALESCE(publicado_en, NOW()),
         actualizado_en = NOW()
     WHERE estado = 'activo'
-      AND estado_publicacion = 'scheduled'
+      AND estado_publicacion = 'programado'
       AND fecha_estreno_disponible IS NOT NULL
       AND fecha_estreno_disponible <= NOW()
       AND eliminado_en IS NULL;
@@ -749,7 +760,7 @@ LEFT JOIN temporadas t ON t.contenido_id = c.id
 LEFT JOIN episodios e ON e.temporada_id = t.id
 WHERE c.tipo_contenido = 'serie'
   AND c.estado = 'activo'
-  AND c.estado_publicacion = 'published'
+  AND c.estado_publicacion = 'publicado'
   AND c.eliminado_en IS NULL
   AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
 GROUP BY c.id, c.titulo, c.anio_estreno;
@@ -762,7 +773,7 @@ FROM generos g
 LEFT JOIN contenido_generos cg ON cg.genero_id = g.id
 LEFT JOIN contenido c ON c.id = cg.contenido_id
     AND c.estado = 'activo'
-    AND c.estado_publicacion = 'published'
+    AND c.estado_publicacion = 'publicado'
     AND c.eliminado_en IS NULL
     AND (c.fecha_estreno_disponible IS NULL OR c.fecha_estreno_disponible <= NOW())
 GROUP BY g.nombre

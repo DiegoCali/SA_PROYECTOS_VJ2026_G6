@@ -48,6 +48,8 @@ interface ContentDetailResponse {
   }
 }
 
+type ContentDetailData = ContentDetailResponse["data"]
+
 export function mapContentToMovie(item: CatalogItem): Movie {
   return {
     id: item.id,
@@ -62,6 +64,42 @@ export function mapContentToMovie(item: CatalogItem): Movie {
     description: item.sinopsis,
     maturityRating: item.clasificacion_edad,
     type: item.tipo_contenido === "serie" ? "series" : "movie",
+  }
+}
+
+function normalizeRole(value?: string) {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+}
+
+function mapContentDetailToMovie(item: ContentDetailData): Movie {
+  const movie = mapContentToMovie(item)
+  const reparto = item.reparto ?? []
+  const temporadas = item.temporadas ?? []
+  const director = reparto.find((person) => normalizeRole(person.rol_nombre).includes("director"))
+  const cast = reparto
+    .filter((person) => !normalizeRole(person.rol_nombre).includes("director"))
+    .map((person) => person.nombre)
+    .filter(Boolean)
+  const episodeList = temporadas.flatMap((season) =>
+    (season.episodios ?? []).map((episode) => ({
+      season: season.numero_temporada,
+      episode: episode.numero_episodio,
+      title: episode.titulo,
+      videoUrl: "",
+    }))
+  )
+
+  return {
+    ...movie,
+    director: director?.nombre,
+    cast: cast.length > 0 ? cast : undefined,
+    seasons: temporadas.length || undefined,
+    episodes: episodeList.length || undefined,
+    episodeList: episodeList.length > 0 ? episodeList : undefined,
   }
 }
 
@@ -99,7 +137,7 @@ export async function getFilters(): Promise<{ generos: string[]; anios: number[]
 export async function getContentById(id: string): Promise<Movie | undefined> {
   const response = await apiGet<ContentDetailResponse>(API_ROUTES.catalog.detail(id))
   if (!response.success) return undefined
-  return mapContentToMovie(response.data)
+  return mapContentDetailToMovie(response.data)
 }
 
 export async function getContentDetail(id: string): Promise<
@@ -119,9 +157,9 @@ export async function getContentDetail(id: string): Promise<
   const response = await apiGet<ContentDetailResponse>(API_ROUTES.catalog.detail(id))
   if (!response.success) return undefined
 
-  const { reparto, temporadas, ...item } = response.data
+  const { reparto, temporadas } = response.data
   return {
-    movie: mapContentToMovie(item),
+    movie: mapContentDetailToMovie(response.data),
     reparto,
     temporadas,
   }
