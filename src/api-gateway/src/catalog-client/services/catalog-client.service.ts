@@ -98,6 +98,7 @@ interface CatalogServiceGrpc {
         url_poster?: string;
         generos?: string[];
         fecha_estreno_disponible?: string;
+        estado_publicacion?: string;
         admin_user_id: string;
     }): Observable<ContentOperationResponse>;
     deleteContent(req: { id: string; admin_user_id: string }): Observable<ContentOperationResponse>;
@@ -134,8 +135,10 @@ export interface ListAllContentResponse {
 
 export interface AuditLogEntry {
     id: string;
+    tabla_afectada: string;
     contenido_id: string;
     usuario_admin_id: string;
+    usuario_admin_nombre?: string;
     accion: string;
     estado_anterior: string;
     estado_nuevo: string;
@@ -204,6 +207,7 @@ export class CatalogClientService implements OnModuleInit {
         url_poster?: string;
         generos?: string[];
         fecha_estreno_disponible?: string;
+        estado_publicacion?: string;
         admin_user_id: string;
     }): Promise<ContentOperationResponse> {
         return firstValueFrom(this.catalogGrpc.updateContent({ id, ...data }));

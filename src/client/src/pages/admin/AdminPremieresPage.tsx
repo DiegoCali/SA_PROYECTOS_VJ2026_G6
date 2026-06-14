@@ -419,8 +419,8 @@ export default function AdminPremieresPage() {
       <DeleteConfirmModal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={() => {
-          if (deleteTarget) deletePremiere(deleteTarget.id)
+        onConfirm={async () => {
+          if (deleteTarget) await deletePremiere(deleteTarget.id)
           setDeleteTarget(null)
         }}
         title={deleteTarget?.title ?? ""}

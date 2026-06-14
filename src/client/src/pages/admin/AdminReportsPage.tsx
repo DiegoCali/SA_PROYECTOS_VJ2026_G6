@@ -66,14 +66,28 @@ function formatDateShort(iso: string) {
 // ─── CSV export ──────────────────────────────────────────────────────────────
 
 function exportCSV(entries: AuditEntry[]) {
-  const headers = ["ID", "Fecha/Hora", "Accion", "Entidad ID", "Titulo", "Usuario", "Detalles"]
+  const headers = [
+    "ID",
+    "Fecha/Hora",
+    "Accion",
+    "Tabla afectada",
+    "Entidad ID",
+    "Titulo",
+    "Usuario",
+    "Estado anterior",
+    "Estado nuevo",
+    "Detalles",
+  ]
   const rows = entries.map((e) => [
     e.id,
     formatDate(e.timestamp),
     ACTION_META[e.action].label,
+    e.tableAffected,
     e.entityId,
     e.entityTitle,
     e.user,
+    e.previousState ?? "",
+    e.newState ?? "",
     e.details ?? "",
   ])
 
@@ -94,100 +108,385 @@ function exportCSV(entries: AuditEntry[]) {
 
 // ─── PDF export ──────────────────────────────────────────────────────────────
 
-function exportPDF(entries: AuditEntry[]) {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+function exportPDF(
+  entries: AuditEntry[],
+  stats?: {
+    titles?: number
+    premieres?: number
+  }
+) {
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "mm",
+    format: "a4",
+  })
 
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
-  const margin = 14
-  const colWidths = [18, 42, 40, 60, 50, 52]
-  const headers = ["ID", "Fecha/Hora", "Accion", "Titulo", "Usuario", "Detalles"]
-  const rowH = 8
 
-  // Title block
-  doc.setFillColor(220, 38, 38)
-  doc.rect(0, 0, pageW, 16, "F")
-  doc.setFont("helvetica", "bold")
-  doc.setFontSize(13)
-  doc.setTextColor(255, 255, 255)
-  doc.text("QuetxalTV — Log de Auditoria", margin, 10.5)
-  doc.setFontSize(8)
-  doc.setFont("helvetica", "normal")
-  doc.text(`Generado: ${formatDate(new Date().toISOString())}  |  Total registros: ${entries.length}`, margin, 14.5)
+  const margin = 12
+  const contentW = pageW - margin * 2
+  const bottomLimit = pageH - 18
 
-  // Column headers
-  let y = 24
-  doc.setFillColor(245, 245, 245)
-  doc.rect(margin, y - 5.5, pageW - margin * 2, rowH, "F")
-  doc.setFont("helvetica", "bold")
-  doc.setFontSize(8)
-  doc.setTextColor(80, 80, 80)
+  const headers = ["ID", "Fecha / Hora", "Accion", "Tabla", "Titulo", "Usuario", "Anterior", "Nuevo"]
 
-  let x = margin
-  headers.forEach((h, i) => {
-    doc.text(h, x + 2, y)
-    x += colWidths[i]
-  })
+  // Total: 273mm aprox. para A4 horizontal con margen de 12
+  const colWidths = [18, 38, 36, 28, 48, 40, 30, 35]
 
-  // Rows
-  doc.setFont("helvetica", "normal")
-  doc.setFontSize(7.5)
+  const colors = {
+    bg: [19, 16, 29] as [number, number, number],
+    panel: [31, 27, 44] as [number, number, number],
+    panel2: [38, 33, 54] as [number, number, number],
+    row1: [34, 30, 48] as [number, number, number],
+    row2: [29, 25, 42] as [number, number, number],
+    border: [58, 50, 78] as [number, number, number],
+    accent: [185, 161, 224] as [number, number, number],
+    text: [238, 236, 247] as [number, number, number],
+    muted: [165, 156, 180] as [number, number, number],
+    green: [22, 120, 74] as [number, number, number],
+    red: [138, 54, 61] as [number, number, number],
+    purple: [91, 72, 124] as [number, number, number],
+    cyan: [49, 115, 117] as [number, number, number],
+  }
 
-  entries.forEach((entry, idx) => {
-    y += rowH
-    if (y > pageH - 12) {
-      doc.addPage()
-      y = 20
-      doc.setFillColor(245, 245, 245)
-      doc.rect(margin, y - 5.5, pageW - margin * 2, rowH, "F")
+  const setFill = (rgb: [number, number, number]) => {
+    doc.setFillColor(rgb[0], rgb[1], rgb[2])
+  }
+
+  const setText = (rgb: [number, number, number]) => {
+    doc.setTextColor(rgb[0], rgb[1], rgb[2])
+  }
+
+const cleanText = (value: unknown) => {
+  return String(value ?? "")
+    .replace(/[–—]/g, "-")
+    .replace(/→/g, "->")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+  const getActionLabel = (entry: AuditEntry) => {
+    return ACTION_META?.[entry.action]?.label ?? cleanText(entry.action)
+  }
+
+  const getActionStyle = (action: string) => {
+    const a = action.toLowerCase()
+
+    if (a.includes("create") || a.includes("crear")) {
+      return {
+        bg: colors.green,
+        fg: [180, 255, 210] as [number, number, number],
+      }
+    }
+
+    if (a.includes("delete") || a.includes("eliminar")) {
+      return {
+        bg: colors.red,
+        fg: [255, 190, 190] as [number, number, number],
+      }
+    }
+
+    if (a.includes("schedule") || a.includes("programar") || a.includes("estreno")) {
+      return {
+        bg: colors.cyan,
+        fg: [185, 245, 245] as [number, number, number],
+      }
+    }
+
+    return {
+      bg: colors.purple,
+      fg: [225, 210, 255] as [number, number, number],
+    }
+  }
+
+  const truncateToWidth = (text: string, maxWidth: number) => {
+    let output = cleanText(text)
+
+    if (doc.getTextWidth(output) <= maxWidth) return output
+
+    while (output.length > 0 && doc.getTextWidth(output + "...") > maxWidth) {
+      output = output.slice(0, -1)
+    }
+
+    return output + "..."
+  }
+
+  const drawBase = () => {
+    setFill(colors.bg)
+    doc.rect(0, 0, pageW, pageH, "F")
+
+    setFill(colors.panel)
+    doc.roundedRect(margin, 10, contentW, pageH - 22, 4, 4, "F")
+  }
+
+  const drawMainHeader = () => {
+    const x = margin + 7
+    const y = 17
+    const w = contentW - 14
+    const h = 25
+
+    setFill(colors.panel2)
+    doc.roundedRect(x, y, w, h, 3, 3, "F")
+
+    setFill(colors.accent)
+    doc.roundedRect(x, y, 2.5, h, 1, 1, "F")
+
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(15)
+    setText(colors.text)
+    doc.text("Reportes y Auditoria", x + 7, y + 10)
+
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(8.5)
+    setText(colors.muted)
+    doc.text("Log transaccional de todas las acciones administrativas", x + 7, y + 16)
+
+    doc.setFontSize(8)
+    doc.text(
+      `Generado: ${formatDate(new Date().toISOString())}`,
+      x + w - 6,
+      y + 10,
+      { align: "right" }
+    )
+
+    doc.text(
+      `Total registros: ${entries.length}`,
+      x + w - 6,
+      y + 16,
+      { align: "right" }
+    )
+
+    return y + h + 7
+  }
+
+  const drawSummaryCards = (startY: number) => {
+    const gap = 5
+    const cardW = (contentW - 14 - gap * 2) / 3
+    const cardH = 18
+    const x0 = margin + 7
+
+    const totalTitles =
+      stats?.titles ??
+      new Set(entries.map((e) => cleanText(e.entityTitle)).filter(Boolean)).size
+
+    const totalPremieres =
+      stats?.premieres ??
+      entries.filter((e) => getActionLabel(e).toLowerCase().includes("estreno")).length
+
+    const cards = [
+      {
+        value: totalTitles,
+        label: "Titulos relacionados",
+      },
+      {
+        value: totalPremieres,
+        label: "Estrenos programados",
+      },
+      {
+        value: entries.length,
+        label: "Acciones registradas",
+      },
+    ]
+
+    cards.forEach((card, i) => {
+      const x = x0 + i * (cardW + gap)
+
+      setFill(colors.panel2)
+      doc.roundedRect(x, startY, cardW, cardH, 3, 3, "F")
+
+      doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2])
+      doc.roundedRect(x, startY, cardW, cardH, 3, 3, "S")
+
       doc.setFont("helvetica", "bold")
-      doc.setFontSize(8)
-      doc.setTextColor(80, 80, 80)
-      x = margin
-      headers.forEach((h, i) => {
-        doc.text(h, x + 2, y)
-        x += colWidths[i]
-      })
+      doc.setFontSize(13)
+      setText(colors.text)
+      doc.text(String(card.value), x + 5, startY + 8)
+
       doc.setFont("helvetica", "normal")
       doc.setFontSize(7.5)
-      y += rowH
-    }
+      setText(colors.muted)
+      doc.text(card.label, x + 5, startY + 14)
+    })
 
-    // Alternating row background
-    if (idx % 2 === 0) {
-      doc.setFillColor(252, 252, 252)
-      doc.rect(margin, y - 5.5, pageW - margin * 2, rowH, "F")
-    }
+    return startY + cardH + 9
+  }
 
-    doc.setTextColor(30, 30, 30)
-    const cells = [
-      entry.id.slice(-6),
-      formatDateShort(entry.timestamp),
-      ACTION_META[entry.action].label,
-      entry.entityTitle,
-      entry.user,
-      entry.details ?? "",
-    ]
-    x = margin
-    cells.forEach((cell, i) => {
-      doc.text(String(cell).slice(0, 30), x + 2, y)
+  const drawCompactHeader = () => {
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(10)
+    setText(colors.text)
+    doc.text("QuetxalTV Admin - Reporte de Auditoria", margin + 7, 22)
+
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(7.5)
+    setText(colors.muted)
+    doc.text(`Continuacion del reporte - ${entries.length} registros`, margin + 7, 27)
+
+    return 34
+  }
+
+  const drawTableHeader = (startY: number) => {
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(7.5)
+    setText(colors.muted)
+    doc.text(`${entries.length} registros exportados`, margin + 7, startY)
+
+    const tableY = startY + 4
+    const headerH = 9
+
+    setFill(colors.panel2)
+    doc.roundedRect(margin + 7, tableY, contentW - 14, headerH, 2, 2, "F")
+
+    doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2])
+    doc.roundedRect(margin + 7, tableY, contentW - 14, headerH, 2, 2, "S")
+
+    let x = margin + 7
+
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(7.2)
+    setText(colors.muted)
+
+    headers.forEach((header, i) => {
+      doc.text(header.toUpperCase(), x + 2, tableY + 5.8)
       x += colWidths[i]
     })
 
-    // Row bottom border
-    doc.setDrawColor(230, 230, 230)
-    doc.line(margin, y + 2, pageW - margin, y + 2)
+    return tableY + headerH
+  }
+
+  const drawFooter = () => {
+    const totalPages = (doc.internal as unknown as {
+      getNumberOfPages: () => number
+    }).getNumberOfPages()
+
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i)
+
+      doc.setFont("helvetica", "normal")
+      doc.setFontSize(7)
+      setText(colors.muted)
+
+      doc.text("QuetxalTV Admin - Confidencial", margin + 7, pageH - 8)
+
+      doc.text(`Pagina ${i} de ${totalPages}`, pageW - margin - 7, pageH - 8, {
+        align: "right",
+      })
+    }
+  }
+
+  const drawRow = (
+    entry: AuditEntry,
+    rowIndex: number,
+    startY: number,
+    rowH: number,
+    wrapped: string[][]
+  ) => {
+    const rowX = margin + 7
+    const rowW = contentW - 14
+
+    setFill(rowIndex % 2 === 0 ? colors.row1 : colors.row2)
+    doc.rect(rowX, startY, rowW, rowH, "F")
+
+    doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2])
+    doc.line(rowX, startY + rowH, rowX + rowW, startY + rowH)
+
+    let x = rowX
+
+    wrapped.forEach((lines, i) => {
+      const cellW = colWidths[i]
+
+      if (i === 2) {
+        const label = getActionLabel(entry)
+        const style = getActionStyle(label)
+        const pillText = truncateToWidth(label, cellW - 10)
+
+        doc.setFont("helvetica", "bold")
+        doc.setFontSize(6.5)
+
+        const pillW = Math.min(cellW - 5, doc.getTextWidth(pillText) + 8)
+        const pillH = 5.5
+
+        setFill(style.bg)
+        doc.roundedRect(x + 2, startY + 3, pillW, pillH, 2.7, 2.7, "F")
+
+        setText(style.fg)
+        doc.text(pillText, x + 6, startY + 7)
+
+        x += cellW
+        return
+      }
+
+      doc.setFont(i === 0 || i === 1 ? "courier" : "helvetica", "normal")
+      doc.setFontSize(i === 0 || i === 1 ? 6.8 : 7.2)
+      setText(i === 0 || i === 1 ? colors.muted : colors.text)
+
+      const maxLines = Math.floor((rowH - 4) / 3.7)
+
+      lines.slice(0, maxLines).forEach((line, lineIndex) => {
+        doc.text(line, x + 2, startY + 6 + lineIndex * 3.7)
+      })
+
+      x += cellW
+    })
+  }
+
+  const prepareWrappedRow = (entry: AuditEntry) => {
+    const cells = [
+      cleanText(entry.id).slice(-8),
+      formatDateShort(entry.timestamp),
+      getActionLabel(entry),
+      cleanText(entry.tableAffected),
+      cleanText(entry.entityTitle),
+      cleanText(entry.user),
+      cleanText(entry.previousState ?? "-"),
+      cleanText(entry.newState ?? "-"),
+    ]
+
+    return cells.map((cell, i) => {
+      if (i === 2) return [cell]
+
+      return doc.splitTextToSize(cell || "-", colWidths[i] - 4)
+    })
+  }
+
+  // Primera pagina
+  drawBase()
+
+  let y = drawMainHeader()
+  y = drawSummaryCards(y)
+  y = drawTableHeader(y)
+
+  doc.setFont("helvetica", "normal")
+  doc.setFontSize(7.2)
+
+  entries.forEach((entry, index) => {
+    const wrapped = prepareWrappedRow(entry)
+
+    const maxLines = Math.max(...wrapped.map((lines) => lines.length))
+    const rowH = Math.max(9, maxLines * 3.7 + 5)
+
+    if (y + rowH > bottomLimit) {
+      doc.addPage()
+      drawBase()
+      y = drawCompactHeader()
+      y = drawTableHeader(y)
+    }
+
+    drawRow(entry, index, y, rowH, wrapped)
+    y += rowH
   })
 
-  // Footer
-  const totalPages = (doc.internal as unknown as { getNumberOfPages: () => number }).getNumberOfPages()
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i)
-    doc.setFontSize(7)
-    doc.setTextColor(160, 160, 160)
-    doc.text(`Pagina ${i} de ${totalPages}`, pageW - margin, pageH - 6, { align: "right" })
-    doc.text("QuetxalTV Admin — Confidencial", margin, pageH - 6)
+  if (entries.length === 0) {
+    setFill(colors.row1)
+    doc.rect(margin + 7, y, contentW - 14, 16, "F")
+
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(8)
+    setText(colors.muted)
+    doc.text("No hay registros para exportar.", margin + 12, y + 9)
   }
+
+  drawFooter()
 
   doc.save(`reporte-auditoria-${new Date().toISOString().slice(0, 10)}.pdf`)
 }
@@ -218,6 +517,9 @@ export default function AdminReportsPage() {
         if (
           !e.entityTitle.toLowerCase().includes(q) &&
           !e.user.toLowerCase().includes(q) &&
+          !e.tableAffected.toLowerCase().includes(q) &&
+          !(e.previousState ?? "").toLowerCase().includes(q) &&
+          !(e.newState ?? "").toLowerCase().includes(q) &&
           !ACTION_META[e.action].label.toLowerCase().includes(q)
         )
           return false
@@ -382,7 +684,7 @@ export default function AdminReportsPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por titulo, usuario o accion..."
+              placeholder="Buscar por titulo, usuario, tabla, estado o accion..."
               className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
@@ -392,14 +694,16 @@ export default function AdminReportsPage() {
           </p>
 
           {/* Table */}
-          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card">
             {/* Desktop headers */}
-            <div className="hidden grid-cols-[140px_180px_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground md:grid">
+            <div className="hidden min-w-[1120px] grid-cols-[130px_170px_120px_minmax(0,1.15fr)_minmax(0,0.9fr)_120px_120px] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground md:grid">
               <div>Fecha / Hora</div>
               <div>Accion</div>
+              <div>Tabla afectada</div>
               <div>Titulo</div>
               <div>Usuario</div>
-              <div>Detalles</div>
+              <div>Estado anterior</div>
+              <div>Estado nuevo</div>
             </div>
 
             {filtered.length === 0 ? (
@@ -420,7 +724,7 @@ export default function AdminReportsPage() {
                   return (
                     <div
                       key={entry.id}
-                      className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/20 md:grid md:grid-cols-[140px_180px_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)] md:items-center md:gap-4"
+                      className="flex min-w-[1120px] flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/20 md:grid md:grid-cols-[130px_170px_120px_minmax(0,1.15fr)_minmax(0,0.9fr)_120px_120px] md:items-center md:gap-4"
                     >
                       {/* Timestamp */}
                       <div className="flex items-center gap-2 md:block">
@@ -451,6 +755,11 @@ export default function AdminReportsPage() {
                         </span>
                       </div>
 
+                      {/* Table affected */}
+                      <p className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+                        {entry.tableAffected}
+                      </p>
+
                       {/* Title */}
                       <p className="min-w-0 truncate text-sm font-medium text-foreground">
                         {entry.entityTitle}
@@ -459,9 +768,14 @@ export default function AdminReportsPage() {
                       {/* User */}
                       <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.user}</p>
 
-                      {/* Details */}
+                      {/* Previous state */}
                       <p className="min-w-0 truncate text-xs text-muted-foreground">
-                        {entry.details}
+                        {entry.previousState}
+                      </p>
+
+                      {/* New state */}
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">
+                        {entry.newState}
                       </p>
                     </div>
                   )
