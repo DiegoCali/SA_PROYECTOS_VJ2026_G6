@@ -67,6 +67,12 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
       - [Diagrama de Actividades](#diagrama-de-actividades-4)
       - [Diagrama de Secuencia](#diagrama-de-secuencia-4)
       - [Diagrama Entidad-Relación](#diagrama-entidad-relación-5)
+    - [3.7 CDU08 - Panel de Administración](#37-cdu08---panel-de-administración)
+      - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso-5)
+      - [Casos de Uso](#casos-de-uso-5)
+      - [Diagrama de Actividades](#diagrama-de-actividades-5)
+      - [Diagrama de Secuencia](#diagrama-de-secuencia-5)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación-6)
   - [4. Vistas Arquitectónicas (4+1)](#4-vistas-arquitectónicas-41)
     - [4.1 Vista de Escenario](#41-vista-de-escenario)
     - [4.2 Vista de Procesos](#42-vista-de-procesos)
@@ -136,6 +142,7 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | CDU05 | fx-service | Consulta y conversión de divisas |
 | CDU06 | history-service | Reproducciones e historial |
 | CDU07 | notification-service | Notificaciones por correo |
+| CDU08 | api-gateway / catalog-service | Panel de administración, catálogo dinámico, GCS, auditoría y reportes |
 
 ### 2.3 Requisitos Funcionales (RF)
 
@@ -494,6 +501,48 @@ Este módulo coordina el proceso de creación, validación y envío de correos e
 ![ER CDU07](./7-notificaciones-correo/er_notificaciones_correo.svg)
 
 La entidad principal es `notificaciones_correo`, que registra cada intento de envío con estado `PENDIENTE`, `ENVIADO` o `FALLIDO`. La comunicación con otros servicios se realiza exclusivamente mediante contratos gRPC (`notification.proto`). Un fallo de correo no revierte la operación de negocio que desencadenó la notificación.
+
+---
+
+### 3.7 CDU08 - Panel de Administración
+
+Este módulo permite que usuarios con rol `ADMIN` gestionen el catálogo desde las rutas `/admin/*` del cliente React. El flujo pasa por `api-gateway`, valida sesión y rol contra `auth-service`, opera sobre `catalog-service`, sube multimedia mediante `StorageService` y registra auditoría editorial y transaccional en PostgreSQL.
+
+#### Diagrama de Casos de Uso
+
+![Casos de Uso CDU08](./8-panel-administracion/CDU08_panel_administracion.svg)
+
+#### Casos de Uso
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU08 | Gestionar panel de administración | Caso general que agrupa la gestión administrativa de contenido, estrenos, auditoría y reportes. |
+| CDU08.1 | Validar sesión y rol ADMIN | `AdminAuthService` valida token Bearer o cookie `qtv_session` y exige rol administrador antes de ejecutar rutas `/api/admin/*`. |
+| CDU08.2 | Gestionar contenido | El administrador consulta y mantiene películas o series del catálogo desde la vista administrativa. |
+| CDU08.2.1 | Agregar contenido | El administrador registra películas o series con metadatos, géneros, poster, backdrop y video. |
+| CDU08.2.2 | Editar metadatos | El administrador actualiza datos editoriales, géneros, URLs multimedia o estado de publicación del contenido existente. |
+| CDU08.2.3 | Eliminar título | El administrador marca contenido como eliminado mediante baja lógica para que no se exponga como contenido activo. |
+| CDU08.2.4 | Subir archivos multimedia | El API Gateway recibe archivos `poster`, `backdrop` o `video` y los publica mediante `StorageService`. |
+| CDU08.3 | Gestionar estrenos | El administrador y el sistema controlan contenidos con fecha de estreno y estado de publicación. |
+| CDU08.3.1 | Programar estreno | El administrador define `fecha_estreno_disponible` y cambia el contenido a estado `programado`. |
+| CDU08.3.2 | Publicar contenido programado | El sistema ejecuta publicación automática o manual de títulos programados cuya fecha ya venció. |
+| CDU08.4 | Consultar auditoría | El panel consume `GET /api/admin/audit` para listar acciones administrativas con filtros y paginación. |
+| CDU08.4.1 | Exportar CSV | El frontend genera un archivo CSV con el log de auditoría filtrado. |
+| CDU08.4.2 | Exportar PDF | El frontend genera un reporte PDF con resumen y detalle de auditoría mediante `jsPDF`. |
+
+#### Diagrama de Actividades
+
+![Actividades CDU08](./8-panel-administracion/actividades_panel_administracion.svg)
+
+#### Diagrama de Secuencia
+
+![Secuencia CDU08](./8-panel-administracion/secuencias_panel_administracion.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER CDU08](./8-panel-administracion/entidad-relacion_panel_administracion.svg)
+
+El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `api-gateway`, valida rol contra `auth-service`, sube media con `StorageService` hacia GCS/MinIO y persiste cambios en `catalog-service`. Los triggers de PostgreSQL registran auditoría editorial y transaccional mediante `auditoria_contenido` y `auditoria_transaccional_catalogo`.
 
 ---
 

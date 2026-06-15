@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="componentes-quetxal-tv" name="Diagrama de Componentes">
-        <mxGraphModel dx="475" dy="1752" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1400" background="#ffffff" math="0" shadow="0">
+        <mxGraphModel dx="187" dy="1514" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1400" background="#ffffff" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -17,10 +17,22 @@
                     <mxGeometry x="730" y="20" width="300" height="80" as="geometry"/>
                 </mxCell>
                 <mxCell id="layer-gateway" value="Entrada / API Gateway" style="shape=folder;fontStyle=1;spacingTop=10;tabWidth=44;tabHeight=16;tabPosition=left;html=1;whiteSpace=wrap;verticalAlign=top;align=left;fillColor=#f8f9fa;strokeColor=#666666;" parent="1" vertex="1">
-                    <mxGeometry x="60" y="165" width="1680" height="210" as="geometry"/>
+                    <mxGeometry x="60" y="155" width="1680" height="210" as="geometry"/>
                 </mxCell>
                 <mxCell id="api-gateway" value="&lt;&lt;Component&gt;&gt;&lt;br/&gt;&lt;b&gt;API Gateway (NestJS)&lt;/b&gt;&lt;br/&gt;REST /api + clientes gRPC&lt;br/&gt;&lt;i&gt;Stateless: sin base de datos&lt;/i&gt;" style="shape=component;align=center;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;verticalAlign=middle;" parent="1" vertex="1">
                     <mxGeometry x="675" y="220" width="410" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-module" value="&lt;&lt;Component&gt;&gt;&lt;br/&gt;&lt;b&gt;AdminModule&lt;/b&gt;&lt;br/&gt;REST /api/admin/*&lt;br/&gt;content, estrenos, auditoria" style="shape=component;align=center;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="1120" y="205" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-auth-service" value="&lt;&lt;Component&gt;&gt;&lt;br/&gt;&lt;b&gt;AdminAuthService&lt;/b&gt;&lt;br/&gt;requireAdmin()&lt;br/&gt;Bearer / qtv_session" style="shape=component;align=center;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="120" y="205" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage-service" value="&lt;&lt;Component&gt;&gt;&lt;br/&gt;&lt;b&gt;StorageService&lt;/b&gt;&lt;br/&gt;poster / backdrop / video&lt;br/&gt;@aws-sdk/lib-storage" style="shape=component;align=center;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="1460" y="205" width="270" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="scheduler-service" value="&lt;&lt;Component&gt;&gt;&lt;br/&gt;&lt;b&gt;SchedulerService&lt;/b&gt;&lt;br/&gt;cron cada minuto&lt;br/&gt;publica programados" style="shape=component;align=center;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="1470" y="300" width="250" height="65" as="geometry"/>
                 </mxCell>
                 <mxCell id="layer-services" value="Microservicios internos" style="shape=folder;fontStyle=1;spacingTop=10;tabWidth=44;tabHeight=16;tabPosition=left;html=1;whiteSpace=wrap;verticalAlign=top;align=left;fillColor=#f8f9fa;strokeColor=#666666;" parent="1" vertex="1">
                     <mxGeometry x="60" y="410" width="1680" height="360" as="geometry"/>
@@ -87,6 +99,9 @@
                 <mxCell id="smtp" value="&lt;&lt;External Service&gt;&gt;&lt;br/&gt;Servidor SMTP&lt;br/&gt;Nodemailer" style="shape=component;align=center;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;verticalAlign=middle;" parent="1" vertex="1">
                     <mxGeometry x="1080" y="1132" width="250" height="85" as="geometry"/>
                 </mxCell>
+                <mxCell id="object-storage" value="&lt;&lt;External Storage&gt;&gt;&lt;br/&gt;Object Storage S3-compatible&lt;br/&gt;GCS / MinIO&lt;br/&gt;bucket quetxal-media" style="shape=component;align=center;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="1420" y="1132" width="270" height="85" as="geometry"/>
+                </mxCell>
                 <mxCell id="9" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;endArrow=none;endFill=0;rounded=0;" parent="1" source="jwt-token" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="310" y="1090" as="targetPoint"/>
@@ -121,11 +136,10 @@
                 <mxCell id="if-frontend-gateway-label" value="IHttpGateway&lt;br/&gt;REST /api" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=12;" parent="1" vertex="1">
                     <mxGeometry x="895" y="145" width="150" height="34" as="geometry"/>
                 </mxCell>
-                <mxCell id="if-gateway-auth-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="api-gateway" edge="1">
+                <mxCell id="if-gateway-auth-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="api-gateway" edge="1" target="if-gateway-auth-label">
                     <mxGeometry relative="1" as="geometry">
                         <Array as="points">
-                            <mxPoint x="193" y="270"/>
-                            <mxPoint x="193" y="515"/>
+                            <mxPoint x="210" y="300"/>
                         </Array>
                         <mxPoint x="193" y="515" as="targetPoint"/>
                     </mxGeometry>
@@ -154,8 +168,7 @@
                 <mxCell id="if-gateway-subscription-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="api-gateway" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <Array as="points">
-                            <mxPoint x="428" y="285"/>
-                            <mxPoint x="428" y="515"/>
+                            <mxPoint x="428" y="310"/>
                         </Array>
                         <mxPoint x="428" y="515" as="targetPoint"/>
                     </mxGeometry>
@@ -244,8 +257,7 @@
                 <mxCell id="if-gateway-catalog-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="api-gateway" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <Array as="points">
-                            <mxPoint x="1368" y="285"/>
-                            <mxPoint x="1368" y="515"/>
+                            <mxPoint x="1368" y="310"/>
                         </Array>
                         <mxPoint x="1368" y="515" as="targetPoint"/>
                     </mxGeometry>
@@ -269,13 +281,13 @@
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="if-gateway-catalog-label" value="ICatalogGRPC&lt;br/&gt;catalog_service.proto" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=12;" parent="1" vertex="1">
-                    <mxGeometry x="1373" y="471" width="150" height="34" as="geometry"/>
+                    <mxGeometry x="1400" y="480" width="150" height="34" as="geometry"/>
                 </mxCell>
                 <mxCell id="if-gateway-history-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="api-gateway" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <Array as="points">
-                            <mxPoint x="1603" y="270"/>
-                            <mxPoint x="1603" y="515"/>
+                            <mxPoint x="880" y="400"/>
+                            <mxPoint x="1603" y="400"/>
                         </Array>
                         <mxPoint x="1603" y="515" as="targetPoint"/>
                     </mxGeometry>
@@ -535,6 +547,61 @@
                         </Array>
                     </mxGeometry>
                 </mxCell>
+                <mxCell id="if-frontend-admin" value="IAdminREST&lt;br/&gt;/api/admin/*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="frontend" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="930" y="145"/>
+                            <mxPoint x="1240" y="145"/>
+                        </Array>
+                        <mxPoint x="1240" y="150" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="dep-admin-auth-internal" value="requireAdmin()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="admin-module" target="admin-auth-service" edge="1">
+                    <mxGeometry x="0.0015" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1220" y="200"/>
+                            <mxPoint x="480" y="200"/>
+                            <mxPoint x="480" y="242"/>
+                        </Array>
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="dep-admin-storage-internal" value="uploadMedia()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="admin-module" target="storage-service" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="if-admin-auth" value="IAuthGRPC&lt;br/&gt;validar sesion + rol ADMIN" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="admin-auth-service" target="auth-service" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="193" y="300"/>
+                            <mxPoint x="193" y="300"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="if-admin-catalog" value="ICatalogAdminGRPC&lt;br/&gt;content / schedule / audit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="admin-module" target="catalog-service" edge="1">
+                    <mxGeometry x="-0.6767" y="-15" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1245" y="390"/>
+                            <mxPoint x="1368" y="390"/>
+                        </Array>
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="if-scheduler-catalog" value="ICatalogAdminGRPC&lt;br/&gt;publishScheduledContent" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="scheduler-service" target="catalog-service" edge="1">
+                    <mxGeometry x="0.0229" y="80" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1400" y="333"/>
+                        </Array>
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="dep-storage-object" value="S3 API&lt;br/&gt;@aws-sdk/lib-storage" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;endFill=0;strokeColor=#000000;fontSize=11;" parent="1" source="storage-service" target="object-storage" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1770" y="243"/>
+                            <mxPoint x="1770" y="1180"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
                 <mxCell id="if-auth-jwt-j" value="" style="ellipse;whiteSpace=wrap;html=1;align=center;aspect=fixed;fillColor=none;strokeColor=none;resizable=0;perimeter=centerPerimeter;rotatable=0;allowArrows=0;points=[];outlineConnect=1;" parent="1" vertex="1">
                     <mxGeometry x="1425" y="1050" width="10" height="10" as="geometry"/>
                 </mxCell>
@@ -556,6 +623,61 @@
                         <mxPoint x="309.96000000000004" y="1063.5" as="targetPoint"/>
                         <Array as="points">
                             <mxPoint x="309.96000000000004" y="1086"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="11" style="rounded=0;html=1;endArrow=oval;endFill=0;endSize=10;sketch=0;entryX=0.523;entryY=-0.012;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="210.00000000000006" y="511" as="sourcePoint"/>
+                        <mxPoint x="210.00000000000006" y="520" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="210.00000000000006" y="515.5"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="12" style="rounded=0;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;exitX=0.586;exitY=0.007;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="auth-service">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="210.00000000000006" y="555" as="sourcePoint"/>
+                        <mxPoint x="210.00000000000006" y="523.5" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="210.00000000000006" y="546"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="13" style="rounded=0;html=1;endArrow=oval;endFill=0;endSize=10;sketch=0;entryX=0.523;entryY=-0.012;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="600" y="201" as="sourcePoint"/>
+                        <mxPoint x="590" y="200" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="595" y="201"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="14" style="rounded=0;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="560" y="200" as="sourcePoint"/>
+                        <mxPoint x="590" y="200" as="targetPoint"/>
+                        <Array as="points"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="16" value="" style="group" vertex="1" connectable="0" parent="1">
+                    <mxGeometry x="1240" y="150" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="17" style="rounded=0;html=1;endArrow=oval;endFill=0;endSize=10;sketch=0;entryX=0.523;entryY=-0.012;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="16">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint as="sourcePoint"/>
+                        <mxPoint y="10.227272727272728" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint y="5.113636363636364"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="18" style="rounded=0;html=1;endArrow=halfCircle;endFill=0;endSize=6;strokeWidth=1;sketch=0;" edge="1" parent="16">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint y="50.00000000000001" as="sourcePoint"/>
+                        <mxPoint y="14.204545454545455" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint y="39.77272727272727"/>
                         </Array>
                     </mxGeometry>
                 </mxCell>
