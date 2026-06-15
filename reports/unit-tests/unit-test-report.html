@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reporte de pruebas unitarias</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f7fb;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --pass: #e8f8ef;
+      --pass-text: #166534;
+      --fail: #fdecec;
+      --fail-text: #b91c1c;
+      --skip: #fff7e6;
+      --skip-text: #92400e;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #eef2ff 0%, var(--bg) 22%);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 20px 0 0;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .metric strong {
+      font-size: 28px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 10px;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr.pass td { background: var(--pass); color: var(--pass-text); }
+    tr.fail td { background: var(--fail); color: var(--fail-text); }
+    tr.skip td { background: var(--skip); color: var(--skip-text); }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+    .details section + section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 960px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .table-wrap { overflow-x: auto; }
+      table { min-width: 1100px; }
+    }
+    @media (max-width: 640px) {
+      .metrics { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Reporte de pruebas unitarias</h1>
+      <p>Proyecto: /d/1- SA/LAB/SA_PROYECTOS_VJ2026_G6</p>
+      <div class="metrics">
+        <div class="metric"><span>Total de servicios evaluados</span><strong>8</strong></div>
+        <div class="metric"><span>Pasaron</span><strong>0</strong></div>
+        <div class="metric"><span>Fallaron</span><strong>7</strong></div>
+        <div class="metric"><span>Omitidos</span><strong>1</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Resumen por microservicio</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Microservicio</th>
+              <th>Lenguaje</th>
+              <th>Estado</th>
+              <th>Pruebas</th>
+              <th>Duracion</th>
+              <th>Comando</th>
+              <th>Nota</th>
+              <th>Log</th>
+            </tr>
+          </thead>
+          <tbody>
+<tr class="fail"><td>api-gateway</td><td>TypeScript</td><td>FAIL</td><td>ver log</td><td>3s</td><td><code>npm test -- --runInBand --passWithNoTests</code></td><td>Fallo en la ejecucion</td><td>logs/api-gateway.log</td></tr>
+<tr class="fail"><td>auth-service</td><td>TypeScript</td><td>FAIL</td><td>ver log</td><td>1s</td><td><code>npm test -- --runInBand --passWithNoTests</code></td><td>Fallo en la ejecucion</td><td>logs/auth-service.log</td></tr>
+<tr class="skip"><td>catalog-service</td><td>TypeScript</td><td>SKIPPED</td><td>0</td><td>0s</td><td><code>npm test</code></td><td>No se detectaron pruebas unitarias</td><td>-</td></tr>
+<tr class="fail"><td>fx-service</td><td>TypeScript</td><td>FAIL</td><td>ver log</td><td>1s</td><td><code>npm test -- --runInBand --passWithNoTests</code></td><td>Fallo en la ejecucion</td><td>logs/fx-service.log</td></tr>
+<tr class="fail"><td>history-service</td><td>Go</td><td>FAIL</td><td>ver log</td><td>1s</td><td><code>go test ./...</code></td><td>Fallo en la ejecucion</td><td>logs/history-service.log</td></tr>
+<tr class="fail"><td>rating-service</td><td>Python</td><td>FAIL</td><td>ver log</td><td>1s</td><td><code>python3 -m unittest discover -s tests -p '#39;test*.py'#39;</code></td><td>Fallo en la ejecucion</td><td>logs/rating-service.log</td></tr>
+<tr class="fail"><td>subscription-service</td><td>TypeScript</td><td>FAIL</td><td>ver log</td><td>2s</td><td><code>npm test -- --runInBand --passWithNoTests</code></td><td>Fallo en la ejecucion</td><td>logs/subscription-service.log</td></tr>
+<tr class="fail"><td>notification-service</td><td>TypeScript</td><td>FAIL</td><td>ver log</td><td>1s</td><td><code>npm test -- --runInBand --passWithNoTests</code></td><td>Fallo en la ejecucion</td><td>logs/notification-service.log</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card details">
+      <h2>Detalle de ejecucion</h2>
+<section><h2>api-gateway</h2><p><strong>Comando:</strong> <code>npm test -- --runInBand --passWithNoTests</code></p><p><strong>Salida reciente:</strong></p><pre>------
+------
+ >gt; [api-gateway builder  6/12] COPY src/protobufs/fx_service.proto src/proto/fx_service.proto:
+------
+------
+ >gt; [api-gateway builder  7/12] COPY src/protobufs/auth.proto src/proto/auth.proto:
+------
+------
+ >gt; [api-gateway builder  8/12] COPY src/protobufs/auth-service-subscription-service/subscription.proto src/proto/subscription.proto:
+------
+------
+ >gt; [api-gateway builder  9/12] COPY src/protobufs/rating.proto src/proto/rating.proto:
+------
+------
+ >gt; [api-gateway builder 10/12] COPY src/protobufs/catalog_service.proto src/proto/catalog_service.proto:
+------
+------
+ >gt; [api-gateway builder 11/12] COPY src/protobufs/history_service.proto src/proto/history_service.proto:
+------
+failed to solve: failed to compute cache key: failed to calculate checksum of ref mjq2wdfpt1ia36kaukyiu1h06::0b1prbqqvvtcifsb2im90ax3o: "quot;/src/protobufs/history_service.proto"quot;: not found</pre></section>
+<section><h2>auth-service</h2><p><strong>Comando:</strong> <code>npm test -- --runInBand --passWithNoTests</code></p><p><strong>Salida reciente:</strong></p><pre>time="quot;2026-06-14T20:14:38-06:00"quot; level=warning msg="quot;D:\\1- SA\\LAB\\SA_PROYECTOS_VJ2026_G6\\src\\auth-service\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"quot;
+Error response from daemon: the working directory '#39;C:/Program Files/Git/workspace'#39; is invalid, it needs to be an absolute path</pre></section>
+<section><h2>catalog-service</h2><p><strong>Comando:</strong> <code>npm test</code></p><p><strong>Salida reciente:</strong></p><pre>No se detectaron archivos .spec.ts/.test.ts en src</pre></section>
+<section><h2>fx-service</h2><p><strong>Comando:</strong> <code>npm test -- --runInBand --passWithNoTests</code></p><p><strong>Salida reciente:</strong></p><pre>#6 CACHED
+
+#7 [fx-service builder 3/7] COPY src/fx-service/package*.json ./
+#7 CACHED
+
+#8 [fx-service builder 4/7] RUN npm install
+#8 CACHED
+
+#9 [fx-service builder 5/7] COPY src/fx-service/ .
+#9 ERROR: failed to calculate checksum of ref mjq2wdfpt1ia36kaukyiu1h06::pdzs2ofc6pd1l1nzker5x0f1d: "quot;/src/fx-service"quot;: not found
+
+#10 [fx-service builder 6/7] COPY src/protobufs/fx_service.proto src/proto/fx_service.proto
+#10 ERROR: failed to calculate checksum of ref mjq2wdfpt1ia36kaukyiu1h06::pdzs2ofc6pd1l1nzker5x0f1d: "quot;/src/protobufs/fx_service.proto"quot;: not found
+------
+ >gt; [fx-service builder 5/7] COPY src/fx-service/ .:
+------
+------
+ >gt; [fx-service builder 6/7] COPY src/protobufs/fx_service.proto src/proto/fx_service.proto:
+------
+failed to solve: failed to compute cache key: failed to calculate checksum of ref mjq2wdfpt1ia36kaukyiu1h06::pdzs2ofc6pd1l1nzker5x0f1d: "quot;/src/fx-service"quot;: not found</pre></section>
+<section><h2>history-service</h2><p><strong>Comando:</strong> <code>go test ./...</code></p><p><strong>Salida reciente:</strong></p><pre>time="quot;2026-06-14T20:14:42-06:00"quot; level=warning msg="quot;D:\\1- SA\\LAB\\SA_PROYECTOS_VJ2026_G6\\src\\history-service\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"quot;
+Error response from daemon: the working directory '#39;C:/Program Files/Git/workspace'#39; is invalid, it needs to be an absolute path</pre></section>
+<section><h2>rating-service</h2><p><strong>Comando:</strong> <code>python3 -m unittest discover -s tests -p '#39;test*.py'#39;</code></p><p><strong>Salida reciente:</strong></p><pre>time="quot;2026-06-14T20:14:43-06:00"quot; level=warning msg="quot;D:\\1- SA\\LAB\\SA_PROYECTOS_VJ2026_G6\\src\\rating-service\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"quot;
+env file D:\1- SA\LAB\SA_PROYECTOS_VJ2026_G6\src\rating-service\.env not found: CreateFile D:\1- SA\LAB\SA_PROYECTOS_VJ2026_G6\src\rating-service\.env: El sistema no puede encontrar el archivo especificado.</pre></section>
+<section><h2>subscription-service</h2><p><strong>Comando:</strong> <code>npm test -- --runInBand --passWithNoTests</code></p><p><strong>Salida reciente:</strong></p><pre>time="quot;2026-06-14T20:14:45-06:00"quot; level=warning msg="quot;D:\\1- SA\\LAB\\SA_PROYECTOS_VJ2026_G6\\src\\subscription-service\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"quot;
+Error response from daemon: the working directory '#39;C:/Program Files/Git/workspace'#39; is invalid, it needs to be an absolute path</pre></section>
+<section><h2>notification-service</h2><p><strong>Comando:</strong> <code>npm test -- --runInBand --passWithNoTests</code></p><p><strong>Salida reciente:</strong></p><pre>time="quot;2026-06-14T20:14:47-06:00"quot; level=warning msg="quot;D:\\1- SA\\LAB\\SA_PROYECTOS_VJ2026_G6\\src\\notification-service\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"quot;
+Error response from daemon: the working directory '#39;C:/Program Files/Git/workspace'#39; is invalid, it needs to be an absolute path</pre></section>
+    </div>
+  </div>
+</body>
+</html>
