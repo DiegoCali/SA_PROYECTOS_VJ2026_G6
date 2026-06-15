@@ -733,11 +733,11 @@ for service in "${SERVICES[@]}"; do
       run_python_tests "$service" "$service_dir" "$service"
       ;;
     *)
-      echo "   [SKIP] Lenguaje no soportado: $language"
+      echo "   [SKIP] Lenguaje no reconocido: $language"
       TOTAL=$((TOTAL + 1))
       SKIPPED=$((SKIPPED + 1))
       SERVICES_RESULTS[$service]="SKIPPED"
-      add_result "$service" "$language" "SKIPPED" "0" "0" "-" "-" "Lenguaje no soportado"
+      add_result "$service" "$language" "SKIPPED" "0" "0" "-" "-" "Lenguaje no reconocido"
       ;;
   esac
   
