@@ -25,5 +25,6 @@ import { SubscriptionClientService } from './services/subscription-client.servic
   ],
   providers: [SubscriptionClientService],
   controllers: [SubscriptionClientController],
+  exports: [SubscriptionClientService],
 })
 export class SubscriptionClientModule {}

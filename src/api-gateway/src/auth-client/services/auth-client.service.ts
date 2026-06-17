@@ -86,6 +86,37 @@ interface AuthServiceGrpc {
   deleteProfile(request: { token: string; profileId: string }): Observable<OperationResponse>;
   selectProfile(request: { token: string; profileId: string }): Observable<SelectProfileResponse>;
   getUser(request: { userId: string }): Observable<{ userId: string; name: string; email: string; errorMessage: string; rol: string }>;
+  listUsers(request: {}): Observable<{ users: { userId: string; name: string; email: string; rol: string }[]; errorMessage: string }>;
+  getAuthAuditLog(request: {
+    accion?: string;
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    limit?: number;
+  }): Observable<GetAuthAuditLogResponse>;
+}
+
+export interface UserBasic {
+  userId: string;
+  name: string;
+  email: string;
+  rol: string;
+}
+
+export interface AuthAuditEntry {
+  id: string;
+  timestamp: string;
+  accion: string;
+  usuario_id: string;
+  usuario_nombre: string;
+  detalle: string;
+}
+
+export interface GetAuthAuditLogResponse {
+  success: boolean;
+  data: AuthAuditEntry[];
+  total: number;
+  error_message: string;
 }
 
 @Injectable()
@@ -152,5 +183,19 @@ export class AuthClientService implements OnModuleInit {
 
   getUser(userId: string): Promise<{ userId: string; name: string; email: string; errorMessage: string; rol: string }> {
     return firstValueFrom(this.authServiceGrpc.getUser({ userId }));
+  }
+
+  listUsers(): Promise<{ users: UserBasic[]; errorMessage: string }> {
+    return firstValueFrom(this.authServiceGrpc.listUsers({}));
+  }
+
+  getAuthAuditLog(filters: {
+    accion?: string;
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<GetAuthAuditLogResponse> {
+    return firstValueFrom(this.authServiceGrpc.getAuthAuditLog(filters));
   }
 }

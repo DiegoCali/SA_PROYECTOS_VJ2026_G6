@@ -8,10 +8,14 @@ import {
   deleteContent as apiDeleteContent,
   scheduleContent as apiScheduleContent,
   getAuditLog as apiGetAuditLog,
+  getAuthAuditLog as apiGetAuthAuditLog,
+  getSubscriptionAuditLog as apiGetSubscriptionAuditLog,
   publishScheduledContent as apiPublishScheduled,
   saveSeriesEpisodes as apiSaveSeriesEpisodes,
   type CatalogContent,
   type AuditLogEntry,
+  type AuthAuditEntry,
+  type SubscriptionAuditEntry,
 } from "@/api/admin.api"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -26,6 +30,20 @@ export type AuditAction =
   | "PROGRAMAR_ESTRENO"
   | "EDITAR_ESTRENO"
   | "ELIMINAR_ESTRENO"
+
+export type AuthAuditAction =
+  | "REGISTRO_USUARIO"
+  | "CAMBIO_CREDENCIALES"
+  | "CAMBIO_ROL"
+  | "SESION"
+  | "PERFIL"
+
+export type SubscriptionAuditAction =
+  | "CREATE"
+  | "CHANGE_PLAN"
+  | "CANCEL"
+  | "EXPIRE"
+  | "REACTIVATE"
 
 export interface ScheduledPremiere {
   id: string
@@ -47,6 +65,27 @@ export interface AuditEntry {
   previousState?: string
   newState?: string
   details?: string
+}
+
+export interface AuthAuditEntryMapped {
+  id: string
+  timestamp: string
+  action: AuthAuditAction
+  usuarioId: string
+  usuarioNombre: string
+  detalle: string
+}
+
+export interface SubscriptionAuditEntryMapped {
+  id: string
+  timestamp: string
+  action: SubscriptionAuditAction
+  subscriptionId: string
+  usuarioId: string
+  usuarioNombre: string
+  estadoAnterior: string
+  estadoNuevo: string
+  detalle: string
 }
 
 // ─── Mapping helpers ──────────────────────────────────────────────────────────
@@ -306,12 +345,39 @@ function mapToAuditEntry(e: AuditLogEntry): AuditEntry {
   }
 }
 
+function mapToAuthAuditEntry(e: AuthAuditEntry): AuthAuditEntryMapped {
+  return {
+    id: e.id,
+    timestamp: e.timestamp,
+    action: e.accion as AuthAuditAction,
+    usuarioId: e.usuario_id || "",
+    usuarioNombre: e.usuario_nombre || e.usuario_id || "Sistema",
+    detalle: e.detalle || "",
+  }
+}
+
+function mapToSubscriptionAuditEntry(e: SubscriptionAuditEntry): SubscriptionAuditEntryMapped {
+  return {
+    id: e.id,
+    timestamp: e.timestamp,
+    action: e.accion as SubscriptionAuditAction,
+    subscriptionId: e.suscripcion_id || "",
+    usuarioId: e.usuario_id || "",
+    usuarioNombre: e.usuario_nombre || e.usuario_id || "Sistema",
+    estadoAnterior: e.estado_anterior || "-",
+    estadoNuevo: e.estado_nuevo || "-",
+    detalle: e.detalle || "",
+  }
+}
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 
 interface AdminContextValue {
   movies: Movie[]
   scheduledPremieres: ScheduledPremiere[]
   auditLog: AuditEntry[]
+  authAuditLog: AuthAuditEntryMapped[]
+  subscriptionAuditLog: SubscriptionAuditEntryMapped[]
   loading: boolean
   addMovie(data: Omit<Movie, "id">): Promise<void>
   updateMovie(id: string, data: Omit<Movie, "id">): Promise<void>
@@ -321,6 +387,8 @@ interface AdminContextValue {
   deletePremiere(id: string): Promise<void>
   publishScheduled(contentId?: string): Promise<void>
   refreshContent(): Promise<void>
+  refreshAuthAudit(): Promise<void>
+  refreshSubscriptionAudit(): Promise<void>
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null)
@@ -328,6 +396,8 @@ const AdminContext = createContext<AdminContextValue | null>(null)
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [movies, setMovies] = useState<Movie[]>([])
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([])
+  const [authAuditLog, setAuthAuditLog] = useState<AuthAuditEntryMapped[]>([])
+  const [subscriptionAuditLog, setSubscriptionAuditLog] = useState<SubscriptionAuditEntryMapped[]>([])
   const [loading, setLoading] = useState(true)
 
   // Keep catalog metadata (estado_publicacion, fecha_estreno) mapped by movie id
@@ -359,16 +429,34 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [])
 
+  const refreshAuthAudit = useCallback(async () => {
+    try {
+      const res = await apiGetAuthAuditLog({ page: 1, limit: 100 })
+      if (res.success) {
+        setAuthAuditLog((res.data || []).map(mapToAuthAuditEntry))
+      }
+    } catch {}
+  }, [])
+
+  const refreshSubscriptionAudit = useCallback(async () => {
+    try {
+      const res = await apiGetSubscriptionAuditLog({ page: 1, limit: 100 })
+      if (res.success) {
+        setSubscriptionAuditLog((res.data || []).map(mapToSubscriptionAuditEntry))
+      }
+    } catch {}
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     async function bootstrap() {
       setLoading(true)
-      await Promise.all([refreshContent(), refreshAudit()])
+      await Promise.all([refreshContent(), refreshAudit(), refreshAuthAudit(), refreshSubscriptionAudit()])
       if (!cancelled) setLoading(false)
     }
     bootstrap()
     return () => { cancelled = true }
-  }, [refreshContent, refreshAudit])
+  }, [refreshContent, refreshAudit, refreshAuthAudit, refreshSubscriptionAudit])
 
   const scheduledPremieres = useMemo(() => {
     const result: ScheduledPremiere[] = []
@@ -511,6 +599,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       movies,
       scheduledPremieres,
       auditLog,
+      authAuditLog,
+      subscriptionAuditLog,
       loading,
       addMovie,
       updateMovie,
@@ -520,11 +610,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       deletePremiere,
       publishScheduled,
       refreshContent,
+      refreshAuthAudit,
+      refreshSubscriptionAudit,
     }),
     [
       movies,
       scheduledPremieres,
       auditLog,
+      authAuditLog,
+      subscriptionAuditLog,
       loading,
       addMovie,
       updateMovie,
@@ -534,6 +628,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       deletePremiere,
       publishScheduled,
       refreshContent,
+      refreshAuthAudit,
+      refreshSubscriptionAudit,
     ]
   )
 

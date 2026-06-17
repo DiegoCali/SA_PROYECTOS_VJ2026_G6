@@ -313,6 +313,75 @@ export class SubscriptionService {
     };
   }
 
+  async getSubscriptionAuditLog(filters: { accion?: string; desde?: string; hasta?: string; page?: number; limit?: number }) {
+    const { accion, desde, hasta, page = 1, limit = 20 } = filters;
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+    let paramIdx = 1;
+
+    if (accion) {
+      conditions.push(`accion = $${paramIdx}`);
+      params.push(accion);
+      paramIdx++;
+    }
+    if (desde) {
+      conditions.push(`creado_en >= $${paramIdx}`);
+      params.push(desde);
+      paramIdx++;
+    }
+    if (hasta) {
+      conditions.push(`creado_en <= $${paramIdx}`);
+      params.push(hasta + ' 23:59:59.999');
+      paramIdx++;
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const offset = (page - 1) * limit;
+
+    const countResult = await this.db.query<{ total: string }>(
+      `SELECT COUNT(*)::int AS total FROM auditoria_suscripciones ${where}`,
+      params,
+    );
+    const total = Number(countResult.rows[0]?.total ?? 0);
+
+    const dataResult = await this.db.query<{
+      id: string;
+      creado_en: Date;
+      accion: string;
+      suscripcion_id: string;
+      usuario_id: string;
+      estado_anterior: string;
+      estado_nuevo: string;
+      detalle: string;
+    }>(
+      `SELECT id, creado_en, accion, suscripcion_id, usuario_id,
+              COALESCE(estado_anterior, '') AS estado_anterior,
+              COALESCE(estado_nuevo, '') AS estado_nuevo,
+              COALESCE(detalle::text, '') AS detalle
+       FROM auditoria_suscripciones ${where}
+       ORDER BY creado_en DESC
+       LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+      [...params, limit, offset],
+    );
+
+    return {
+      success: true,
+      data: dataResult.rows.map((r) => ({
+        id: r.id,
+        timestamp: r.creado_en instanceof Date ? r.creado_en.toISOString() : String(r.creado_en),
+        accion: r.accion,
+        suscripcion_id: r.suscripcion_id || '',
+        usuario_id: r.usuario_id || '',
+        usuario_nombre: '',
+        estado_anterior: r.estado_anterior || '',
+        estado_nuevo: r.estado_nuevo || '',
+        detalle: r.detalle || '',
+      })),
+      total,
+      error_message: '',
+    };
+  }
+
   // ── Privados ─────────────────────────────────────────────────────────────
 
   private async getActiveSuscripcion(userId: string) {

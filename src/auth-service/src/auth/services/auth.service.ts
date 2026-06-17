@@ -215,6 +215,100 @@ export class AuthService {
     };
   }
 
+  async listUsers() {
+    const result = await this.db.query<UserRecord>(
+      `SELECT id, nombre, correo, contrasena_hash, estado, rol FROM usuarios WHERE estado = 'ACTIVO'`,
+    );
+    return result.rows.map((u) => ({ userId: u.id, name: u.nombre, email: u.correo, rol: u.rol }));
+  }
+
+  async getAuthAuditLog(filters: { accion?: string; desde?: string; hasta?: string; page?: number; limit?: number }) {
+    const { accion, desde, hasta, page = 1, limit = 20 } = filters;
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+    let paramIdx = 1;
+
+    if (accion) {
+      conditions.push(`accion = $${paramIdx}`);
+      params.push(accion);
+      paramIdx++;
+    }
+    if (desde) {
+      conditions.push(`timestamp >= $${paramIdx}`);
+      params.push(desde);
+      paramIdx++;
+    }
+    if (hasta) {
+      conditions.push(`timestamp <= $${paramIdx}`);
+      params.push(hasta + ' 23:59:59.999');
+      paramIdx++;
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const offset = (page - 1) * limit;
+
+    const unionQuery = `
+      SELECT c.id, c.cambiado_en AS timestamp, 'CAMBIO_CREDENCIALES' AS accion,
+             c.usuario_id,
+             COALESCE(u.nombre, c.usuario_id::text, 'Sistema') AS usuario_nombre,
+             CASE WHEN c.cambio_contrasena THEN 'Cambio de contrasena' ELSE 'Sin cambio de contrasena' END ||
+             ', correo: ' || c.correo_anterior || ' -> ' || c.correo_nuevo AS detalle
+      FROM auditoria_credenciales c
+      LEFT JOIN usuarios u ON u.id = c.usuario_id
+      UNION ALL
+      SELECT r.id, r.cambiado_en, 'CAMBIO_ROL',
+             r.usuario_objetivo_id,
+             COALESCE(u2.nombre, r.usuario_objetivo_id::text, 'Sistema'),
+             'Rol: ' || r.rol_anterior || ' -> ' || r.rol_nuevo ||
+             COALESCE(' (por admin ' || u3.nombre || ')', '')
+      FROM auditoria_roles_usuario r
+      LEFT JOIN usuarios u2 ON u2.id = r.usuario_objetivo_id
+      LEFT JOIN usuarios u3 ON u3.id = r.usuario_admin_id
+      UNION ALL
+      SELECT a.id, a.auditado_en, 'REGISTRO_USUARIO',
+             COALESCE(a.usuario_responsable_id, (a.estado_nuevo ->> 'id')::uuid) AS usuario_id,
+             COALESCE(u4.nombre, COALESCE(a.usuario_responsable_id, (a.estado_nuevo ->> 'id')::uuid)::text, 'Sistema') AS usuario_nombre,
+             'Nuevo usuario registrado' AS detalle
+      FROM auditoria_transaccional_auth a
+      LEFT JOIN usuarios u4 ON u4.id = COALESCE(a.usuario_responsable_id, (a.estado_nuevo ->> 'id')::uuid)
+      WHERE a.tabla_afectada = 'usuarios' AND a.accion = 'INSERT'
+    `;
+
+    const countResult = await this.db.query<{ total: string }>(
+      `SELECT COUNT(*)::int AS total FROM (${unionQuery}) AS combined ${where}`,
+      params,
+    );
+    const total = Number(countResult.rows[0]?.total ?? 0);
+
+    const dataResult = await this.db.query<{
+      id: string;
+      timestamp: Date;
+      accion: string;
+      usuario_id: string;
+      usuario_nombre: string;
+      detalle: string;
+    }>(
+      `SELECT * FROM (${unionQuery}) AS combined ${where}
+       ORDER BY timestamp DESC
+       LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+      [...params, limit, offset],
+    );
+
+    return {
+      success: true,
+      data: dataResult.rows.map((r) => ({
+        id: r.id,
+        timestamp: r.timestamp instanceof Date ? r.timestamp.toISOString() : String(r.timestamp),
+        accion: r.accion,
+        usuario_id: r.usuario_id || '',
+        usuario_nombre: r.usuario_nombre || 'Sistema',
+        detalle: r.detalle || '',
+      })),
+      total,
+      error_message: '',
+    };
+  }
+
   private async createSession(userId: string) {
     const sessionId = randomUUID();
     const expiresOn = new Date(Date.now() + this.configService.get<number>('jwt.expiresInSeconds') * 1000);

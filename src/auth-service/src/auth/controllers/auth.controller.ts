@@ -96,6 +96,27 @@ export class AuthController {
     }
   }
 
+  @GrpcMethod('AuthService', 'ListUsers')
+  async listUsers() {
+    try {
+      const users = await this.authService.listUsers();
+      return { users, errorMessage: '' };
+    } catch (error) {
+      return { users: [], errorMessage: (error as Error).message };
+    }
+  }
+
+  @GrpcMethod('AuthService', 'GetAuthAuditLog')
+  async getAuthAuditLog(request: { accion: string; desde: string; hasta: string; page: number; limit: number }) {
+    return this.authService.getAuthAuditLog({
+      accion: request.accion || undefined,
+      desde: request.desde || undefined,
+      hasta: request.hasta || undefined,
+      page: request.page || 1,
+      limit: request.limit || 20,
+    });
+  }
+
   private async handleSession(work: () => Promise<unknown>) {
     try {
       return await work();
