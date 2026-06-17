@@ -10,12 +10,11 @@ Push a rama
     │   CI Pipeline                                       │
     │   ├── Tests unitarios (75% coverage)                │
     │   ├── Build Docker images                           │
-    │   └── Push a Docker Hub (tag: develop-sha7)         │
-    │       │                                             │
-    │   CD Develop (workflow_run)                         │
-    │   ├── SSH → VM3 (Data: PostgreSQL)                  │
-    │   ├── SSH → VM2 (Business: microservicios + Redis)  │
-    │   └── SSH → VM1 (Presentation: client + gateway)    │
+    │   ├── Push a Docker Hub (tag: develop-sha7)         │
+    │   └── Deploy Staging (solo push a develop)          │
+    │       ├── SSH → VM3 (Data: PostgreSQL + DDL)        │
+    │       ├── SSH → VM2 (Business: microservicios)      │
+    │       └── SSH → VM1 (Presentation: client+gateway)  │
     │                                                     │
     ├── release / tags v* ────────────────────────────┐   │
     │       │                                         │   │
@@ -95,6 +94,7 @@ Push a rama
 2. **test-python**: rating-service (pytest + coverage)
 3. **test-go**: history-service (go test -cover)
 4. **build-push** (requiere todos los tests): Build + push 9 imagenes a Docker Hub
+5. **deploy-staging** (requiere build-push, solo push a develop): Deploy a 3 VMs
 
 **Versionamiento de imagenes:**
 | Rama | Tag |
@@ -106,19 +106,20 @@ Push a rama
 
 **PROHIBIDO:** `latest` en CI (solo CD release genera `latest`).
 
-### CD Develop (`cd-develop.yml`)
+### Deploy Staging (job en `ci.yml`)
 
-**Trigger:** `workflow_run` de CI completado exitosamente en `develop`.
+**Condicion:** Solo se ejecuta cuando `github.event_name == 'push' && github.ref == 'refs/heads/develop'`.
 
-**Secuencia de deploy:**
-1. **VM3 (Data):** PostgreSQL instances
-2. **VM2 (Business):** Microservicios + Redis
-3. **VM1 (Presentation):** Client + API Gateway
+**Secuencia de deploy (steps dentro del job):**
+1. **VM3 (Data):** Create .env + Upload compose + Upload DDL scripts + Pull & restart
+2. **VM2 (Business):** Create .env + Upload compose + Docker login + Pull & restart
+3. **VM1 (Presentation):** Create .env + Upload compose + Docker login + Pull & restart
+4. **Health check:** Verifica API Gateway y Frontend en VM1
 
 **Mecanismo:**
 - SSH via `appleboy/ssh-action`
-- SCP de docker-compose files desde repo
-- Generacion de `.env` con `${IMAGE_TAG}` y secrets
+- SCP de docker-compose y DDL files desde `deployment/staging/`
+- Generacion de `.env` con `printf` y secrets
 - `docker compose pull && docker compose up -d`
 
 ### CD Release (`cd-release.yml`)
@@ -352,7 +353,13 @@ kubectl rollout undo deployment/api-gateway -n quetxal-tv-prod
 │   └── protobufs/
 ├── VERSION                 # Version semver actual
 ├── docker-compose.local.yml
-├── docker-compose.cloud.presentation.yml
-├── docker-compose.cloud.business.yml
-└── docker-compose.cloud.data.yml
+└── deployment/
+    ├── staging/            # Deploy VMs (develop)
+    │   ├── vm1-presentation/docker-compose.yml
+    │   ├── vm2-business/docker-compose.yml
+    │   ├── vm3-data/
+    │   │   ├── docker-compose.yml
+    │   │   └── ddl/        # DDL scripts por servicio
+    │   └── README.md
+    └── kubernetes/         # Deploy GKE (release)
 ```

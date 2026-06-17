@@ -1,0 +1,394 @@
+global:
+  image:
+    repository: diego213
+    tag: "2.0.0"
+    pullPolicy: IfNotPresent
+  
+  secrets:
+    dbPassword: ""
+    jwtSecret: ""
+    smtpUser: ""
+    smtpPassword: ""
+  
+  redis:
+    host: redis
+    port: 6379
+
+api-gateway:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    port: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3000
+  env:
+    AUTH_SERVICE_HOST: auth-service
+    AUTH_SERVICE_PORT: "50051"
+    SUBSCRIPTION_SERVICE_HOST: subscription-service
+    SUBSCRIPTION_SERVICE_PORT: "50052"
+    CATALOG_SERVICE_HOST: catalog-service
+    CATALOG_SERVICE_PORT: "50053"
+    HISTORY_SERVICE_HOST: history-service
+    HISTORY_SERVICE_PORT: "50057"
+    RATING_SERVICE_HOST: rating-service
+    RATING_SERVICE_PORT: "50055"
+    FX_SERVICE_HOST: fx-service
+    FX_SERVICE_PORT: "50056"
+    HTTP_PORT: "3000"
+    CORS_ALLOWED_ORIGINS: "*"
+    SESSION_COOKIE_NAME: qtv_session
+    SESSION_COOKIE_SECURE: "true"
+    SESSION_COOKIE_SAMESITE: Strict
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+auth-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50051
+    httpPort: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3000
+  env:
+    DB_HOST: auth-service-db
+    DB_PORT: "5432"
+    DB_USER: postgres
+    DB_NAME: auth_service_db
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50051"
+    HTTP_PORT: "3000"
+    JWT_EXPIRES_SECONDS: "86400"
+    JWT_ISSUER: quetxal-auth-service
+    JWT_AUDIENCE: quetxal-services
+    NOTIFICATION_SERVICE_HOST: notification-service
+    NOTIFICATION_SERVICE_PORT: "50054"
+    NOTIFICATION_SERVICE_ENABLED: "true"
+    SUBSCRIPTION_SERVICE_HOST: subscription-service
+    SUBSCRIPTION_SERVICE_PORT: "50052"
+    SUBSCRIPTION_SERVICE_ENABLED: "true"
+    SESSION_COOKIE_NAME: qtv_session
+    SESSION_COOKIE_SECURE: "true"
+    SESSION_COOKIE_SAMESITE: Strict
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+catalog-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50053
+    httpPort: 3003
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3003
+  env:
+    DB_HOST: catalog-service-db
+    DB_PORT: "5432"
+    DB_USER: postgres
+    DB_NAME: catalog_service_db
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50053"
+    HTTP_PORT: "3003"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+subscription-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50052
+    httpPort: 3002
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3002
+  env:
+    DB_HOST: subscription-service-db
+    DB_PORT: "5432"
+    DB_USER: postgres
+    DB_NAME: subscription_service_db
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50052"
+    HTTP_PORT: "3002"
+    NODE_ENV: production
+    FX_SERVICE_HOST: fx-service
+    FX_SERVICE_PORT: "50056"
+    FX_SERVICE_ENABLED: "true"
+    NOTIFICATION_SERVICE_HOST: notification-service
+    NOTIFICATION_SERVICE_PORT: "50054"
+    NOTIFICATION_SERVICE_ENABLED: "true"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+fx-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50056
+    httpPort: 3001
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3001
+  env:
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_DB: "0"
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50056"
+    HTTP_PORT: "3001"
+    FX_API_BASE_URL: https://open.er-api.com/v6/latest
+    FX_API_TIMEOUT: "10000"
+    CACHE_TTL: "360"
+    FALLBACK_TTL: "86400"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+history-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50057
+    httpPort: 3007
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3007
+  env:
+    DATABASE_URL: postgres://postgres:$(DB_PASSWORD)@history-service-db:5432/history_service_db?sslmode=disable
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50057"
+    HTTP_PORT: "3007"
+    CATALOG_ADDR: catalog-service:50053
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+notification-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50054
+    httpPort: 3004
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3004
+  env:
+    DB_HOST: notification-service-db
+    DB_PORT: "5432"
+    DB_USER: postgres
+    DB_NAME: notification_service_db
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50054"
+    HTTP_PORT: "3004"
+    AUTH_SERVICE_HOST: auth-service
+    AUTH_SERVICE_PORT: "50051"
+    AUTH_SERVICE_ENABLED: "true"
+    SMTP_HOST: smtp.gmail.com
+    SMTP_PORT: "587"
+    SMTP_SECURE: "false"
+    SMTP_FROM: $(SMTP_USER)
+    SMTP_CONNECTION_TIMEOUT: "10000"
+    SMTP_GREETING_TIMEOUT: "10000"
+    SMTP_SOCKET_TIMEOUT: "15000"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+rating-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50055
+    httpPort: 3005
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  healthCheck:
+    path: /health
+    port: 3005
+  env:
+    DB_HOST: rating-service-db
+    DB_PORT: "5432"
+    DB_USER: postgres
+    DB_NAME: rating_service_db
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50055"
+    HTTP_PORT: "3005"
+    ENV: production
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+client:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  healthCheck:
+    path: /
+    port: 80
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+nginx-ingress:
+  enabled: true
+  controller:
+    replicaCount: 2
+    service:
+      type: LoadBalancer
+
+postgresql:
+  enabled: true
+  auth:
+    postgresPassword: ""
+  primary:
+    persistence:
+      size: 10Gi

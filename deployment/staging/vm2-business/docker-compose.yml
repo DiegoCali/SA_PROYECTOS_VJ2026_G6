@@ -1,27 +1,11 @@
-# ============================================================
-# docker-compose.cloud.business.yml
-# VM2 - Capa de Negocio
-# Servicios: auth, subscription, catalog, rating, fx,
-#            notification, history, redis
-# ============================================================
-# Variables (.env.cloud.business):
-#   DOCKERHUB_USER=tuusuario
-#   VM2_PRIVATE_IP=10.0.0.10
-#   VM3_PRIVATE_IP=10.0.0.20
-#   DB_PASSWORD=tu_password_seguro
-#   JWT_SECRET=tu_secret_produccion
-#   SMTP_USER=correo@gmail.com
-#   SMTP_PASSWORD=tu_app_password
-# ============================================================
-
 version: '3.8'
 
 services:
   auth-service:
-    image: ${DOCKERHUB_USER}/auth-service:V1.0.0
+    image: ${DOCKERHUB_USER}/auth-service:${IMAGE_TAG}
     ports:
       - "50051:50051"
-    env_file: .env
+      - "3000:3000"
     environment:
       - DB_HOST=${VM3_PRIVATE_IP}
       - DB_PORT=5432
@@ -48,11 +32,10 @@ services:
     restart: unless-stopped
 
   subscription-service:
-    image: ${DOCKERHUB_USER}/subscription-service:V1.0.0
+    image: ${DOCKERHUB_USER}/subscription-service:${IMAGE_TAG}
     ports:
       - "50052:50052"
       - "3002:3002"
-    env_file: .env
     environment:
       - DB_HOST=${VM3_PRIVATE_IP}
       - DB_PORT=5433
@@ -72,10 +55,10 @@ services:
     restart: unless-stopped
 
   catalog-service:
-    image: ${DOCKERHUB_USER}/catalog-service:V1.0.0
+    image: ${DOCKERHUB_USER}/catalog-service:${IMAGE_TAG}
     ports:
       - "50053:50053"
-    env_file: .env
+      - "3003:3003"
     environment:
       - DB_HOST=${VM3_PRIVATE_IP}
       - DB_PORT=5434
@@ -84,14 +67,14 @@ services:
       - DB_NAME=catalog_service_db
       - GRPC_HOST=0.0.0.0
       - GRPC_PORT=50053
+      - HTTP_PORT=3003
     restart: unless-stopped
 
   notification-service:
-    image: ${DOCKERHUB_USER}/notification-service:V1.0.0
+    image: ${DOCKERHUB_USER}/notification-service:${IMAGE_TAG}
     ports:
       - "50054:50054"
       - "3004:3004"
-    env_file: .env
     environment:
       - DB_HOST=${VM3_PRIVATE_IP}
       - DB_PORT=5437
@@ -116,10 +99,10 @@ services:
     restart: unless-stopped
 
   rating-service:
-    image: ${DOCKERHUB_USER}/rating-service:V1.0.0
+    image: ${DOCKERHUB_USER}/rating-service:${IMAGE_TAG}
     ports:
       - "50055:50055"
-    env_file: .env
+      - "3005:3005"
     environment:
       - DB_HOST=${VM3_PRIVATE_IP}
       - DB_PORT=5435
@@ -128,16 +111,16 @@ services:
       - DB_NAME=rating_service_db
       - GRPC_HOST=0.0.0.0
       - GRPC_PORT=50055
+      - HTTP_PORT=3005
       - PORT=50055
       - ENV=production
     restart: unless-stopped
 
   fx-service:
-    image: ${DOCKERHUB_USER}/fx-service:V1.0.0
+    image: ${DOCKERHUB_USER}/fx-service:${IMAGE_TAG}
     ports:
       - "50056:50056"
       - "3001:3001"
-    env_file: .env
     environment:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
@@ -155,14 +138,15 @@ services:
     restart: unless-stopped
 
   history-service:
-    image: ${DOCKERHUB_USER}/history-service:V1.0.0
+    image: ${DOCKERHUB_USER}/history-service:${IMAGE_TAG}
     ports:
       - "50057:50057"
-    env_file: .env
+      - "3007:3007"
     environment:
       - DATABASE_URL=postgres://postgres:${DB_PASSWORD}@${VM3_PRIVATE_IP}:5436/history_service_db?sslmode=disable
       - GRPC_HOST=0.0.0.0
       - GRPC_PORT=50057
+      - HTTP_PORT=3007
       - CATALOG_ADDR=${VM2_PRIVATE_IP}:50053
     restart: unless-stopped
 

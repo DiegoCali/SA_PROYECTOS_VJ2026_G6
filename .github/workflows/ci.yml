@@ -135,3 +135,143 @@ jobs:
           tags: ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
           build-args: |
             VITE_API_GATEWAY_URL=${{ vars.VITE_API_GATEWAY_URL || 'http://localhost:3000' }}
+
+  deploy-staging:
+    name: Deploy Staging
+    needs: build-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER || 'diego213' }}
+      IMAGE_TAG: ${{ env.IMAGE_TAG }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy VM3 (Data)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            mkdir -p ~/quetxal/data/ddl
+            printf 'DB_USER=postgres\nDB_PASSWORD=%s\n' '${{ secrets.DB_PASSWORD }}' > ~/quetxal/data/.env
+
+      - name: Upload compose VM3
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm3-data/docker-compose.yml
+          target: ~/quetxal/data/
+          strip_components: 3
+
+      - name: Upload DDL scripts VM3
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm3-data/ddl/
+          target: ~/quetxal/data/ddl/
+          strip_components: 4
+
+      - name: Pull and restart VM3
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            cd ~/quetxal/data
+            docker compose pull
+            docker compose up -d
+            sleep 10
+            docker compose ps
+
+      - name: Deploy VM2 (Business)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM2_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            mkdir -p ~/quetxal/business
+            printf 'DOCKERHUB_USER=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nDB_PASSWORD=%s\nJWT_SECRET=%s\nSMTP_USER=%s\nSMTP_PASSWORD=%s\n' \
+              '${{ env.DOCKERHUB_USER }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' \
+              '${{ secrets.DB_PASSWORD }}' '${{ secrets.JWT_SECRET }}' '${{ secrets.SMTP_USER }}' '${{ secrets.SMTP_PASSWORD }}' \
+              > ~/quetxal/business/.env
+
+      - name: Upload compose VM2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VM2_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm2-business/docker-compose.yml
+          target: ~/quetxal/business/
+          strip_components: 3
+
+      - name: Pull and restart VM2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM2_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            cd ~/quetxal/business
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+            docker compose pull
+            docker compose up -d
+            sleep 10
+            docker compose ps
+
+      - name: Deploy VM1 (Presentation)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            mkdir -p ~/quetxal/presentation
+            printf 'DOCKERHUB_USER=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nCORS_ALLOWED_ORIGINS=%s\n' \
+              '${{ env.DOCKERHUB_USER }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' \
+              '${{ vars.CORS_ALLOWED_ORIGINS || ''*'' }}' \
+              > ~/quetxal/presentation/.env
+
+      - name: Upload compose VM1
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm1-presentation/docker-compose.yml
+          target: ~/quetxal/presentation/
+          strip_components: 3
+
+      - name: Pull and restart VM1
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            cd ~/quetxal/presentation
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+            docker compose pull
+            docker compose up -d
+            sleep 5
+            docker compose ps
+
+      - name: Health check
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            echo "Checking API Gateway..."
+            curl -sf http://localhost:3000/health || echo "WARN: API Gateway not responding yet"
+            echo "Checking Frontend..."
+            curl -sf -o /dev/null -w "%{http_code}" http://localhost:80 || echo "WARN: Frontend not responding yet"
