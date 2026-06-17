@@ -1,0 +1,190 @@
+name: CD Release
+
+on:
+  push:
+    branches: [release]
+    tags: ['v*']
+
+env:
+  DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER || 'diego213' }}
+  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GCP_CLUSTER: ${{ secrets.GCP_CLUSTER }}
+  GCP_ZONE: ${{ secrets.GCP_ZONE }}
+  NAMESPACE: quetxal-tv-prod
+
+jobs:
+  version:
+    name: Generate Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get version
+        id: version
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION=${GITHUB_REF#refs/tags/v}
+          else
+            VERSION=$(cat VERSION 2>/dev/null || echo "2.0.0")
+            MAJOR=$(echo $VERSION | cut -d. -f1)
+            MINOR=$(echo $VERSION | cut -d. -f2)
+            PATCH=$(echo $VERSION | cut -d. -f3)
+            VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+            echo $VERSION > VERSION
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add VERSION
+            git commit -m "chore: bump version to v${VERSION} [skip ci]" || true
+            git tag v${VERSION}
+            git push origin release --follow-tags
+          fi
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "Release version: ${VERSION}"
+
+  backup:
+    name: Backup Databases
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auth GCP WIF
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GCP_CLUSTER }}
+          location: ${{ env.GCP_ZONE }}
+
+      - name: Check if DB pods exist
+        id: check-db
+        run: |
+          if kubectl get statefulset postgresql -n ${NAMESPACE} &>/dev/null; then
+            echo "db_exists=true" >> $GITHUB_OUTPUT
+            echo "PostgreSQL StatefulSet found, proceeding with backup"
+          else
+            echo "db_exists=false" >> $GITHUB_OUTPUT
+            echo "No PostgreSQL StatefulSet found, skipping backup"
+          fi
+
+      - name: Run database backups
+        if: steps.check-db.outputs.db_exists == 'true'
+        run: |
+          TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+          BACKUP_DIR="/tmp/db-backups/${TIMESTAMP}"
+          mkdir -p ${BACKUP_DIR}
+
+          DBS=("auth-service-db" "subscription-service-db" "catalog-service-db" \
+               "rating-service-db" "history-service-db" "notification-service-db")
+
+          for db in "${DBS[@]}"; do
+            POD=$(kubectl get pods -n ${NAMESPACE} -l app=${db} -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
+            if [[ -n "$POD" ]]; then
+              echo "Backing up ${db} from pod ${POD}..."
+              kubectl exec -n ${NAMESPACE} ${POD} -- pg_dump -U postgres ${db%-db}_db > ${BACKUP_DIR}/${db}.sql
+              echo "Backup saved: ${BACKUP_DIR}/${db}.sql"
+            else
+              echo "Warning: Pod for ${db} not found, skipping"
+            fi
+          done
+
+          echo "Backup directory: ${BACKUP_DIR}"
+          ls -lh ${BACKUP_DIR}
+
+  build-push:
+    name: Build & Push ${{ matrix.service }}
+    needs: [version, backup]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service:
+          - api-gateway
+          - auth-service
+          - catalog-service
+          - subscription-service
+          - fx-service
+          - history-service
+          - notification-service
+          - rating-service
+          - client
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: |
+            ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:v${{ needs.version.outputs.version }}
+            ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:latest
+          build-args: |
+            VITE_API_GATEWAY_URL=${{ vars.VITE_API_GATEWAY_URL || 'http://localhost:3000' }}
+
+  deploy-gke:
+    name: Deploy to GKE
+    needs: [version, build-push]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Auth GCP WIF
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GCP_CLUSTER }}
+          location: ${{ env.GCP_ZONE }}
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Create namespace if not exists
+        run: |
+          kubectl create namespace ${NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Helm upgrade
+        run: |
+          helm upgrade --install quetxal ./deploy/kubernetes \
+            --namespace ${NAMESPACE} \
+            --set global.image.tag=v${{ needs.version.outputs.version }} \
+            --set global.image.repository=${{ env.DOCKERHUB_USER }} \
+            --set global.secrets.dbPassword=${{ secrets.DB_PASSWORD }} \
+            --set global.secrets.jwtSecret=${{ secrets.JWT_SECRET }} \
+            --set global.secrets.smtpUser=${{ secrets.SMTP_USER }} \
+            --set global.secrets.smtpPassword=${{ secrets.SMTP_PASSWORD }} \
+            --atomic \
+            --timeout 10m \
+            --wait
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/api-gateway -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/auth-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/catalog-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/subscription-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/fx-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/history-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/notification-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/rating-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/client -n ${NAMESPACE} --timeout=300s

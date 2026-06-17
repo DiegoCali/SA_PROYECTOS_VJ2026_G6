@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, 'feature/**', 'release/**']
+  pull_request:
+    branches: [develop, release]
+
+env:
+  DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER || 'diego213' }}
+  IMAGE_TAG: ${{ github.ref_name == 'develop' && format('develop-{0}', substr(github.sha, 0, 7)) || github.ref_name == 'release' && format('release-{0}', substr(github.sha, 0, 7)) || format('{0}-{1}', github.head_ref || github.ref_name, substr(github.sha, 0, 7)) }}
+
+jobs:
+  test-node:
+    name: Test ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - catalog-service
+          - fx-service
+          - notification-service
+          - subscription-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sync protos
+        working-directory: src/${{ matrix.service }}
+        run: npm run sync:proto || true
+
+      - name: Install dependencies
+        working-directory: src/${{ matrix.service }}
+        run: npm ci
+
+      - name: Run tests with coverage
+        working-directory: src/${{ matrix.service }}
+        run: npm test -- --coverage --passWithNoTests
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.service }}
+          path: src/${{ matrix.service }}/coverage/
+          retention-days: 5
+
+  test-python:
+    name: Test rating-service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        working-directory: src/rating-service
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov
+
+      - name: Run tests with coverage
+        working-directory: src/rating-service
+        run: python -m pytest --cov=. --cov-report=term-missing -v tests/
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-rating-service
+          path: src/rating-service/htmlcov/
+          retention-days: 5
+
+  test-go:
+    name: Test history-service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Run tests with coverage
+        working-directory: src/history-service
+        run: go test -coverprofile=coverage.out -v ./...
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-history-service
+          path: src/history-service/coverage.out
+          retention-days: 5
+
+  build-push:
+    name: Build & Push ${{ matrix.service }}
+    needs: [test-node, test-python, test-go]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service:
+          - api-gateway
+          - auth-service
+          - catalog-service
+          - subscription-service
+          - fx-service
+          - history-service
+          - notification-service
+          - rating-service
+          - client
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
+          build-args: |
+            VITE_API_GATEWAY_URL=${{ vars.VITE_API_GATEWAY_URL || 'http://localhost:3000' }}
