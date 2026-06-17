@@ -1,14 +1,23 @@
-import * as crypto from 'crypto';
+jest.mock('@aws-sdk/lib-storage', () => {
+  const mockUploadDone = jest.fn();
+  const mockUploadCtor = jest.fn().mockImplementation(() => ({ done: mockUploadDone }));
+  return { Upload: mockUploadCtor, __mockUploadDone: mockUploadDone, __mockUploadCtor: mockUploadCtor };
+});
+
+jest.mock('crypto', () => {
+  const actual = jest.requireActual('crypto');
+  return { ...actual, randomUUID: jest.fn(actual.randomUUID) };
+});
+
 import { AdminAuthService } from '../admin/admin-auth.service';
 import { UploadController } from '../admin/upload.controller';
 import { StorageService } from '../admin/storage/storage.service';
+import * as libStorage from '@aws-sdk/lib-storage';
+import * as crypto from 'crypto';
 
-const mockUploadDone = jest.fn();
-const mockUploadCtor = jest.fn().mockImplementation(() => ({ done: mockUploadDone }));
-
-jest.mock('@aws-sdk/lib-storage', () => ({
-  Upload: mockUploadCtor,
-}));
+const mockUploadDone = (libStorage as unknown as { __mockUploadDone: jest.Mock }).__mockUploadDone;
+const mockUploadCtor = (libStorage as unknown as { __mockUploadCtor: jest.Mock }).__mockUploadCtor;
+const mockRandomUUID = crypto.randomUUID as jest.Mock;
 
 describe('api-gateway', () => {
   afterEach(() => {
@@ -111,7 +120,7 @@ describe('api-gateway', () => {
       process.env.STORAGE_PUBLIC_BASE_URL = 'https://cdn.example.com/';
       process.env.STORAGE_BUCKET = 'media-bucket';
       mockUploadDone.mockResolvedValue(undefined);
-      jest.spyOn(crypto, 'randomUUID').mockReturnValue('uuid-1234');
+      mockRandomUUID.mockReturnValue('uuid-1234');
 
       const storageService = new StorageService();
       const url = await storageService.upload(
@@ -130,7 +139,7 @@ describe('api-gateway', () => {
 
     it('usa la extension derivada del mime cuando no existe nombre con extension', async () => {
       process.env.STORAGE_PUBLIC_BASE_URL = 'https://cdn.example.com';
-      jest.spyOn(crypto, 'randomUUID').mockReturnValue('uuid-5678');
+      mockRandomUUID.mockReturnValue('uuid-5678');
       mockUploadDone.mockResolvedValue(undefined);
 
       const storageService = new StorageService();

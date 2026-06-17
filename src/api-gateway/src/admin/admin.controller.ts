@@ -195,13 +195,26 @@ export class AdminController {
     @Query('limit') limit?: number,
   ) {
     await this.requireAdmin(request, authorization);
-    return this.authClientService.getAuthAuditLog({
+    const response = await this.authClientService.getAuthAuditLog({
       accion,
       desde,
       hasta,
       page: page || 1,
       limit: limit || 20,
     });
+
+    return {
+      success: response.success,
+      total: response.total,
+      data: (response.data || []).map((e) => ({
+        id: e.id,
+        timestamp: e.timestamp,
+        accion: e.accion,
+        usuario_id: e.usuarioId,
+        usuario_nombre: e.usuarioNombre,
+        detalle: e.detalle,
+      })),
+    };
   }
 
   @Get('audit/subscription')
@@ -223,26 +236,33 @@ export class AdminController {
       limit: limit || 20,
     });
 
-    if (response.data?.length > 0) {
-      const uniqueIds = [...new Set(response.data.map((e) => e.usuario_id).filter(Boolean))];
-      const userMap = new Map<string, string>();
+    const uniqueIds = [...new Set((response.data || []).map((e) => e.usuarioId).filter(Boolean))];
+    const userMap = new Map<string, string>();
 
-      await Promise.all(
-        uniqueIds.map(async (id) => {
-          try {
-            const user = await this.authClientService.getUser(id);
-            if (user?.name) userMap.set(id, user.name);
-          } catch {}
-        }),
-      );
+    await Promise.all(
+      uniqueIds.map(async (id) => {
+        try {
+          const user = await this.authClientService.getUser(id);
+          if (user?.name) userMap.set(id, user.name);
+        } catch {}
+      }),
+    );
 
-      response.data = response.data.map((e) => ({
-        ...e,
-        usuario_nombre: userMap.get(e.usuario_id) || e.usuario_id || 'Sistema',
-      }));
-    }
-
-    return response;
+    return {
+      success: response.success,
+      total: response.total,
+      data: (response.data || []).map((e) => ({
+        id: e.id,
+        timestamp: e.timestamp,
+        accion: e.accion,
+        suscripcion_id: e.suscripcionId,
+        usuario_id: e.usuarioId,
+        usuario_nombre: userMap.get(e.usuarioId) || e.usuarioId || 'Sistema',
+        estado_anterior: e.estadoAnterior,
+        estado_nuevo: e.estadoNuevo,
+        detalle: e.detalle,
+      })),
+    };
   }
 
   private async requireAdmin(request: Request, authorization = '') {

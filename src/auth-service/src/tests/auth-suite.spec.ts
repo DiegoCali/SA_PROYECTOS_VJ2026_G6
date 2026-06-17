@@ -11,14 +11,14 @@ let authClient: any;
 
 beforeAll(async () => {
   const packageDefinition = await protoLoader.load(PROTO_PATH, {
-    keepCase: true,
+    keepCase: false,
     longs: String,
     enums: String,
     defaults: true,
     oneofs: true,
   });
   const proto = grpc.loadPackageDefinition(packageDefinition) as any;
-  authClient = new proto.AuthService(GRPC_URL, grpc.credentials.createInsecure());
+  authClient = new proto.auth.AuthService(GRPC_URL, grpc.credentials.createInsecure());
 });
 
 describe('Auth Service Integration Tests', () => {
@@ -170,12 +170,12 @@ describe('Auth Service Integration Tests', () => {
         profileId: profileId,
         displayName: 'Perfil Actualizado',
         avatarUrl: 'https://example.com/new-avatar.jpg',
-        maturityLevel: 'TEEN'
+        maturityLevel: 'ADOLESCENTE'
       }, (error: any, response: any) => {
         expect(error).toBeNull();
         expect(response.success).toBe(true);
         expect(response.profile.displayName).toBe('Perfil Actualizado');
-        expect(response.profile.maturityLevel).toBe('TEEN');
+        expect(response.profile.maturityLevel).toBe('ADOLESCENTE');
         done();
       });
     });
@@ -258,7 +258,6 @@ describe('Auth Service Integration Tests', () => {
     });
 
     it('should login with new password', (done) => {
-      const newEmail = `updated-${Date.now()}@example.com`;
       authClient.Login({
         email: newEmail,
         password: 'NewPassword456!'

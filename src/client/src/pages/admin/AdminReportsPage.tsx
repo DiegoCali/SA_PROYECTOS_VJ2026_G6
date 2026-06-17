@@ -141,13 +141,25 @@ function exportCSV(entries: AuditEntry[]) {
 
 // ─── PDF export ──────────────────────────────────────────────────────────────
 
-function exportPDF(
-  entries: AuditEntry[],
-  stats?: {
-    titles?: number
-    premieres?: number
-  }
-) {
+interface PdfColumn<T> {
+  header: string
+  width: number
+  isAction?: boolean
+  monospace?: boolean
+  cell: (entry: T) => string
+}
+
+interface PdfExportConfig<T> {
+  entries: T[]
+  columns: PdfColumn<T>[]
+  getActionLabel: (entry: T) => string
+  summaryCards: { value: number; label: string }[]
+  filenamePrefix: string
+}
+
+function renderAuditPdf<T>(config: PdfExportConfig<T>) {
+  const { entries, columns, getActionLabel, summaryCards, filenamePrefix } = config
+
   const doc = new jsPDF({
     orientation: "landscape",
     unit: "mm",
@@ -161,10 +173,8 @@ function exportPDF(
   const contentW = pageW - margin * 2
   const bottomLimit = pageH - 18
 
-  const headers = ["ID", "Fecha / Hora", "Accion", "Tabla", "Titulo", "Usuario", "Anterior", "Nuevo"]
-
-  // Total: 273mm aprox. para A4 horizontal con margen de 12
-  const colWidths = [18, 38, 36, 28, 48, 40, 30, 35]
+  const headers = columns.map((c) => c.header)
+  const colWidths = columns.map((c) => c.width)
 
   const colors = {
     bg: [19, 16, 29] as [number, number, number],
@@ -198,21 +208,17 @@ const cleanText = (value: unknown) => {
     .trim()
 }
 
-  const getActionLabel = (entry: AuditEntry) => {
-    return ACTION_META?.[entry.action]?.label ?? cleanText(entry.action)
-  }
-
   const getActionStyle = (action: string) => {
     const a = action.toLowerCase()
 
-    if (a.includes("create") || a.includes("crear")) {
+    if (a.includes("create") || a.includes("crear") || a.includes("registro") || a.includes("reactiv")) {
       return {
         bg: colors.green,
         fg: [180, 255, 210] as [number, number, number],
       }
     }
 
-    if (a.includes("delete") || a.includes("eliminar")) {
+    if (a.includes("delete") || a.includes("eliminar") || a.includes("cancel") || a.includes("expirar")) {
       return {
         bg: colors.red,
         fg: [255, 190, 190] as [number, number, number],
@@ -298,30 +304,7 @@ const cleanText = (value: unknown) => {
     const cardH = 18
     const x0 = margin + 7
 
-    const totalTitles =
-      stats?.titles ??
-      new Set(entries.map((e) => cleanText(e.entityTitle)).filter(Boolean)).size
-
-    const totalPremieres =
-      stats?.premieres ??
-      entries.filter((e) => getActionLabel(e).toLowerCase().includes("estreno")).length
-
-    const cards = [
-      {
-        value: totalTitles,
-        label: "Titulos relacionados",
-      },
-      {
-        value: totalPremieres,
-        label: "Estrenos programados",
-      },
-      {
-        value: entries.length,
-        label: "Acciones registradas",
-      },
-    ]
-
-    cards.forEach((card, i) => {
+    summaryCards.forEach((card, i) => {
       const x = x0 + i * (cardW + gap)
 
       setFill(colors.panel2)
@@ -408,7 +391,7 @@ const cleanText = (value: unknown) => {
   }
 
   const drawRow = (
-    entry: AuditEntry,
+    entry: T,
     rowIndex: number,
     startY: number,
     rowH: number,
@@ -426,9 +409,10 @@ const cleanText = (value: unknown) => {
     let x = rowX
 
     wrapped.forEach((lines, i) => {
+      const column = columns[i]
       const cellW = colWidths[i]
 
-      if (i === 2) {
+      if (column.isAction) {
         const label = getActionLabel(entry)
         const style = getActionStyle(label)
         const pillText = truncateToWidth(label, cellW - 10)
@@ -449,9 +433,9 @@ const cleanText = (value: unknown) => {
         return
       }
 
-      doc.setFont(i === 0 || i === 1 ? "courier" : "helvetica", "normal")
-      doc.setFontSize(i === 0 || i === 1 ? 6.8 : 7.2)
-      setText(i === 0 || i === 1 ? colors.muted : colors.text)
+      doc.setFont(column.monospace ? "courier" : "helvetica", "normal")
+      doc.setFontSize(column.monospace ? 6.8 : 7.2)
+      setText(column.monospace ? colors.muted : colors.text)
 
       const maxLines = Math.floor((rowH - 4) / 3.7)
 
@@ -463,22 +447,11 @@ const cleanText = (value: unknown) => {
     })
   }
 
-  const prepareWrappedRow = (entry: AuditEntry) => {
-    const cells = [
-      cleanText(entry.id).slice(-8),
-      formatDateShort(entry.timestamp),
-      getActionLabel(entry),
-      cleanText(entry.tableAffected),
-      cleanText(entry.entityTitle),
-      cleanText(entry.user),
-      cleanText(entry.previousState ?? "-"),
-      cleanText(entry.newState ?? "-"),
-    ]
+  const prepareWrappedRow = (entry: T) => {
+    return columns.map((column, i) => {
+      if (column.isAction) return [getActionLabel(entry)]
 
-    return cells.map((cell, i) => {
-      if (i === 2) return [cell]
-
-      return doc.splitTextToSize(cell || "-", colWidths[i] - 4)
+      return doc.splitTextToSize(cleanText(column.cell(entry)) || "-", colWidths[i] - 4)
     })
   }
 
@@ -521,7 +494,83 @@ const cleanText = (value: unknown) => {
 
   drawFooter()
 
-  doc.save(`reporte-auditoria-${new Date().toISOString().slice(0, 10)}.pdf`)
+  doc.save(`${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.pdf`)
+}
+
+function exportPDF(entries: AuditEntry[]) {
+  const totalTitles = new Set(entries.map((e) => e.entityTitle).filter(Boolean)).size
+  const totalPremieres = entries.filter((e) => (ACTION_META[e.action]?.label ?? "").toLowerCase().includes("estreno")).length
+
+  renderAuditPdf<AuditEntry>({
+    entries,
+    getActionLabel: (e) => ACTION_META?.[e.action]?.label ?? e.action,
+    summaryCards: [
+      { value: totalTitles, label: "Titulos relacionados" },
+      { value: totalPremieres, label: "Estrenos programados" },
+      { value: entries.length, label: "Acciones registradas" },
+    ],
+    filenamePrefix: "reporte-auditoria",
+    columns: [
+      { header: "ID", width: 18, monospace: true, cell: (e) => e.id.slice(-8) },
+      { header: "Fecha / Hora", width: 38, monospace: true, cell: (e) => formatDateShort(e.timestamp) },
+      { header: "Accion", width: 36, isAction: true, cell: (e) => ACTION_META?.[e.action]?.label ?? e.action },
+      { header: "Tabla", width: 28, cell: (e) => e.tableAffected },
+      { header: "Titulo", width: 48, cell: (e) => e.entityTitle },
+      { header: "Usuario", width: 40, cell: (e) => e.user },
+      { header: "Anterior", width: 30, cell: (e) => e.previousState ?? "-" },
+      { header: "Nuevo", width: 35, cell: (e) => e.newState ?? "-" },
+    ],
+  })
+}
+
+function exportAuthPDF(entries: AuthAuditEntryMapped[]) {
+  const totalUsuarios = new Set(entries.map((e) => e.usuarioId).filter(Boolean)).size
+  const totalRegistros = entries.filter((e) => e.action === "REGISTRO_USUARIO").length
+
+  renderAuditPdf<AuthAuditEntryMapped>({
+    entries,
+    getActionLabel: (e) => AUTH_ACTION_META[e.action]?.label ?? e.action,
+    summaryCards: [
+      { value: totalUsuarios, label: "Usuarios unicos" },
+      { value: totalRegistros, label: "Registros nuevos" },
+      { value: entries.length, label: "Acciones registradas" },
+    ],
+    filenamePrefix: "reporte-auditoria-auth",
+    columns: [
+      { header: "ID", width: 18, monospace: true, cell: (e) => e.id.slice(-8) },
+      { header: "Fecha / Hora", width: 38, monospace: true, cell: (e) => formatDateShort(e.timestamp) },
+      { header: "Accion", width: 36, isAction: true, cell: (e) => AUTH_ACTION_META[e.action]?.label ?? e.action },
+      { header: "Usuario ID", width: 40, monospace: true, cell: (e) => e.usuarioId },
+      { header: "Usuario", width: 45, cell: (e) => e.usuarioNombre },
+      { header: "Detalle", width: 96, cell: (e) => e.detalle },
+    ],
+  })
+}
+
+function exportSubscriptionPDF(entries: SubscriptionAuditEntryMapped[]) {
+  const totalUsuarios = new Set(entries.map((e) => e.usuarioId).filter(Boolean)).size
+  const totalCambiosPlan = entries.filter((e) => e.action === "CHANGE_PLAN").length
+
+  renderAuditPdf<SubscriptionAuditEntryMapped>({
+    entries,
+    getActionLabel: (e) => SUBSCRIPTION_ACTION_META[e.action]?.label ?? e.action,
+    summaryCards: [
+      { value: totalUsuarios, label: "Usuarios unicos" },
+      { value: totalCambiosPlan, label: "Cambios de plan" },
+      { value: entries.length, label: "Acciones registradas" },
+    ],
+    filenamePrefix: "reporte-auditoria-suscripciones",
+    columns: [
+      { header: "ID", width: 18, monospace: true, cell: (e) => e.id.slice(-8) },
+      { header: "Fecha / Hora", width: 36, monospace: true, cell: (e) => formatDateShort(e.timestamp) },
+      { header: "Accion", width: 34, isAction: true, cell: (e) => SUBSCRIPTION_ACTION_META[e.action]?.label ?? e.action },
+      { header: "Suscripcion ID", width: 30, monospace: true, cell: (e) => e.subscriptionId.slice(-8) },
+      { header: "Usuario", width: 40, cell: (e) => e.usuarioNombre },
+      { header: "Anterior", width: 30, cell: (e) => e.estadoAnterior || "-" },
+      { header: "Nuevo", width: 30, cell: (e) => e.estadoNuevo || "-" },
+      { header: "Detalle", width: 55, cell: (e) => e.detalle },
+    ],
+  })
 }
 
 // ─── Filter sidebar types ────────────────────────────────────────────────────
@@ -662,6 +711,8 @@ export default function AdminReportsPage() {
 
   const handleExportPDF = () => {
     if (activeTab === "catalogo") exportPDF(filtered)
+    else if (activeTab === "auth") exportAuthPDF(filteredAuth)
+    else exportSubscriptionPDF(filteredSubscription)
   }
 
   const currentFilterGroups = activeTab === "auth" ? AUTH_ACTION_GROUPS : activeTab === "suscripciones" ? SUBSCRIPTION_ACTION_GROUPS : ACTION_GROUPS
@@ -694,12 +745,10 @@ export default function AdminReportsPage() {
             <Download className="h-4 w-4 text-muted-foreground" />
             Descargar CSV
           </button>
-          {activeTab === "catalogo" && (
-            <button onClick={handleExportPDF} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
-              <FileText className="h-4 w-4" />
-              Descargar PDF
-            </button>
-          )}
+          <button onClick={handleExportPDF} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+            <FileText className="h-4 w-4" />
+            Descargar PDF
+          </button>
         </div>
       </div>
 

@@ -12,7 +12,7 @@ beforeAll(async () => {
   console.log('🔗 Connecting to:', GRPC_URL);
   
   const packageDefinition = await protoLoader.load(PROTO_PATH, {
-    keepCase: true,
+    keepCase: false,
     longs: String,
     enums: String,
     defaults: true,

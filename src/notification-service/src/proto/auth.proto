@@ -14,6 +14,8 @@ service AuthService {
   rpc DeleteProfile (ProfileRequest) returns (OperationResponse);
   rpc SelectProfile (ProfileRequest) returns (SelectProfileResponse);
   rpc GetUser (UserRequest) returns (UserResponse);
+  rpc ListUsers (ListUsersRequest) returns (ListUsersResponse);
+  rpc GetAuthAuditLog (GetAuthAuditLogRequest) returns (GetAuthAuditLogResponse);
 }
 
 message RegisterUserRequest {
@@ -130,4 +132,42 @@ message SelectProfileResponse {
 
 message UserRequest {
   string user_id = 1;
+}
+
+message ListUsersRequest {}
+
+message UserBasic {
+  string user_id = 1;
+  string name = 2;
+  string email = 3;
+  string rol = 4;
+}
+
+message ListUsersResponse {
+  repeated UserBasic users = 1;
+  string error_message = 2;
+}
+
+message GetAuthAuditLogRequest {
+  string accion = 1;
+  string desde = 2;
+  string hasta = 3;
+  int32 page = 4;
+  int32 limit = 5;
+}
+
+message AuthAuditEntry {
+  string id = 1;
+  string timestamp = 2;
+  string accion = 3;
+  string usuario_id = 4;
+  string usuario_nombre = 5;
+  string detalle = 6;
+}
+
+message GetAuthAuditLogResponse {
+  bool success = 1;
+  repeated AuthAuditEntry data = 2;
+  int32 total = 3;
+  string error_message = 4;
 }
