@@ -54,7 +54,7 @@ api-gateway:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -103,7 +103,7 @@ auth-service:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -140,7 +140,7 @@ catalog-service:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -184,7 +184,7 @@ subscription-service:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -224,7 +224,7 @@ fx-service:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -259,7 +259,7 @@ history-service:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -306,7 +306,7 @@ notification-service:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -344,7 +344,7 @@ rating-service:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -372,7 +372,7 @@ client:
   hpa:
     enabled: true
     minReplicas: 2
-    maxReplicas: 10
+    maxReplicas: 3
     targetCPU: 70
   pdb:
     enabled: true
@@ -384,11 +384,31 @@ nginx-ingress:
     replicaCount: 2
     service:
       type: LoadBalancer
+  tls:
+    enabled: true
+    host: ""
+    secretName: quetxal-tls
+
+certManager:
+  email: ""
+  issuerName: letsencrypt-prod
 
 postgresql:
   enabled: true
-  auth:
-    postgresPassword: ""
-  primary:
-    persistence:
-      size: 10Gi
+  persistence:
+    size: 10Gi
+    storageClass: "standard"
+
+redis:
+  enabled: true
+  image:
+    repository: redis
+    tag: "7-alpine"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

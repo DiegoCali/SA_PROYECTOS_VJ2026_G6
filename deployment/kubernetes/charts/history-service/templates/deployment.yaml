@@ -32,7 +32,7 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: history-service-config
+                name: {{ .Release.Name }}-history-service-config
           env:
             - name: DB_PASSWORD
               valueFrom:

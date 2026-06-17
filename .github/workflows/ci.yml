@@ -2,13 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [develop, 'feature/**', 'release/**']
+    branches: [develop]
   pull_request:
-    branches: [develop, release]
+    branches: [main]
 
 env:
   DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER || 'diego213' }}
-  IMAGE_TAG: ${{ github.ref_name == 'develop' && format('develop-{0}', substr(github.sha, 0, 7)) || github.ref_name == 'release' && format('release-{0}', substr(github.sha, 0, 7)) || format('{0}-{1}', github.head_ref || github.ref_name, substr(github.sha, 0, 7)) }}
+  IMAGE_TAG: ${{ github.sha }}
 
 jobs:
   test-node:

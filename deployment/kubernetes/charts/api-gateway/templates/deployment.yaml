@@ -30,7 +30,7 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: api-gateway-config
+                name: {{ .Release.Name }}-api-gateway-config
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:

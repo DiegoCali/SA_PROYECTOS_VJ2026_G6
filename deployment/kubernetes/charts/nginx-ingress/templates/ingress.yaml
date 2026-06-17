@@ -4,22 +4,36 @@ metadata:
   name: quetxal-ingress
   annotations:
     nginx.ingress.kubernetes.io/rewrite-target: /
+    {{- if and .Values.tls.enabled .Values.tls.host }}
+    cert-manager.io/cluster-issuer: {{ $.Values.certManager.issuerName | default "letsencrypt-prod" }}
+    {{- end }}
 spec:
   ingressClassName: nginx
+  {{- if and .Values.tls.enabled .Values.tls.host }}
+  tls:
+    - hosts:
+        - {{ .Values.tls.host }}
+      secretName: {{ .Values.tls.secretName }}
+  {{- end }}
   rules:
+    {{- if and .Values.tls.enabled .Values.tls.host }}
+    - host: {{ .Values.tls.host }}
+      http:
+    {{- else }}
     - http:
+    {{- end }}
         paths:
           - path: /api
             pathType: Prefix
             backend:
               service:
-                name: api-gateway
+                name: {{ .Release.Name }}-api-gateway
                 port:
                   number: 3000
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: client
+                name: {{ .Release.Name }}-client
                 port:
                   number: 80

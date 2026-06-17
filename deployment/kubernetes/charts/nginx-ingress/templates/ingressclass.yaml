@@ -1,0 +1,8 @@
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: nginx
+  labels:
+    {{- include "nginx-ingress.labels" . | nindent 4 }}
+spec:
+  controller: nginx.org/ingress-controller

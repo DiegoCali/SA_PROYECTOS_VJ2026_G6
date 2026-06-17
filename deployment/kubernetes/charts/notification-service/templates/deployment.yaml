@@ -32,7 +32,7 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: notification-service-config
+                name: {{ .Release.Name }}-notification-service-config
           env:
             - name: DB_PASSWORD
               valueFrom:

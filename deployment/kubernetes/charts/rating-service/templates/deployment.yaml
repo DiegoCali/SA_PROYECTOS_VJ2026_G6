@@ -32,7 +32,7 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: rating-service-config
+                name: {{ .Release.Name }}-rating-service-config
           env:
             - name: DB_PASSWORD
               valueFrom:

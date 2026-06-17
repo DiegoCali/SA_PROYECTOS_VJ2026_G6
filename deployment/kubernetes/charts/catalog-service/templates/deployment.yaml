@@ -32,7 +32,7 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: catalog-service-config
+                name: {{ .Release.Name }}-catalog-service-config
           env:
             - name: DB_PASSWORD
               valueFrom:

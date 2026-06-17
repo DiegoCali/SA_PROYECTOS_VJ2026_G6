@@ -32,7 +32,7 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: subscription-service-config
+                name: {{ .Release.Name }}-subscription-service-config
           env:
             - name: DB_PASSWORD
               valueFrom:
