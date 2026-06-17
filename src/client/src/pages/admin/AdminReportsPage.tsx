@@ -14,10 +14,21 @@ import {
   Edit2,
   Trash2,
   Calendar,
+  User,
+  CreditCard,
+  UserPlus,
+  Key,
+  Shield,
+  XCircle,
+  RotateCcw,
 } from "lucide-react"
 import { useAdmin } from "@/contexts/AdminContext"
-import type { AuditAction, AuditEntry } from "@/contexts/AdminContext"
+import type { AuditAction, AuditEntry, AuthAuditAction, AuthAuditEntryMapped, SubscriptionAuditAction, SubscriptionAuditEntryMapped } from "@/contexts/AdminContext"
 import { jsPDF } from "jspdf"
+
+// ─── Tab types ────────────────────────────────────────────────────────────────
+
+type ReportTab = "catalogo" | "auth" | "suscripciones"
 
 // ─── Action metadata ──────────────────────────────────────────────────────────
 
@@ -34,6 +45,28 @@ const ACTION_META: Record<
   PROGRAMAR_ESTRENO:{ label: "Programar estreno", icon: CalendarClock,color: "text-chart-3 bg-chart-3/10" },
   EDITAR_ESTRENO:   { label: "Editar estreno",    icon: Edit2,        color: "text-primary bg-primary/10" },
   ELIMINAR_ESTRENO: { label: "Eliminar estreno",  icon: Trash2,       color: "text-destructive bg-destructive/10" },
+}
+
+const AUTH_ACTION_META: Record<
+  AuthAuditAction,
+  { label: string; icon: React.ElementType; color: string }
+> = {
+  REGISTRO_USUARIO:     { label: "Registro usuario",     icon: UserPlus,  color: "text-green-600 bg-green-500/10" },
+  CAMBIO_CREDENCIALES:  { label: "Cambio credenciales",  icon: Key,       color: "text-primary bg-primary/10" },
+  CAMBIO_ROL:           { label: "Cambio de rol",        icon: Shield,    color: "text-chart-3 bg-chart-3/10" },
+  SESION:               { label: "Sesion",               icon: User,      color: "text-muted-foreground bg-muted" },
+  PERFIL:               { label: "Perfil",               icon: User,      color: "text-muted-foreground bg-muted" },
+}
+
+const SUBSCRIPTION_ACTION_META: Record<
+  SubscriptionAuditAction,
+  { label: string; icon: React.ElementType; color: string }
+> = {
+  CREATE:      { label: "Crear suscripcion",  icon: Plus,      color: "text-green-600 bg-green-500/10" },
+  CHANGE_PLAN: { label: "Cambio de plan",     icon: Edit2,     color: "text-primary bg-primary/10" },
+  CANCEL:      { label: "Cancelar",           icon: XCircle,   color: "text-destructive bg-destructive/10" },
+  EXPIRE:      { label: "Expirar",            icon: XCircle,   color: "text-orange-600 bg-orange-500/10" },
+  REACTIVATE:  { label: "Reactivar",          icon: RotateCcw, color: "text-green-600 bg-green-500/10" },
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -499,17 +532,63 @@ const ACTION_GROUPS = [
   { label: "Estrenos",  icon: CalendarClock, actions: ["PROGRAMAR_ESTRENO", "EDITAR_ESTRENO", "ELIMINAR_ESTRENO"] },
 ] as const
 
+const AUTH_ACTION_GROUPS = [
+  { label: "Usuarios", icon: User, actions: ["REGISTRO_USUARIO", "CAMBIO_CREDENCIALES", "CAMBIO_ROL"] as AuthAuditAction[] },
+] as const
+
+const SUBSCRIPTION_ACTION_GROUPS = [
+  { label: "Suscripciones", icon: CreditCard, actions: ["CREATE", "CHANGE_PLAN", "CANCEL", "EXPIRE", "REACTIVATE"] as SubscriptionAuditAction[] },
+] as const
+
+// ─── Auth CSV export ──────────────────────────────────────────────────────────
+
+function exportAuthCSV(entries: AuthAuditEntryMapped[]) {
+  const headers = ["ID", "Fecha/Hora", "Accion", "Usuario ID", "Usuario", "Detalle"]
+  const rows = entries.map((e) => [
+    e.id, formatDate(e.timestamp), AUTH_ACTION_META[e.action]?.label ?? e.action,
+    e.usuarioId, e.usuarioNombre, e.detalle,
+  ])
+  const csvContent = [headers, ...rows].map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n")
+  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = `reporte-auditoria-auth-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+// ─── Subscription CSV export ──────────────────────────────────────────────────
+
+function exportSubscriptionCSV(entries: SubscriptionAuditEntryMapped[]) {
+  const headers = ["ID", "Fecha/Hora", "Accion", "Suscripcion ID", "Usuario", "Estado anterior", "Estado nuevo", "Detalle"]
+  const rows = entries.map((e) => [
+    e.id, formatDate(e.timestamp), SUBSCRIPTION_ACTION_META[e.action]?.label ?? e.action,
+    e.subscriptionId, e.usuarioNombre, e.estadoAnterior, e.estadoNuevo, e.detalle,
+  ])
+  const csvContent = [headers, ...rows].map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n")
+  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = `reporte-auditoria-suscripciones-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function AdminReportsPage() {
-  const { auditLog, movies, scheduledPremieres } = useAdmin()
+  const { auditLog, authAuditLog, subscriptionAuditLog, movies, scheduledPremieres } = useAdmin()
 
+  const [activeTab, setActiveTab] = useState<ReportTab>("catalogo")
   const [search, setSearch] = useState("")
-  const [actionFilter, setActionFilter] = useState<AuditAction | "all">("all")
+  const [actionFilter, setActionFilter] = useState<string>("all")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
 
   const filtered = useMemo(() => {
+    if (activeTab !== "catalogo") return []
     return auditLog.filter((e) => {
       if (actionFilter !== "all" && e.action !== actionFilter) return false
       if (search) {
@@ -524,79 +603,142 @@ export default function AdminReportsPage() {
         )
           return false
       }
-      if (dateFrom) {
-        if (new Date(e.timestamp) < new Date(dateFrom)) return false
-      }
+      if (dateFrom && new Date(e.timestamp) < new Date(dateFrom)) return false
       if (dateTo) {
-        const end = new Date(dateTo)
-        end.setHours(23, 59, 59, 999)
+        const end = new Date(dateTo); end.setHours(23, 59, 59, 999)
         if (new Date(e.timestamp) > end) return false
       }
       return true
     })
-  }, [auditLog, actionFilter, search, dateFrom, dateTo])
+  }, [auditLog, actionFilter, search, dateFrom, dateTo, activeTab])
 
-  // KPIs
+  const filteredAuth = useMemo(() => {
+    if (activeTab !== "auth") return []
+    return authAuditLog.filter((e) => {
+      if (actionFilter !== "all" && e.action !== actionFilter) return false
+      if (search) {
+        const q = search.toLowerCase()
+        if (!e.usuarioNombre.toLowerCase().includes(q) && !e.detalle.toLowerCase().includes(q) && !e.usuarioId.toLowerCase().includes(q) && !(AUTH_ACTION_META[e.action]?.label ?? "").toLowerCase().includes(q))
+          return false
+      }
+      if (dateFrom && new Date(e.timestamp) < new Date(dateFrom)) return false
+      if (dateTo) { const end = new Date(dateTo); end.setHours(23, 59, 59, 999); if (new Date(e.timestamp) > end) return false }
+      return true
+    })
+  }, [authAuditLog, actionFilter, search, dateFrom, dateTo, activeTab])
+
+  const filteredSubscription = useMemo(() => {
+    if (activeTab !== "suscripciones") return []
+    return subscriptionAuditLog.filter((e) => {
+      if (actionFilter !== "all" && e.action !== actionFilter) return false
+      if (search) {
+        const q = search.toLowerCase()
+        if (!e.usuarioNombre.toLowerCase().includes(q) && !e.estadoAnterior.toLowerCase().includes(q) && !e.estadoNuevo.toLowerCase().includes(q) && !e.detalle.toLowerCase().includes(q) && !(SUBSCRIPTION_ACTION_META[e.action]?.label ?? "").toLowerCase().includes(q))
+          return false
+      }
+      if (dateFrom && new Date(e.timestamp) < new Date(dateFrom)) return false
+      if (dateTo) { const end = new Date(dateTo); end.setHours(23, 59, 59, 999); if (new Date(e.timestamp) > end) return false }
+      return true
+    })
+  }, [subscriptionAuditLog, actionFilter, search, dateFrom, dateTo, activeTab])
+
   const totalContent = movies.length
   const totalScheduled = scheduledPremieres.filter((p) => p.status === "scheduled").length
   const totalActions = auditLog.length
 
+  const handleTabChange = (tab: ReportTab) => {
+    setActiveTab(tab)
+    setSearch("")
+    setActionFilter("all")
+    setDateFrom("")
+    setDateTo("")
+  }
+
+  const handleExportCSV = () => {
+    if (activeTab === "catalogo") exportCSV(filtered)
+    else if (activeTab === "auth") exportAuthCSV(filteredAuth)
+    else exportSubscriptionCSV(filteredSubscription)
+  }
+
+  const handleExportPDF = () => {
+    if (activeTab === "catalogo") exportPDF(filtered)
+  }
+
+  const currentFilterGroups = activeTab === "auth" ? AUTH_ACTION_GROUPS : activeTab === "suscripciones" ? SUBSCRIPTION_ACTION_GROUPS : ACTION_GROUPS
+  const currentActionMeta = activeTab === "auth" ? AUTH_ACTION_META : activeTab === "suscripciones" ? SUBSCRIPTION_ACTION_META : ACTION_META
+  const currentFiltered = activeTab === "auth" ? filteredAuth : activeTab === "suscripciones" ? filteredSubscription : filtered
+
+  const TABS: { key: ReportTab; label: string; icon: React.ElementType; count: number }[] = [
+    { key: "catalogo", label: "Catalogo", icon: Film, count: auditLog.length },
+    { key: "auth", label: "Auth", icon: User, count: authAuditLog.length },
+    { key: "suscripciones", label: "Suscripciones", icon: CreditCard, count: subscriptionAuditLog.length },
+  ]
+
   return (
     <div className="space-y-6">
-      {/* Back */}
-      <Link
-        to="/admin"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
+      <Link to="/admin" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />
         Volver al panel
       </Link>
 
-      {/* Page header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
             <FileBarChart className="h-5 w-5 text-primary" />
             Reportes y Auditoria
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Log transaccional de todas las acciones administrativas
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Log transaccional de todas las acciones administrativas</p>
         </div>
-        {/* Export buttons */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => exportCSV(filtered)}
-            className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-          >
+          <button onClick={handleExportCSV} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted">
             <Download className="h-4 w-4 text-muted-foreground" />
             Descargar CSV
           </button>
-          <button
-            onClick={() => exportPDF(filtered)}
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            <FileText className="h-4 w-4" />
-            Descargar PDF
-          </button>
+          {activeTab === "catalogo" && (
+            <button onClick={handleExportPDF} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+              <FileText className="h-4 w-4" />
+              Descargar PDF
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Summary KPIs */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-2xl font-bold text-foreground">{totalContent}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Titulos en catalogo</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-2xl font-bold text-foreground">{totalScheduled}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Estrenos programados</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-2xl font-bold text-foreground">{totalActions}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Acciones registradas</p>
-        </div>
+      {/* Tabs */}
+      <div className="flex gap-1 rounded-xl border border-border bg-card p-1">
+        {TABS.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => handleTabChange(tab.key)}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === tab.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            <tab.icon className="h-4 w-4" />
+            {tab.label}
+            <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${activeTab === tab.key ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+              {tab.count}
+            </span>
+          </button>
+        ))}
       </div>
+
+      {/* Summary KPIs */}
+      {activeTab === "catalogo" && (
+        <div className="grid grid-cols-3 gap-4">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-2xl font-bold text-foreground">{totalContent}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Titulos en catalogo</p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-2xl font-bold text-foreground">{totalScheduled}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Estrenos programados</p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-2xl font-bold text-foreground">{totalActions}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Acciones registradas</p>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
 
@@ -643,27 +785,31 @@ export default function AdminReportsPage() {
             >
               Todas las acciones
             </button>
-            {ACTION_GROUPS.map((group) => (
-              <div key={group.label} className="pt-1">
-                <p className="mb-1 flex items-center gap-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                  <group.icon className="h-3 w-3" />
-                  {group.label}
-                </p>
-                {group.actions.map((action) => (
-                  <button
-                    key={action}
-                    onClick={() => setActionFilter(action as AuditAction)}
-                    className={`w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium transition-colors ${
-                      actionFilter === action
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
-                    {ACTION_META[action as AuditAction].label}
-                  </button>
-                ))}
-              </div>
-            ))}
+              {currentFilterGroups.map((group) => (
+                <div key={group.label} className="pt-1">
+                  <p className="mb-1 flex items-center gap-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    <group.icon className="h-3 w-3" />
+                    {group.label}
+                  </p>
+                  {group.actions.map((action) => {
+                    const meta = currentActionMeta[action as keyof typeof currentActionMeta] as { label: string; icon: React.ElementType; color: string }
+                    if (!meta) return null
+                    return (
+                      <button
+                        key={action}
+                        onClick={() => setActionFilter(action)}
+                        className={`w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium transition-colors ${
+                          actionFilter === action
+                            ? "bg-primary/10 text-primary"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }`}
+                      >
+                        {meta.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
           </div>
 
           {(actionFilter !== "all" || dateFrom || dateTo) && (
@@ -690,23 +836,31 @@ export default function AdminReportsPage() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            {filtered.length} registro{filtered.length !== 1 ? "s" : ""} encontrado{filtered.length !== 1 ? "s" : ""}
+            {currentFiltered.length} registro{currentFiltered.length !== 1 ? "s" : ""} encontrado{currentFiltered.length !== 1 ? "s" : ""}
           </p>
 
           {/* Table */}
           <div className="overflow-x-auto rounded-2xl border border-border bg-card">
             {/* Desktop headers */}
-            <div className="hidden min-w-[1120px] grid-cols-[130px_170px_120px_minmax(0,1.15fr)_minmax(0,0.9fr)_120px_120px] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground md:grid">
+            <div className={`hidden gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground md:grid ${
+              activeTab === "catalogo"
+                ? "min-w-[1120px] grid-cols-[130px_170px_120px_minmax(0,1.15fr)_minmax(0,0.9fr)_120px_120px]"
+                : activeTab === "auth"
+                  ? "min-w-[800px] grid-cols-[130px_170px_minmax(0,1.2fr)_minmax(0,2fr)]"
+                  : "min-w-[1000px] grid-cols-[130px_150px_minmax(0,1fr)_100px_100px_minmax(0,1.5fr)]"
+            }`}>
               <div>Fecha / Hora</div>
               <div>Accion</div>
-              <div>Tabla afectada</div>
-              <div>Titulo</div>
-              <div>Usuario</div>
-              <div>Estado anterior</div>
-              <div>Estado nuevo</div>
+              {activeTab === "catalogo" && <div>Tabla afectada</div>}
+              <div>{activeTab === "catalogo" ? "Titulo" : "Usuario"}</div>
+              {activeTab !== "auth" && activeTab !== "catalogo" && <></>}
+              {activeTab === "catalogo" && <div>Usuario</div>}
+              {activeTab === "suscripciones" && <div>Estado anterior</div>}
+              <div>{activeTab === "catalogo" ? "Estado anterior" : activeTab === "suscripciones" ? "Estado nuevo" : "Detalle"}</div>
+              {activeTab === "catalogo" && <div>Estado nuevo</div>}
             </div>
 
-            {filtered.length === 0 ? (
+            {currentFiltered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
                   <FileBarChart className="h-6 w-6 text-muted-foreground" />
@@ -718,65 +872,65 @@ export default function AdminReportsPage() {
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {filtered.map((entry) => {
+                {activeTab === "catalogo" && filtered.map((entry) => {
                   const meta = ACTION_META[entry.action]
                   const Icon = meta.icon
                   return (
-                    <div
-                      key={entry.id}
-                      className="flex min-w-[1120px] flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/20 md:grid md:grid-cols-[130px_170px_120px_minmax(0,1.15fr)_minmax(0,0.9fr)_120px_120px] md:items-center md:gap-4"
-                    >
-                      {/* Timestamp */}
+                    <div key={entry.id} className="flex min-w-[1120px] flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/20 md:grid md:grid-cols-[130px_170px_120px_minmax(0,1.15fr)_minmax(0,0.9fr)_120px_120px] md:items-center md:gap-4">
                       <div className="flex items-center gap-2 md:block">
-                        <p className="text-xs font-mono text-foreground">
-                          {new Date(entry.timestamp).toLocaleDateString("es-GT", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                          })}
-                        </p>
-                        <p className="text-xs font-mono text-muted-foreground">
-                          {new Date(entry.timestamp).toLocaleTimeString("es-GT", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            second: "2-digit",
-                            hour12: false,
-                          })}
-                        </p>
+                        <p className="text-xs font-mono text-foreground">{new Date(entry.timestamp).toLocaleDateString("es-GT", { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
+                        <p className="text-xs font-mono text-muted-foreground">{new Date(entry.timestamp).toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</p>
                       </div>
-
-                      {/* Action badge */}
                       <div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta.color}`}
-                        >
-                          <Icon className="h-3 w-3" />
-                          {meta.label}
+                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta.color}`}>
+                          <Icon className="h-3 w-3" />{meta.label}
                         </span>
                       </div>
-
-                      {/* Table affected */}
-                      <p className="min-w-0 truncate text-xs font-medium text-muted-foreground">
-                        {entry.tableAffected}
-                      </p>
-
-                      {/* Title */}
-                      <p className="min-w-0 truncate text-sm font-medium text-foreground">
-                        {entry.entityTitle}
-                      </p>
-
-                      {/* User */}
+                      <p className="min-w-0 truncate text-xs font-medium text-muted-foreground">{entry.tableAffected}</p>
+                      <p className="min-w-0 truncate text-sm font-medium text-foreground">{entry.entityTitle}</p>
                       <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.user}</p>
-
-                      {/* Previous state */}
-                      <p className="min-w-0 truncate text-xs text-muted-foreground">
-                        {entry.previousState}
-                      </p>
-
-                      {/* New state */}
-                      <p className="min-w-0 truncate text-xs text-muted-foreground">
-                        {entry.newState}
-                      </p>
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.previousState}</p>
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.newState}</p>
+                    </div>
+                  )
+                })}
+                {activeTab === "auth" && filteredAuth.map((entry) => {
+                  const meta = AUTH_ACTION_META[entry.action]
+                  const Icon = meta?.icon ?? User
+                  return (
+                    <div key={entry.id} className="flex min-w-[800px] flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/20 md:grid md:grid-cols-[130px_170px_minmax(0,1.2fr)_minmax(0,2fr)] md:items-center md:gap-4">
+                      <div className="flex items-center gap-2 md:block">
+                        <p className="text-xs font-mono text-foreground">{new Date(entry.timestamp).toLocaleDateString("es-GT", { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
+                        <p className="text-xs font-mono text-muted-foreground">{new Date(entry.timestamp).toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</p>
+                      </div>
+                      <div>
+                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta?.color ?? "text-muted-foreground bg-muted"}`}>
+                          <Icon className="h-3 w-3" />{meta?.label ?? entry.action}
+                        </span>
+                      </div>
+                      <p className="min-w-0 truncate text-sm font-medium text-foreground">{entry.usuarioNombre}</p>
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.detalle}</p>
+                    </div>
+                  )
+                })}
+                {activeTab === "suscripciones" && filteredSubscription.map((entry) => {
+                  const meta = SUBSCRIPTION_ACTION_META[entry.action]
+                  const Icon = meta?.icon ?? CreditCard
+                  return (
+                    <div key={entry.id} className="flex min-w-[1000px] flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/20 md:grid md:grid-cols-[130px_150px_minmax(0,1fr)_100px_100px_minmax(0,1.5fr)] md:items-center md:gap-4">
+                      <div className="flex items-center gap-2 md:block">
+                        <p className="text-xs font-mono text-foreground">{new Date(entry.timestamp).toLocaleDateString("es-GT", { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
+                        <p className="text-xs font-mono text-muted-foreground">{new Date(entry.timestamp).toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</p>
+                      </div>
+                      <div>
+                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta?.color ?? "text-muted-foreground bg-muted"}`}>
+                          <Icon className="h-3 w-3" />{meta?.label ?? entry.action}
+                        </span>
+                      </div>
+                      <p className="min-w-0 truncate text-sm font-medium text-foreground">{entry.usuarioNombre}</p>
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.estadoAnterior}</p>
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.estadoNuevo}</p>
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">{entry.detalle}</p>
                     </div>
                   )
                 })}

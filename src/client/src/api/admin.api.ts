@@ -150,3 +150,56 @@ export async function getAuditLog(params: {
     `/api/admin/audit?${qs}`
   )
 }
+
+export interface AuthAuditEntry {
+  id: string
+  timestamp: string
+  accion: string
+  usuario_id: string
+  usuario_nombre?: string
+  detalle: string
+}
+
+export async function getAuthAuditLog(params: {
+  accion?: string
+  desde?: string
+  hasta?: string
+  page?: number
+  limit?: number
+}) {
+  const qs = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== "") qs.set(k, String(v))
+  })
+  return apiGet<{ success: boolean; data: AuthAuditEntry[]; total: number; error_message?: string }>(
+    `/api/admin/audit/auth?${qs}`
+  )
+}
+
+export interface SubscriptionAuditEntry {
+  id: string
+  timestamp: string
+  accion: string
+  suscripcion_id: string
+  usuario_id: string
+  usuario_nombre?: string
+  estado_anterior: string
+  estado_nuevo: string
+  detalle: string
+}
+
+export async function getSubscriptionAuditLog(params: {
+  accion?: string
+  desde?: string
+  hasta?: string
+  page?: number
+  limit?: number
+}) {
+  const qs = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== "") qs.set(k, String(v))
+  })
+  return apiGet<{ success: boolean; data: SubscriptionAuditEntry[]; total: number; error_message?: string }>(
+    `/api/admin/audit/subscription?${qs}`
+  )
+}

@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { CatalogClientService } from '../catalog-client/services/catalog-client.service';
 import { AuthClientService } from '../auth-client/services/auth-client.service';
+import { NotificationClientService } from '../notification-client/services/notification-client.service';
+import { SubscriptionClientService } from '../subscription-client/services/subscription-client.service';
 import { AdminAuthService } from './admin-auth.service';
 import type { Request } from 'express';
 
@@ -9,6 +11,8 @@ export class AdminController {
   constructor(
     private readonly catalogClientService: CatalogClientService,
     private readonly authClientService: AuthClientService,
+    private readonly notificationClientService: NotificationClientService,
+    private readonly subscriptionClientService: SubscriptionClientService,
     private readonly adminAuthService: AdminAuthService,
   ) {}
 
@@ -31,10 +35,24 @@ export class AdminController {
     },
   ) {
     const admin = await this.requireAdmin(request, authorization);
-    return this.catalogClientService.createContent({
+    const result = await this.catalogClientService.createContent({
       ...body,
       admin_user_id: admin.sub,
     });
+
+    if (result.success && result.data) {
+      this.notifyNewContent(body.titulo, body.tipo_contenido, body.anio_estreno, body.sinopsis).catch(() => {});
+    }
+
+    return result;
+  }
+
+  private async notifyNewContent(titulo: string, tipoContenido: string, anioEstreno: number, sinopsis: string) {
+    const usersRes = await this.authClientService.listUsers();
+    if (!usersRes.users?.length) return;
+
+    const recipients = usersRes.users.map((u) => ({ userId: u.userId, email: u.email, name: u.name }));
+    await this.notificationClientService.sendNewContentAlert(recipients, titulo, tipoContenido, anioEstreno, sinopsis);
   }
 
   @Put('content/:id')
@@ -160,6 +178,67 @@ export class AdminController {
       response.data = response.data.map(e => ({
         ...e,
         usuario_admin_nombre: userMap.get(e.usuario_admin_id) || e.usuario_admin_id.slice(0, 8) + '...',
+      }));
+    }
+
+    return response;
+  }
+
+  @Get('audit/auth')
+  async getAuthAuditLog(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+    @Query('accion') accion?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    await this.requireAdmin(request, authorization);
+    return this.authClientService.getAuthAuditLog({
+      accion,
+      desde,
+      hasta,
+      page: page || 1,
+      limit: limit || 20,
+    });
+  }
+
+  @Get('audit/subscription')
+  async getSubscriptionAuditLog(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+    @Query('accion') accion?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    await this.requireAdmin(request, authorization);
+    const response = await this.subscriptionClientService.getAuditLog({
+      accion,
+      desde,
+      hasta,
+      page: page || 1,
+      limit: limit || 20,
+    });
+
+    if (response.data?.length > 0) {
+      const uniqueIds = [...new Set(response.data.map((e) => e.usuario_id).filter(Boolean))];
+      const userMap = new Map<string, string>();
+
+      await Promise.all(
+        uniqueIds.map(async (id) => {
+          try {
+            const user = await this.authClientService.getUser(id);
+            if (user?.name) userMap.set(id, user.name);
+          } catch {}
+        }),
+      );
+
+      response.data = response.data.map((e) => ({
+        ...e,
+        usuario_nombre: userMap.get(e.usuario_id) || e.usuario_id || 'Sistema',
       }));
     }
 

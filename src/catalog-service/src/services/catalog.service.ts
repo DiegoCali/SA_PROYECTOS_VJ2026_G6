@@ -228,7 +228,7 @@ export async function createContent(data: {
         data.url_backdrop || null,
         data.url_video || null,
         data.fecha_estreno_disponible || null,
-        data.fecha_estreno_disponible ? 'programado' : 'publicado',
+        'borrador',
       ]
     );
 

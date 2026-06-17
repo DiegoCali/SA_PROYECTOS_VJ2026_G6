@@ -48,4 +48,15 @@ export class SubscriptionController {
   getSubscriptionDetail(data: { userId: string }) {
     return this.subscriptionService.getSubscriptionDetail(data);
   }
+
+  @GrpcMethod('SubscriptionService', 'GetSubscriptionAuditLog')
+  getSubscriptionAuditLog(data: { accion: string; desde: string; hasta: string; page: number; limit: number }) {
+    return this.subscriptionService.getSubscriptionAuditLog({
+      accion: data.accion || undefined,
+      desde: data.desde || undefined,
+      hasta: data.hasta || undefined,
+      page: data.page || 1,
+      limit: data.limit || 20,
+    });
+  }
 }
