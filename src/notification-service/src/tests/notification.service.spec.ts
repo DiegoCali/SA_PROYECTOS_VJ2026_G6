@@ -1,10 +1,10 @@
-import { Logger } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { NotificationRepository } from '../notification/repositories/notification.repository';
 import { NotificationService } from '../notification/services/notification.service';
 import { NotificationTemplateService } from '../notification/services/notification-template.service';
 import { NotificationValidationService } from '../notification/services/notification-validation.service';
 import { NotificationWorkflowService } from '../notification/services/notification-workflow.service';
+import { AuthClientService } from '../notification/services/auth-client.service';
 
 // notification.service.spec.ts - Versión corregida
 
@@ -111,14 +111,3 @@ describe('NotificationService', () => {
     expect(result.success).toBe(true);
   });
 });
-
-const mockAuthClient = {
-    getUser: jest.fn().mockResolvedValue(null),
-} as any;
-
-const service = new NotificationService(
-    workflow,
-    new NotificationTemplateService(),
-    new NotificationValidationService(),
-    mockAuthClient, // ✅ Agregar esto
-);

@@ -84,11 +84,11 @@ export interface SubscriptionAuditEntry {
   id: string;
   timestamp: string;
   accion: string;
-  suscripcion_id: string;
-  usuario_id: string;
-  usuario_nombre: string;
-  estado_anterior: string;
-  estado_nuevo: string;
+  suscripcionId: string;
+  usuarioId: string;
+  usuarioNombre: string;
+  estadoAnterior: string;
+  estadoNuevo: string;
   detalle: string;
 }
 
@@ -96,7 +96,7 @@ export interface GetSubscriptionAuditLogResponse {
   success: boolean;
   data: SubscriptionAuditEntry[];
   total: number;
-  error_message: string;
+  errorMessage: string;
 }
 
 @Injectable()

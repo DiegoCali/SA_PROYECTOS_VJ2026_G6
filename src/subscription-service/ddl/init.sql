@@ -214,7 +214,9 @@ BEGIN
             NEW.estado,
             jsonb_build_object(
                 'plan_id', NEW.plan_id,
+                'plan_nombre', (SELECT nombre FROM planes WHERE id = NEW.plan_id),
                 'plan_pendiente_id', NEW.plan_pendiente_id,
+                'plan_pendiente_nombre', (SELECT nombre FROM planes WHERE id = NEW.plan_pendiente_id),
                 'proximo_cobro_en', NEW.proximo_cobro_en
             )
         );
@@ -248,7 +250,9 @@ BEGIN
             NEW.estado,
             jsonb_build_object(
                 'plan_id_anterior', OLD.plan_id,
+                'plan_nombre_anterior', (SELECT nombre FROM planes WHERE id = OLD.plan_id),
                 'plan_id_nuevo', NEW.plan_id,
+                'plan_nombre_nuevo', (SELECT nombre FROM planes WHERE id = NEW.plan_id),
                 'plan_pendiente_id_anterior', OLD.plan_pendiente_id,
                 'plan_pendiente_id_nuevo', NEW.plan_pendiente_id,
                 'proximo_cobro_en', NEW.proximo_cobro_en,

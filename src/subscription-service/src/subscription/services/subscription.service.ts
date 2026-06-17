@@ -24,6 +24,32 @@ export class SubscriptionService {
     private readonly notificationClient: NotificationClientService,
   ) {}
 
+  private formatAuditDetalle(accion: string, detalleRaw: string): string {
+    if (!detalleRaw) return '';
+
+    let detalle: Record<string, unknown>;
+    try {
+      detalle = JSON.parse(detalleRaw);
+    } catch {
+      return detalleRaw;
+    }
+
+    switch (accion) {
+      case 'CREATE':
+        return `Plan asignado: ${detalle.plan_nombre || detalle.plan_id || 'desconocido'}`;
+      case 'CHANGE_PLAN':
+        return `Cambio de plan: ${detalle.plan_nombre_anterior || detalle.plan_id_anterior || 'desconocido'} → ${detalle.plan_nombre_nuevo || detalle.plan_id_nuevo || 'desconocido'}`;
+      case 'CANCEL':
+        return 'Suscripción cancelada';
+      case 'EXPIRE':
+        return 'Suscripción vencida';
+      case 'REACTIVATE':
+        return 'Suscripción reactivada';
+      default:
+        return detalleRaw;
+    }
+  }
+
   // ── Existentes ───────────────────────────────────────────────────────────
 
   async ensureAccountSubscription(data: { userId: string }) {
@@ -370,15 +396,15 @@ export class SubscriptionService {
         id: r.id,
         timestamp: r.creado_en instanceof Date ? r.creado_en.toISOString() : String(r.creado_en),
         accion: r.accion,
-        suscripcion_id: r.suscripcion_id || '',
-        usuario_id: r.usuario_id || '',
-        usuario_nombre: '',
-        estado_anterior: r.estado_anterior || '',
-        estado_nuevo: r.estado_nuevo || '',
-        detalle: r.detalle || '',
+        suscripcionId: r.suscripcion_id || '',
+        usuarioId: r.usuario_id || '',
+        usuarioNombre: '',
+        estadoAnterior: r.estado_anterior || '',
+        estadoNuevo: r.estado_nuevo || '',
+        detalle: this.formatAuditDetalle(r.accion, r.detalle),
       })),
       total,
-      error_message: '',
+      errorMessage: '',
     };
   }
 

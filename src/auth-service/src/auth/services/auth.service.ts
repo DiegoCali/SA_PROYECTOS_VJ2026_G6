@@ -267,7 +267,7 @@ export class AuthService {
       UNION ALL
       SELECT a.id, a.auditado_en, 'REGISTRO_USUARIO',
              COALESCE(a.usuario_responsable_id, (a.estado_nuevo ->> 'id')::uuid) AS usuario_id,
-             COALESCE(u4.nombre, COALESCE(a.usuario_responsable_id, (a.estado_nuevo ->> 'id')::uuid)::text, 'Sistema') AS usuario_nombre,
+             COALESCE(u4.nombre, a.estado_nuevo ->> 'nombre', COALESCE(a.usuario_responsable_id, (a.estado_nuevo ->> 'id')::uuid)::text, 'Sistema') AS usuario_nombre,
              'Nuevo usuario registrado' AS detalle
       FROM auditoria_transaccional_auth a
       LEFT JOIN usuarios u4 ON u4.id = COALESCE(a.usuario_responsable_id, (a.estado_nuevo ->> 'id')::uuid)
@@ -300,12 +300,12 @@ export class AuthService {
         id: r.id,
         timestamp: r.timestamp instanceof Date ? r.timestamp.toISOString() : String(r.timestamp),
         accion: r.accion,
-        usuario_id: r.usuario_id || '',
-        usuario_nombre: r.usuario_nombre || 'Sistema',
+        usuarioId: r.usuario_id || '',
+        usuarioNombre: r.usuario_nombre || 'Sistema',
         detalle: r.detalle || '',
       })),
       total,
-      error_message: '',
+      errorMessage: '',
     };
   }
 

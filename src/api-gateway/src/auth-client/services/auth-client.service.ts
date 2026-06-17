@@ -107,8 +107,8 @@ export interface AuthAuditEntry {
   id: string;
   timestamp: string;
   accion: string;
-  usuario_id: string;
-  usuario_nombre: string;
+  usuarioId: string;
+  usuarioNombre: string;
   detalle: string;
 }
 
@@ -116,7 +116,7 @@ export interface GetAuthAuditLogResponse {
   success: boolean;
   data: AuthAuditEntry[];
   total: number;
-  error_message: string;
+  errorMessage: string;
 }
 
 @Injectable()

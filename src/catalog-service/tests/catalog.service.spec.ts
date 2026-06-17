@@ -72,7 +72,7 @@ describe('CatalogService', () => {
     it('retorna géneros y años únicos', async () => {
       (pool.query as jest.Mock)
         .mockResolvedValueOnce({ rows: [{ nombre: 'Acción' }, { nombre: 'Drama' }] })
-        .mockResolvedValueOnce({ rows: [{ anio_estreno: 2023 }, { anio_estreno: 2024 }] });
+        .mockResolvedValueOnce({ rows: [{ anio_estreno: 2024 }, { anio_estreno: 2023 }] });
 
       const result = await getFilters();
 
@@ -308,6 +308,7 @@ describe('CatalogService', () => {
     it('elimina contenido lógicamente', async () => {
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // set_config(app.user_id)
         .mockResolvedValueOnce({ rowCount: 1 }) // UPDATE
         .mockResolvedValueOnce(undefined); // COMMIT
 
@@ -315,7 +316,7 @@ describe('CatalogService', () => {
 
       expect(result.success).toBe(true);
       expect(mockClient.query).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE contenido SET estado_publicacion = \'eliminado\''),
+        expect.stringContaining('estado_publicacion = \'eliminado\''),
         expect.any(Array)
       );
     });
@@ -323,6 +324,7 @@ describe('CatalogService', () => {
     it('retorna error si contenido no existe', async () => {
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // set_config(app.user_id)
         .mockResolvedValueOnce({ rowCount: 0 }); // UPDATE - no rows affected
 
       const result = await deleteContentAsAdmin('999', 'admin-123');
@@ -340,6 +342,7 @@ describe('CatalogService', () => {
 
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // set_config(app.user_id)
         .mockResolvedValueOnce({ rowCount: 1 }) // UPDATE
         .mockResolvedValueOnce(undefined); // COMMIT
 
@@ -359,6 +362,7 @@ describe('CatalogService', () => {
     it('publica contenido programado específico', async () => {
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // set_config(app.user_id)
         .mockResolvedValueOnce({ rowCount: 1 }) // UPDATE
         .mockResolvedValueOnce(undefined); // COMMIT
 
@@ -371,6 +375,7 @@ describe('CatalogService', () => {
     it('publica todo contenido programado vencido (sin id)', async () => {
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // set_config(app.user_id)
         .mockResolvedValueOnce({ rowCount: 5 }) // UPDATE - 5 contenidos publicados
         .mockResolvedValueOnce(undefined); // COMMIT
 
@@ -458,6 +463,7 @@ describe('CatalogService', () => {
     it('guarda temporadas y episodios de serie', async () => {
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // set_config(app.user_id)
         .mockResolvedValueOnce({ rows: [{ id: 'serie-1' }] }) // CHECK serie exists
         .mockResolvedValueOnce(undefined) // DELETE existing
         .mockResolvedValueOnce({ rows: [{ id: 'temp-1' }] }) // INSERT temporada
@@ -474,6 +480,7 @@ describe('CatalogService', () => {
     it('retorna error si la serie no existe', async () => {
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // set_config(app.user_id)
         .mockResolvedValueOnce({ rows: [] }); // CHECK serie exists - no rows
 
       const result = await saveSeriesContent('serie-inexistente', 'admin-123', temporadasData);
