@@ -37,7 +37,7 @@ staging/
 El deploy se ejecuta automaticamente cuando se hace push a `develop`:
 
 ```
-push to develop -> CI (tests) -> Build & Push (Docker Hub) -> Deploy Staging (VM3 -> VM2 -> VM1)
+push to develop -> CI (tests) -> Build & Push (Artifact Registry) -> Deploy Staging (VM3 -> VM2 -> VM1)
 ```
 
 Workflow: `.github/workflows/ci.yml` (job `deploy-staging`)
@@ -45,16 +45,17 @@ Workflow: `.github/workflows/ci.yml` (job `deploy-staging`)
 ### Orden de deploy
 
 1. **VM3 (Datos)**: Pull de imagenes + DDL init + restart
-2. **VM2 (Negocio)**: Login Docker + pull + restart
-3. **VM1 (Presentacion)**: Login Docker + pull + restart
+2. **VM2 (Negocio)**: Pull + restart
+3. **VM1 (Presentacion)**: Pull + restart
 4. **Health check**: Verifica API Gateway y Frontend
 
 ## Secrets requeridos en GitHub
 
 | Secret | Descripcion |
 |---|---|
-| `DOCKERHUB_USER` | Usuario de Docker Hub |
-| `DOCKERHUB_TOKEN` | Token de Docker Hub |
+| `GCP_PROJECT_ID` | ID del proyecto GCP |
+| `GCP_WIF_PROVIDER` | Provider WIF para autenticacion GCP |
+| `GCP_SERVICE_ACCOUNT` | Service account GCP |
 | `SSH_KEY_HOSTS` | Clave privada SSH para las VMs |
 | `VM_USERNAME` | Usuario SSH (default: ubuntu) |
 | `VM1_HOST` | IP publica de VM1 |
@@ -71,7 +72,7 @@ Workflow: `.github/workflows/ci.yml` (job `deploy-staging`)
 
 | Variable | Default | Descripcion |
 |---|---|---|
-| `DOCKERHUB_USER` | diego213 | Usuario Docker Hub para imagenes |
+| `IMAGE_REPOSITORY` | us-central1-docker.pkg.dev/PROJECT/quetxal | Registry de imagenes |
 | `VITE_API_GATEWAY_URL` | http://localhost:3000 | URL del API Gateway (build time para client) |
 | `CORS_ALLOWED_ORIGINS` | * | Origenes permitidos para CORS |
 
@@ -87,7 +88,7 @@ DB_PASSWORD=<secret>
 ### VM2 (Business)
 
 ```
-DOCKERHUB_USER=<user>
+IMAGE_REPOSITORY=us-central1-docker.pkg.dev/PROJECT/quetxal
 IMAGE_TAG=develop-<sha>
 VM2_PRIVATE_IP=<ip>
 VM3_PRIVATE_IP=<ip>
@@ -100,7 +101,7 @@ SMTP_PASSWORD=<secret>
 ### VM1 (Presentation)
 
 ```
-DOCKERHUB_USER=<user>
+IMAGE_REPOSITORY=us-central1-docker.pkg.dev/PROJECT/quetxal
 IMAGE_TAG=develop-<sha>
 VM2_PRIVATE_IP=<ip>
 CORS_ALLOWED_ORIGINS=*

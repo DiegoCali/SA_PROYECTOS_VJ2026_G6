@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   auth-service:
-    image: ${DOCKERHUB_USER}/auth-service:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/auth-service:${IMAGE_TAG}
     ports:
       - "50051:50051"
       - "3000:3000"
@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   subscription-service:
-    image: ${DOCKERHUB_USER}/subscription-service:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/subscription-service:${IMAGE_TAG}
     ports:
       - "50052:50052"
       - "3002:3002"
@@ -55,7 +55,7 @@ services:
     restart: unless-stopped
 
   catalog-service:
-    image: ${DOCKERHUB_USER}/catalog-service:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/catalog-service:${IMAGE_TAG}
     ports:
       - "50053:50053"
       - "3003:3003"
@@ -71,7 +71,7 @@ services:
     restart: unless-stopped
 
   notification-service:
-    image: ${DOCKERHUB_USER}/notification-service:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/notification-service:${IMAGE_TAG}
     ports:
       - "50054:50054"
       - "3004:3004"
@@ -99,7 +99,7 @@ services:
     restart: unless-stopped
 
   rating-service:
-    image: ${DOCKERHUB_USER}/rating-service:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/rating-service:${IMAGE_TAG}
     ports:
       - "50055:50055"
       - "3005:3005"
@@ -117,7 +117,7 @@ services:
     restart: unless-stopped
 
   fx-service:
-    image: ${DOCKERHUB_USER}/fx-service:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/fx-service:${IMAGE_TAG}
     ports:
       - "50056:50056"
       - "3001:3001"
@@ -138,7 +138,7 @@ services:
     restart: unless-stopped
 
   history-service:
-    image: ${DOCKERHUB_USER}/history-service:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/history-service:${IMAGE_TAG}
     ports:
       - "50057:50057"
       - "3007:3007"

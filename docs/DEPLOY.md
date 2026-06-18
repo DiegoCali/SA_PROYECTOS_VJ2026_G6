@@ -20,15 +20,15 @@ Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red priva
 ## 1. Requisitos previos
 
 - [gcloud CLI](https://cloud.google.com/sdk/docs/install) instalado y autenticado
-- Cuenta de Docker Hub
 - Proyecto de GCP con billing habilitado
+- Artifact Registry habilitado
 
 ```bash
 gcloud auth login
 gcloud config set project TU_PROYECTO_ID
 gcloud config set compute/region us-central1
 gcloud config set compute/zone us-central1-a
-docker login
+gcloud auth configure-docker us-central1-docker.pkg.dev
 ```
 
 ---
@@ -127,25 +127,25 @@ gcloud compute firewall-rules create quetxal-http \
 
 ---
 
-## 3. Construir y subir imágenes a Docker Hub
+## 3. Construir y subir imágenes a Artifact Registry
 
 ```bash
 chmod +x scripts/build-and-push.sh
-./scripts/build-and-push.sh --dockerhub-user TU_USUARIO --tag latest --api-url http://IP_PUBLICA_VM1:3000
+./scripts/build-and-push.sh --project-id TU_PROYECTO_ID --tag latest --api-url http://IP_PUBLICA_VM1:3000
 ```
 
 > `--api-url` es la URL pública del API Gateway (IP de VM1 o dominio). Si no se pasa, el client se construye apuntando a `localhost:3000`.
 
-Esto subirá las 9 imágenes:
-- `TU_USUARIO/client:latest`
-- `TU_USUARIO/api-gateway:latest`
-- `TU_USUARIO/auth-service:latest`
-- `TU_USUARIO/subscription-service:latest`
-- `TU_USUARIO/catalog-service:latest`
-- `TU_USUARIO/rating-service:latest`
-- `TU_USUARIO/fx-service:latest`
-- `TU_USUARIO/history-service:latest`
-- `TU_USUARIO/notification-service:latest`
+Esto subirá las 9 imágenes a `us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal/`:
+- `client:latest`
+- `api-gateway:latest`
+- `auth-service:latest`
+- `subscription-service:latest`
+- `catalog-service:latest`
+- `rating-service:latest`
+- `fx-service:latest`
+- `history-service:latest`
+- `notification-service:latest`
 
 ---
 
@@ -161,7 +161,7 @@ cp .env.example .env  # o crear manualmente
 Variables necesarias:
 
 ```bash
-DOCKERHUB_USER=tu_usuario
+IMAGE_REPOSITORY=us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal
 IMAGE_TAG=latest
 VM2_PRIVATE_IP=<IP de VM2 del paso 2.3>
 CORS_ALLOWED_ORIGINS=https://tudominio.com   # o * para probar
@@ -177,7 +177,7 @@ cp .env.example .env  # o crear manualmente
 Variables necesarias:
 
 ```bash
-DOCKERHUB_USER=tu_usuario
+IMAGE_REPOSITORY=us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal
 IMAGE_TAG=latest
 VM2_PRIVATE_IP=<IP de VM2>
 VM3_PRIVATE_IP=<IP de VM3>
@@ -352,7 +352,7 @@ Cuando haya nuevas versiones:
 
 ```bash
 # 1. Rebuild y push
-./scripts/build-and-push.sh --dockerhub-user TU_USUARIO --tag v1.1.0 --api-url http://IP_PUBLICA_VM1:3000
+./scripts/build-and-push.sh --project-id TU_PROYECTO_ID --tag v1.1.0 --api-url http://IP_PUBLICA_VM1:3000
 
 # 2. En cada VM, pull y restart (en orden: VM3 → VM2 → VM1)
 gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
@@ -390,7 +390,7 @@ gcloud compute networks delete quetxal-vpc --quiet
 ## Estructura de archivos
 
 ```
-├── scripts/build-and-push.sh                    # Build + push a Docker Hub
+├── scripts/build-and-push.sh                    # Build + push a Artifact Registry
 ├── deployment/
 │   ├── staging/
 │   │   ├── vm1-presentation/

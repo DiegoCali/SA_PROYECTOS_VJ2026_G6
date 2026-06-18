@@ -10,7 +10,7 @@ Push a rama
     │   CI Pipeline                                       │
     │   ├── Tests unitarios (75% coverage)                │
     │   ├── Build Docker images                           │
-    │   ├── Push a Docker Hub (tag: develop-sha7)         │
+    │   ├── Push a Artifact Registry (tag: develop-sha7)    │
     │   └── Deploy Staging (solo push a develop)          │
     │       ├── SSH → VM3 (Data: PostgreSQL + DDL)        │
     │       ├── SSH → VM2 (Business: microservicios)      │
@@ -39,12 +39,6 @@ Push a rama
 ---
 
 ## GitHub Secrets Requeridos
-
-### Docker Hub
-| Secret | Descripcion |
-|---|---|
-| `DOCKERHUB_USER` | Usuario Docker Hub |
-| `DOCKERHUB_TOKEN` | Access token Docker Hub |
 
 ### GCP (WIF - Workload Identity Federation)
 | Secret | Descripcion |
@@ -77,7 +71,7 @@ Push a rama
 ### GitHub Variables (Settings > Variables)
 | Variable | Descripcion | Default |
 |---|---|---|
-| `DOCKERHUB_USER` | Usuario Docker Hub | `diego213` |
+| `IMAGE_REPOSITORY` | Registry de imagenes GAR | `us-central1-docker.pkg.dev/PROJECT/quetxal` |
 | `VITE_API_GATEWAY_URL` | URL del API Gateway para frontend | `http://localhost:3000` |
 | `CORS_ALLOWED_ORIGINS` | Origenes CORS permitidos | `*` |
 
@@ -93,7 +87,7 @@ Push a rama
 1. **test-node** (matrix): api-gateway, catalog-service, fx-service, notification-service, subscription-service
 2. **test-python**: rating-service (pytest + coverage)
 3. **test-go**: history-service (go test -cover)
-4. **build-push** (requiere todos los tests): Build + push 9 imagenes a Docker Hub
+4. **build-push** (requiere todos los tests): Build + push 9 imagenes a Artifact Registry
 5. **deploy-staging** (requiere build-push, solo push a develop): Deploy a 3 VMs
 
 **Versionamiento de imagenes:**
@@ -112,8 +106,8 @@ Push a rama
 
 **Secuencia de deploy (steps dentro del job):**
 1. **VM3 (Data):** Create .env + Upload compose + Upload DDL scripts + Pull & restart
-2. **VM2 (Business):** Create .env + Upload compose + Docker login + Pull & restart
-3. **VM1 (Presentation):** Create .env + Upload compose + Docker login + Pull & restart
+2. **VM2 (Business):** Create .env + Upload compose + Pull & restart
+3. **VM1 (Presentation):** Create .env + Upload compose + Pull & restart
 4. **Health check:** Verifica API Gateway y Frontend en VM1
 
 **Mecanismo:**

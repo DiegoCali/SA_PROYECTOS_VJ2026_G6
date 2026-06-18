@@ -9,8 +9,9 @@ permissions:
   id-token: write
 
 env:
-  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
   GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GAR_LOCATION: us-central1
+  GAR_REPOSITORY: quetxal
   GCP_CLUSTER: ${{ secrets.GCP_CLUSTER }}
   GCP_ZONE: ${{ secrets.GCP_ZONE }}
   NAMESPACE: quetxal-tv-prod
@@ -107,11 +108,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Login Docker Hub
-        uses: docker/login-action@v3
+      - name: Auth GCP WIF
+        uses: google-github-actions/auth@v2
         with:
-          username: ${{ secrets.DOCKERHUB_USER }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
 
       - name: Build and push
         uses: docker/build-push-action@v5
@@ -120,8 +128,8 @@ jobs:
           file: src/${{ matrix.service }}/Dockerfile
           push: true
           tags: |
-            ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:${{ needs.version.outputs.version }}
-            ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:latest
+            us-central1-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:${{ needs.version.outputs.version }}
+            us-central1-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:latest
 
   deploy-gke:
     name: Deploy to GKE
@@ -157,7 +165,7 @@ jobs:
           helm upgrade --install quetxal ./deployment/kubernetes \
             --namespace ${NAMESPACE} \
             --set "global.image.tag=${{ needs.version.outputs.version }}" \
-            --set "global.image.repository=${{ env.DOCKERHUB_USER }}" \
+            --set "global.image.repository=us-central1-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}" \
             --set "global.secrets.dbPassword=${{ secrets.DB_PASSWORD }}" \
             --set "global.secrets.jwtSecret=${{ secrets.JWT_SECRET }}" \
             --set "global.secrets.smtpUser=${{ secrets.SMTP_USER }}" \
