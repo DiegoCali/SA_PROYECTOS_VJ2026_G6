@@ -27,13 +27,13 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ .Release.Name }}-api-gateway
+                name: api-gateway
                 port:
                   number: 3000
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: {{ .Release.Name }}-client
+                name: client
                 port:
                   number: 80

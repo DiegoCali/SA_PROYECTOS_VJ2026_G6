@@ -377,7 +377,7 @@ client:
     path: /
     port: 80
   env:
-    API_GATEWAY_UPSTREAM: http://quetxal-api-gateway:3000
+    API_GATEWAY_UPSTREAM: http://api-gateway:3000
   hpa:
     enabled: true
     minReplicas: 2
