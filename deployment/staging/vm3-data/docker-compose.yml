@@ -115,6 +115,37 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  minio-setup:
+    image: minio/mc
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin; do echo 'waiting minio...'; sleep 2; done;
+      mc mb -p local/quetxal-media || true;
+      mc anonymous set download local/quetxal-media;
+      echo 'bucket quetxal-media ready';
+      exit 0;"
+
 volumes:
   auth_db_data:
   subscription_db_data:
@@ -122,3 +153,4 @@ volumes:
   rating_db_data:
   history_db_data:
   notification_db_data:
+  minio_data:
