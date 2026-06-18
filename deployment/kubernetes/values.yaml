@@ -39,7 +39,7 @@ api-gateway:
       cpu: 500m
       memory: 512Mi
   healthCheck:
-    path: /health
+    path: /api/health
     port: 3000
   env:
     AUTH_SERVICE_HOST: auth-service
