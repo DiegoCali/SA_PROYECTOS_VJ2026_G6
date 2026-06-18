@@ -5,6 +5,7 @@ metadata:
   annotations:
     {{- if and .Values.tls.enabled .Values.tls.host }}
     cert-manager.io/cluster-issuer: {{ .Values.certManager.issuerName | default "letsencrypt-prod" }}
+    acme.cert-manager.io/http01-edit-inplace: "true"
     {{- end }}
 spec:
   ingressClassName: nginx
