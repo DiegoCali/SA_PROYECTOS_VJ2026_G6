@@ -98,6 +98,9 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
     - [9.4 Caché de tasas de cambio: Redis 7 en fx-service](#94-caché-de-tasas-de-cambio-redis-7-en-fx-service)
     - [9.5 Sistema de Bases de Datos: PostgreSQL 15 (database-per-service)](#95-sistema-de-bases-de-datos-postgresql-15-database-per-service)
     - [9.6 Framework Frontend: React 19 + Vite 7](#96-framework-frontend-react-19--vite-7)
+    - [9.7 Automatización CI/CD: GitHub Actions + Docker Hub + Helm](#97-automatización-cicd-github-actions--docker-hub--helm)
+    - [9.8 Servicios de nube utilizados: Google Cloud Platform + GKE](#98-servicios-de-nube-utilizados-google-cloud-platform--gke)
+    - [9.9 Seguridad: JWT, bcrypt, cookies seguras, TLS y Secrets](#99-seguridad-jwt-bcrypt-cookies-seguras-tls-y-secrets)
     - [Tabla resumen](#tabla-resumen)
   - [10. Conclusiones](#10-conclusiones)
 
@@ -914,6 +917,99 @@ El cliente (`src/client`) es una SPA en **React 19 + Vite 7 con TypeScript**, co
 **¿Para qué?**
 - Implementar de forma natural la navegación entre vistas (landing, catálogo, películas, series, detalle, reproductor, perfil, cuenta) con React Router.
 - Desplegar el frontend como archivos estáticos en un contenedor nginx con el output de `vite build`, sin depender de un servidor Node.js para servir las páginas.
+
+---
+
+### 9.7 Automatización CI/CD: GitHub Actions + Docker Hub + Helm
+
+**¿Qué?**
+
+La automatización del ciclo de integración y despliegue se implementa con **GitHub Actions**. El workflow `.github/workflows/ci.yml` ejecuta pruebas por lenguaje, construye imágenes Docker y despliega staging en 3 VMs. El workflow `.github/workflows/cd-release.yml` construye imágenes versionadas y despliega producción en GKE mediante **Helm**.
+
+**¿Por qué GitHub Actions?**
+- Está integrado directamente con el repositorio, por lo que puede reaccionar a `push`, `pull_request` y ramas `release-*` sin infraestructura adicional de CI.
+- Permite definir matrices de ejecución para servicios Node.js, Go y Python, manteniendo un pipeline único aunque el backend sea políglota.
+- Se integra con acciones oficiales y mantenidas para Docker, GCP, GKE y Helm: `docker/login-action`, `docker/build-push-action`, `google-github-actions/auth`, `google-github-actions/get-gke-credentials` y `azure/setup-helm`.
+- Centraliza secretos operativos en GitHub Secrets, evitando almacenar credenciales en el repositorio.
+
+**Flujo CI/CD seleccionado:**
+
+| Flujo | Archivo | Disparador | Función |
+|---|---|---|---|
+| CI + staging | `.github/workflows/ci.yml` | `push` a `develop` y `pull_request` a `main` | Ejecuta pruebas, genera cobertura, construye imágenes y despliega staging en VMs. |
+| CD release | `.github/workflows/cd-release.yml` | `push` a ramas `release-*` | Extrae versión, respalda bases de datos, construye imágenes versionadas y despliega producción en GKE. |
+
+**¿Para qué?**
+- Garantizar que cada cambio pase por pruebas automatizadas antes de construir y desplegar imágenes.
+- Publicar imágenes Docker reproducibles por servicio en Docker Hub usando tags por commit o versión.
+- Automatizar el despliegue de producción con `helm upgrade --install`, `--atomic`, `--wait` y `--timeout`, reduciendo el riesgo de despliegues parciales.
+- Separar el flujo de staging (`develop`) del flujo productivo (`release-*`), evitando que cambios no liberados lleguen a producción.
+
+---
+
+### 9.8 Servicios de nube utilizados: Google Cloud Platform + GKE
+
+**¿Qué?**
+
+La plataforma usa **Google Cloud Platform** como proveedor de nube. Para producción se utiliza **Google Kubernetes Engine (GKE)** como plataforma de orquestación, con un cluster de 3 nodos `e2-standard-2`. Para staging existe una arquitectura alternativa de 3 VMs separadas por capa: presentación, negocio y datos.
+
+**Servicios y componentes utilizados:**
+
+| Servicio / componente | Uso en Quetxal TV |
+|---|---|
+| GKE | Ejecuta los Pods de microservicios, frontend, Redis, PostgreSQL e Ingress Controller. |
+| Compute Engine | Soporta el ambiente staging basado en 3 VMs. |
+| LoadBalancer de Kubernetes | Expone el `nginx-ingress` hacia Internet. |
+| Persistent Disk / StorageClass `standard` | Provee almacenamiento persistente para los `StatefulSet` PostgreSQL. |
+| Workload Identity Federation | Permite que GitHub Actions se autentique contra GCP sin guardar llaves estáticas de larga duración. |
+| cert-manager + Let's Encrypt | Automatiza certificados TLS para exponer la plataforma por HTTPS. |
+
+**¿Por qué GKE/GCP?**
+- GKE reduce la carga operativa de administrar Kubernetes, manteniendo compatibilidad con Helm, Ingress, HPA, StatefulSets y Services estándar.
+- Los nodos `e2-standard-2` dan una relación costo/capacidad suficiente para el dimensionamiento definido: microservicios con 2 réplicas base, HPA hasta 3 réplicas y bases PostgreSQL independientes.
+- El `LoadBalancer` administrado simplifica la exposición pública del Ingress sin tener que configurar manualmente balanceadores externos.
+- Los discos persistentes integrados con `StorageClass` permiten que las bases PostgreSQL mantengan datos aunque los Pods se reprogramen.
+- Workload Identity Federation evita depender de credenciales permanentes en GitHub Actions, reduciendo el riesgo de exposición de secretos.
+
+**¿Para qué?**
+- Desplegar Quetxal TV en un entorno escalable, replicable y compatible con Kubernetes estándar.
+- Separar ambientes: staging en VMs para validación y producción en GKE para operación con orquestación, autoescalado y despliegues controlados.
+- Habilitar HTTPS, balanceo de carga, almacenamiento persistente y despliegues automatizados desde el pipeline.
+
+---
+
+### 9.9 Seguridad: JWT, bcrypt, cookies seguras, TLS y Secrets
+
+**¿Qué?**
+
+La seguridad de Quetxal TV se implementa en varias capas: autenticación con **JWT**, hash de contraseñas con **bcryptjs**, manejo de sesión mediante cookies seguras, comunicación externa por **HTTPS/TLS**, aislamiento de servicios internos por Kubernetes `ClusterIP` y gestión de credenciales mediante **GitHub Secrets** y **Kubernetes Secrets**.
+
+**Mecanismos seleccionados:**
+
+| Mecanismo | Uso |
+|---|---|
+| JWT | Representa la identidad autenticada del usuario y permite validar sesiones sin estado compartido entre servicios. |
+| `bcryptjs` | Guarda contraseñas como hash, no como texto plano. |
+| Cookies `HttpOnly`, `Secure`, `SameSite` | Reducen exposición del token ante XSS, fuerzan envío seguro y mitigan CSRF. |
+| API Gateway | Centraliza validación de entrada y evita que el frontend invoque directamente microservicios internos. |
+| Kubernetes `ClusterIP` | Mantiene microservicios y bases de datos accesibles solo dentro del cluster. |
+| TLS con cert-manager | Cifra el tráfico externo entre usuarios e Ingress. |
+| GitHub Secrets | Protege credenciales usadas por CI/CD: Docker Hub, GCP, SMTP, JWT, DB y storage. |
+| Kubernetes Secrets | Inyecta credenciales sensibles en Pods sin dejarlas fijas en los manifiestos. |
+
+**¿Por qué estos mecanismos?**
+- JWT encaja con una arquitectura de microservicios porque la identidad puede verificarse sin consultar una sesión central en cada petición.
+- `bcryptjs` aplica hashing adaptativo, adecuado para proteger contraseñas incluso si una base de datos queda expuesta.
+- Las cookies seguras reducen riesgos comunes en aplicaciones web: lectura del token desde JavaScript, envío por HTTP o reutilización cross-site no deseada.
+- El API Gateway permite aplicar controles de autenticación/autorización en el borde lógico del backend y mantener ocultos los servicios internos.
+- Kubernetes Secrets y GitHub Secrets separan configuración sensible del código fuente, cumpliendo el principio de no versionar credenciales.
+- TLS protege credenciales, tokens y datos personales durante el tránsito desde el cliente hasta el Ingress.
+
+**¿Para qué?**
+- Autenticar usuarios y propagar su identidad de forma consistente entre frontend, API Gateway y servicios internos.
+- Autorizar operaciones según usuario, perfil, suscripción y rol funcional, evitando que un cliente acceda a recursos que no le pertenecen.
+- Proteger datos sensibles como contraseñas, JWT, credenciales SMTP, credenciales de base de datos y llaves de almacenamiento.
+- Reducir la superficie de ataque al exponer únicamente el Ingress/API Gateway y dejar microservicios, Redis y PostgreSQL dentro de la red interna del cluster.
 
 ---
 
