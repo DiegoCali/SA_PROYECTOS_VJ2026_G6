@@ -22,6 +22,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /app/app ./app
 COPY --from=builder /app/proto ./proto
 
+RUN chown -R appuser:appgroup /app
+
 USER appuser
 
 EXPOSE 50055 3005
