@@ -78,8 +78,10 @@ jobs:
           for db in "${DBS[@]}"; do
             POD=$(kubectl get pods -n ${NAMESPACE} -l app=${db} -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
             if [[ -n "$POD" ]]; then
-              echo "Backing up ${db} from pod ${POD}..."
-              kubectl exec -n ${NAMESPACE} ${POD} -- pg_dump -U postgres ${db%-db}_db > ${BACKUP_DIR}/${db}.sql
+              DB_NAME="${db%-db}_db"
+              DB_NAME="${DB_NAME//-/_}"
+              echo "Backing up ${db} from pod ${POD} (database: ${DB_NAME})..."
+              kubectl exec -n ${NAMESPACE} ${POD} -- pg_dump -U postgres ${DB_NAME} > ${BACKUP_DIR}/${db}.sql
               echo "Backup saved: ${BACKUP_DIR}/${db}.sql"
             else
               echo "Warning: Pod for ${db} not found, skipping"
