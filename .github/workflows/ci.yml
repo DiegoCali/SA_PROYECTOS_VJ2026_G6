@@ -235,8 +235,8 @@ jobs:
           key: ${{ secrets.SSH_KEY_HOSTS }}
           script: |
             mkdir -p ~/quetxal/presentation
-            printf 'DOCKERHUB_USER=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\n' \
-              '${{ env.DOCKERHUB_USER }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' \
+            printf 'DOCKERHUB_USER=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nVM3_PUBLIC_IP=%s\n' \
+              '${{ env.DOCKERHUB_USER }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' '${{ secrets.VM3_HOST }}' \
               > ~/quetxal/presentation/.env
 
       - name: Upload compose VM1
