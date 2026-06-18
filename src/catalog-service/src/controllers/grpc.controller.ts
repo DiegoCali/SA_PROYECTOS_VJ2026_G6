@@ -16,7 +16,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
 const catalogProto = loadPackageDefinition(packageDefinition);
 const catalogService = (catalogProto as any).catalog.CatalogService.service;
 
-const handlers = {
+export const handlers = {
   GetGenres: async (_call: any, callback: any) => {
     try {
       const result = await getGenres();
