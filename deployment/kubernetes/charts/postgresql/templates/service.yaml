@@ -11,7 +11,7 @@ spec:
   type: ClusterIP
   ports:
     - port: {{ .port }}
-      targetPort: {{ .port }}
+      targetPort: 5432
       protocol: TCP
       name: postgresql
   selector:

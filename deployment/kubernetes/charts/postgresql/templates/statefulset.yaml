@@ -1,4 +1,5 @@
 {{- range .Values.databases }}
+{{- $svcName := trimSuffix "-db" .name }}
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -23,7 +24,7 @@ spec:
         - name: postgresql
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
           ports:
-            - containerPort: {{ .port }}
+            - containerPort: 5432
               protocol: TCP
           env:
             - name: POSTGRES_DB
@@ -40,13 +41,20 @@ spec:
               command:
                 - pg_isready
                 - -p
-                - {{ .port | quote }}
+                - "5432"
             initialDelaySeconds: 10
             periodSeconds: 10
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
               subPath: {{ .dbName }}
+            - name: init-scripts
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: init-scripts
+          configMap:
+            name: {{ .name }}-init
+            optional: true
   volumeClaimTemplates:
     - metadata:
         name: data

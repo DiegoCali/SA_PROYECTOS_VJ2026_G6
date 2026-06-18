@@ -3,19 +3,19 @@ databases:
     port: 5432
     dbName: auth_service_db
   - name: subscription-service-db
-    port: 5433
+    port: 5432
     dbName: subscription_service_db
   - name: catalog-service-db
-    port: 5434
+    port: 5432
     dbName: catalog_service_db
   - name: rating-service-db
-    port: 5435
+    port: 5432
     dbName: rating_service_db
   - name: history-service-db
-    port: 5436
+    port: 5432
     dbName: history_service_db
   - name: notification-service-db
-    port: 5437
+    port: 5432
     dbName: notification_service_db
 
 image:
