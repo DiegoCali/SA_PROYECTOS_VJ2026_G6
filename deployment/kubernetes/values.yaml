@@ -21,6 +21,9 @@ global:
   redis:
     host: redis
     port: 6379
+  
+  ingress:
+    host: ""
 
 api-gateway:
   enabled: true
@@ -388,16 +391,7 @@ client:
     minAvailable: 1
 
 nginx-ingress:
-  enabled: true
-  controller:
-    replicaCount: 2
-    service:
-      type: LoadBalancer
-      loadBalancerIP: ""
-  tls:
-    enabled: true
-    host: ""
-    secretName: quetxal-tls
+  enabled: false
 
 certManager:
   email: ""

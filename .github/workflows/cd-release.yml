@@ -180,10 +180,7 @@ jobs:
             --set "global.secrets.storagePublicBaseUrl=${{ secrets.STORAGE_PUBLIC_BASE_URL }}" \
             --set "global.secrets.storageForcePathStyle=${{ secrets.STORAGE_FORCE_PATH_STYLE }}" \
             --set "global.secrets.storageMaxUploadBytes=${{ secrets.STORAGE_MAX_UPLOAD_BYTES }}" \
-            --set "nginx-ingress.controller.service.loadBalancerIP=34.42.184.56" \
-            --set "nginx-ingress.tls.enabled=true" \
-            --set "nginx-ingress.tls.host=quetxal.34.42.184.56.nip.io" \
-            --set "nginx-ingress.certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
+            --set "global.ingress.host=quetxal.34.42.184.56.nip.io" \
             --set "certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
             --atomic \
             --timeout 10m \
@@ -201,4 +198,3 @@ jobs:
           kubectl rollout status deployment/quetxal-rating-service -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-client -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-redis -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-nginx-ingress -n ${NAMESPACE} --timeout=300s
