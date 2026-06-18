@@ -17,7 +17,7 @@ COPY src/client/nginx.conf.template /etc/nginx/conf.d/default.conf.template
 COPY src/client/entrypoint.sh /entrypoint.sh
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-RUN chmod+g /entrypoint.sh && \
+RUN chmod g+x /entrypoint.sh && \
     chown -R appuser:appgroup /var/cache/nginx /var/log/nginx /etc/nginx/conf.d && \
     touch /var/run/nginx.pid && chown appuser:appgroup /var/run/nginx.pid
 
