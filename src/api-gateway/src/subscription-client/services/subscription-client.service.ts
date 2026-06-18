@@ -71,6 +71,32 @@ interface SubscriptionServiceGrpc {
   getSubscriptionDetail(req: { userId: string }): Observable<SubscriptionDetailResponse>;
   cancelSubscription(req: { userId: string }): Observable<OperationResponse>;
   changePlan(req: { userId: string; newPlanId: string }): Observable<OperationResponse>;
+  getSubscriptionAuditLog(req: {
+    accion?: string;
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    limit?: number;
+  }): Observable<GetSubscriptionAuditLogResponse>;
+}
+
+export interface SubscriptionAuditEntry {
+  id: string;
+  timestamp: string;
+  accion: string;
+  suscripcionId: string;
+  usuarioId: string;
+  usuarioNombre: string;
+  estadoAnterior: string;
+  estadoNuevo: string;
+  detalle: string;
+}
+
+export interface GetSubscriptionAuditLogResponse {
+  success: boolean;
+  data: SubscriptionAuditEntry[];
+  total: number;
+  errorMessage: string;
 }
 
 @Injectable()
@@ -127,6 +153,18 @@ export class SubscriptionClientService implements OnModuleInit {
   async changePlan(userId: string, newPlanId: string): Promise<OperationResponse> {
     return firstValueFrom(
       this.subscriptionGrpc.changePlan({ userId, newPlanId }).pipe(timeout(5000)),
+    );
+  }
+
+  async getAuditLog(filters: {
+    accion?: string;
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<GetSubscriptionAuditLogResponse> {
+    return firstValueFrom(
+      this.subscriptionGrpc.getSubscriptionAuditLog(filters).pipe(timeout(5000)),
     );
   }
 }

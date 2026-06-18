@@ -14,6 +14,16 @@ CREATE TABLE IF NOT EXISTS calificaciones (
     CONSTRAINT chk_calificaciones_payload CHECK (estrellas IS NOT NULL OR recomendado IS NOT NULL)
 );
 
+CREATE TABLE IF NOT EXISTS auditoria_transaccional_calificaciones (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tabla_afectada VARCHAR(100) NOT NULL,
+    usuario_responsable_id UUID NULL,
+    accion VARCHAR(10) NOT NULL CHECK (accion IN ('INSERT', 'UPDATE')),
+    estado_anterior JSONB NULL,
+    estado_nuevo JSONB NULL,
+    auditado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 DO $$
 BEGIN
     IF NOT EXISTS (
@@ -36,6 +46,12 @@ CREATE INDEX IF NOT EXISTS idx_calificaciones_contenido_id
 
 CREATE INDEX IF NOT EXISTS idx_calificaciones_perfil_id
     ON calificaciones (perfil_id);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_calificaciones_tabla
+    ON auditoria_transaccional_calificaciones (tabla_afectada, auditado_en DESC);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_calificaciones_usuario
+    ON auditoria_transaccional_calificaciones (usuario_responsable_id, auditado_en DESC);
 
 CREATE OR REPLACE FUNCTION resolver_tipo_calificacion(
     p_estrellas INTEGER,
@@ -72,11 +88,61 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION trg_calificaciones_registrar_auditoria_transaccional()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_usuario_responsable_text TEXT;
+    v_estado_anterior JSONB;
+    v_estado_nuevo JSONB;
+BEGIN
+    v_estado_anterior := CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ELSE NULL END;
+    v_estado_nuevo := to_jsonb(NEW);
+
+    BEGIN
+        v_usuario_responsable_text := NULLIF(current_setting('app.user_id', true), '');
+    EXCEPTION WHEN others THEN
+        v_usuario_responsable_text := NULL;
+    END;
+
+    IF v_usuario_responsable_text IS NULL THEN
+        v_usuario_responsable_text := COALESCE(v_estado_nuevo ->> 'perfil_id', v_estado_anterior ->> 'perfil_id');
+    END IF;
+
+    INSERT INTO auditoria_transaccional_calificaciones (
+        tabla_afectada,
+        usuario_responsable_id,
+        accion,
+        estado_anterior,
+        estado_nuevo
+    ) VALUES (
+        TG_TABLE_NAME,
+        CASE
+            WHEN v_usuario_responsable_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+                THEN v_usuario_responsable_text::UUID
+            ELSE NULL
+        END,
+        TG_OP,
+        v_estado_anterior,
+        v_estado_nuevo
+    );
+
+    RETURN NEW;
+END;
+$$;
+
 DROP TRIGGER IF EXISTS trg_calificaciones_set_metadata ON calificaciones;
 CREATE TRIGGER trg_calificaciones_set_metadata
 BEFORE INSERT OR UPDATE ON calificaciones
 FOR EACH ROW
 EXECUTE FUNCTION trg_calificaciones_set_metadata();
+
+DROP TRIGGER IF EXISTS trg_calificaciones_auditoria_transaccional ON calificaciones;
+CREATE TRIGGER trg_calificaciones_auditoria_transaccional
+AFTER INSERT OR UPDATE ON calificaciones
+FOR EACH ROW
+EXECUTE FUNCTION trg_calificaciones_registrar_auditoria_transaccional();
 
 CREATE OR REPLACE FUNCTION calcular_promedio_estrellas(p_contenido_id VARCHAR)
 RETURNS NUMERIC(5,2)

@@ -25,6 +25,7 @@ interface AuthContextState {
   activeProfile: Profile | null
   maxProfilesAllowed: number
   isAuthenticated: boolean
+  isAdmin: boolean
   isLoadingAuth: boolean
   login: (email: string, password: string) => AuthActionResult
   register: (name: string, email: string, password: string) => AuthActionResult
@@ -89,6 +90,7 @@ function buildCachedUser(base: Partial<User> & Pick<User, "id">): User {
     name: base.name ?? "Usuario",
     createdAt: base.createdAt ?? new Date().toISOString(),
     plan: base.plan ?? "basico",
+    role: base.role,
   }
 }
 
@@ -128,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               ?.name ||
             mappedProfiles[0]?.name ||
             "Usuario",
+          role: validation.rol,
         })
 
         if (cancelled) return
@@ -168,8 +171,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = React.useCallback(async (email: string, password: string) => {
     try {
       const session = await loginUser(email, password)
-      const profilesResponse = await listProfilesRequest()
-      const subscriptionStatus = await getSubscriptionStatus()
+      const [profilesResponse, subscriptionStatus] = await Promise.all([
+        listProfilesRequest(),
+        getSubscriptionStatus(),
+      ])
+      const validation = await validateSessionRequest()
       const mappedProfiles = (profilesResponse.profiles ?? []).map(
         mapGatewayProfile
       )
@@ -179,6 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: session.userId,
         email,
         name: cachedUser?.name || mappedProfiles[0]?.name || "Usuario",
+        role: validation.rol,
       })
 
       setUser(nextUser)
@@ -353,6 +360,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const activeProfile = profiles.find((profile) => profile.id === activeProfileId) ?? null
   const isAuthenticated = Boolean(user)
+  const isAdmin = user?.role?.toUpperCase() === "ADMIN"
 
   const value = React.useMemo(
     () => ({
@@ -361,6 +369,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       activeProfile,
       maxProfilesAllowed,
       isAuthenticated,
+      isAdmin,
       isLoadingAuth,
       login,
       register,
@@ -378,6 +387,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       deleteProfile,
       editProfile,
       isAuthenticated,
+      isAdmin,
       isLoadingAuth,
       login,
       logout,

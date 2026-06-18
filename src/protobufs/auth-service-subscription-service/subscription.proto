@@ -10,6 +10,7 @@ service SubscriptionService {
   rpc CancelSubscription (CancelSubscriptionRequest) returns (OperationResponse);
   rpc ChangePlan (ChangePlanRequest) returns (OperationResponse);
   rpc GetSubscriptionDetail (AccountSubscriptionRequest) returns (SubscriptionDetailResponse);
+  rpc GetSubscriptionAuditLog (GetSubscriptionAuditLogRequest) returns (GetSubscriptionAuditLogResponse);
 }
 
 // ── Existentes ───────────────────────────────────────────────────────────────
@@ -100,4 +101,31 @@ message SubscriptionDetailResponse {
   string error_message = 10;
   string plan_pendiente_id = 11;
   string plan_pendiente_nombre = 12;
+}
+
+message GetSubscriptionAuditLogRequest {
+  string accion = 1;
+  string desde = 2;
+  string hasta = 3;
+  int32 page = 4;
+  int32 limit = 5;
+}
+
+message SubscriptionAuditEntry {
+  string id = 1;
+  string timestamp = 2;
+  string accion = 3;
+  string suscripcion_id = 4;
+  string usuario_id = 5;
+  string usuario_nombre = 6;
+  string estado_anterior = 7;
+  string estado_nuevo = 8;
+  string detalle = 9;
+}
+
+message GetSubscriptionAuditLogResponse {
+  bool success = 1;
+  repeated SubscriptionAuditEntry data = 2;
+  int32 total = 3;
+  string error_message = 4;
 }

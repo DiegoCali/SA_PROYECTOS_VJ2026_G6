@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -43,8 +45,30 @@ func main() {
 
 	reflection.Register(s)
 
+	startHealthHTTP(cfg.GRPCHost, cfg.HTTPPort)
+
 	log.Printf("history-service gRPC listening on %s:%s", cfg.GRPCHost, cfg.GRPCPort)
 	if err := s.Serve(lis); err != nil {
 		log.Fatalf("failed to serve gRPC: %v", err)
 	}
+}
+
+func startHealthHTTP(host, port string) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{
+			"status":  "ok",
+			"service": "history-service",
+			"version": "1.0.0",
+		})
+	})
+	go func() {
+		addr := fmt.Sprintf("%s:%s", host, port)
+		log.Printf("history-service health HTTP on %s", addr)
+		if err := http.ListenAndServe(addr, mux); err != nil {
+			log.Printf("health HTTP server error: %v", err)
+		}
+	}()
 }

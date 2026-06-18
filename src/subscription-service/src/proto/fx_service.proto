@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package fx;
+
+service FXService {
+  rpc GetExchangeRate(ExchangeRateRequest) returns (ExchangeRateResponse);
+  rpc GetMultipleRates(MultipleRatesRequest) returns (MultipleRatesResponse);
+  rpc ConvertAmount(ConvertAmountRequest) returns (ConvertAmountResponse);
+}
+
+message ExchangeRateRequest {
+  string from_currency = 1;
+  string to_currency = 2;
+}
+
+message ExchangeRateResponse {
+  string from_currency = 1;
+  string to_currency = 2;
+  double rate = 3;
+  int64 timestamp = 4;
+  bool from_cache = 5;
+  bool is_fallback = 6;
+}
+
+message MultipleRatesRequest {
+  string base_currency = 1;
+  repeated string target_currencies = 2;
+}
+
+message MultipleRatesResponse {
+  string base_currency = 1;
+  map<string, double> rates = 2;
+  int64 timestamp = 3;
+  bool from_cache = 4;
+  bool is_fallback = 5;
+}
+
+message ConvertAmountRequest {
+  string from_currency = 1;
+  string to_currency = 2;
+  double amount = 3;
+}
+
+message ConvertAmountResponse {
+  string from_currency = 1;
+  string to_currency = 2;
+  double original_amount = 3;
+  double converted_amount = 4;
+  double rate = 5;
+  int64 timestamp = 6;
+  bool from_cache = 7;
+  bool is_fallback = 8;
+}

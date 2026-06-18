@@ -12,11 +12,27 @@ CREATE TABLE IF NOT EXISTS notificaciones_correo (
   create_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS auditoria_transaccional_notificaciones (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tabla_afectada VARCHAR(100) NOT NULL,
+  usuario_responsable_id UUID NULL,
+  accion VARCHAR(10) NOT NULL CHECK (accion IN ('INSERT', 'UPDATE')),
+  estado_anterior JSONB NULL,
+  estado_nuevo JSONB NULL,
+  auditado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_notificaciones_correo_usuario
   ON notificaciones_correo (usuario_id);
 
 CREATE INDEX IF NOT EXISTS idx_notificaciones_correo_estado
   ON notificaciones_correo (estado);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_notificaciones_tabla
+  ON auditoria_transaccional_notificaciones (tabla_afectada, auditado_en DESC);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_notificaciones_usuario
+  ON auditoria_transaccional_notificaciones (usuario_responsable_id, auditado_en DESC);
 
 CREATE OR REPLACE FUNCTION fn_normalizar_uuid_notificacion(p_usuario_id TEXT)
 RETURNS UUID AS $$
@@ -69,12 +85,61 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+CREATE OR REPLACE FUNCTION fn_registrar_auditoria_transaccional_notificacion()
+RETURNS TRIGGER AS $$
+DECLARE
+  v_usuario_responsable_text TEXT;
+  v_estado_anterior JSONB;
+  v_estado_nuevo JSONB;
+BEGIN
+  v_estado_anterior := CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ELSE NULL END;
+  v_estado_nuevo := to_jsonb(NEW);
+
+  BEGIN
+    v_usuario_responsable_text := NULLIF(current_setting('app.user_id', true), '');
+  EXCEPTION WHEN others THEN
+    v_usuario_responsable_text := NULL;
+  END;
+
+  IF v_usuario_responsable_text IS NULL THEN
+    v_usuario_responsable_text := COALESCE(v_estado_nuevo ->> 'usuario_id', v_estado_anterior ->> 'usuario_id');
+  END IF;
+
+  INSERT INTO auditoria_transaccional_notificaciones (
+    tabla_afectada,
+    usuario_responsable_id,
+    accion,
+    estado_anterior,
+    estado_nuevo
+  ) VALUES (
+    TG_TABLE_NAME,
+    CASE
+      WHEN v_usuario_responsable_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+        THEN v_usuario_responsable_text::UUID
+      ELSE NULL
+    END,
+    TG_OP,
+    v_estado_anterior,
+    v_estado_nuevo
+  );
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
 DROP TRIGGER IF EXISTS trg_set_enviado_en_notificacion_correo ON notificaciones_correo;
 
 CREATE TRIGGER trg_set_enviado_en_notificacion_correo
 BEFORE UPDATE OF estado ON notificaciones_correo
 FOR EACH ROW
 EXECUTE FUNCTION fn_set_enviado_en_notificacion_correo();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_notificaciones_correo ON notificaciones_correo;
+
+CREATE TRIGGER trg_auditoria_transaccional_notificaciones_correo
+AFTER INSERT OR UPDATE ON notificaciones_correo
+FOR EACH ROW
+EXECUTE FUNCTION fn_registrar_auditoria_transaccional_notificacion();
 
 CREATE OR REPLACE FUNCTION fn_actualizar_estado_notificacion_correo(
   p_id UUID,

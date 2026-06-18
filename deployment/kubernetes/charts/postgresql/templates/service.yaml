@@ -1,0 +1,19 @@
+{{- range .Values.databases }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+  labels:
+    app: {{ .name }}
+    component: database
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .port }}
+      targetPort: 5432
+      protocol: TCP
+      name: postgresql
+  selector:
+    app: {{ .name }}
+{{- end }}

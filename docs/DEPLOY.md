@@ -20,15 +20,15 @@ Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red priva
 ## 1. Requisitos previos
 
 - [gcloud CLI](https://cloud.google.com/sdk/docs/install) instalado y autenticado
-- Cuenta de Docker Hub
 - Proyecto de GCP con billing habilitado
+- Artifact Registry habilitado
 
 ```bash
 gcloud auth login
 gcloud config set project TU_PROYECTO_ID
 gcloud config set compute/region us-central1
 gcloud config set compute/zone us-central1-a
-docker login
+gcloud auth configure-docker us-central1-docker.pkg.dev
 ```
 
 ---
@@ -127,25 +127,25 @@ gcloud compute firewall-rules create quetxal-http \
 
 ---
 
-## 3. Construir y subir imágenes a Docker Hub
+## 3. Construir y subir imágenes a Artifact Registry
 
 ```bash
 chmod +x scripts/build-and-push.sh
-./scripts/build-and-push.sh --dockerhub-user TU_USUARIO --tag latest --api-url http://IP_PUBLICA_VM1:3000
+./scripts/build-and-push.sh --project-id TU_PROYECTO_ID --tag latest --api-url http://IP_PUBLICA_VM1:3000
 ```
 
 > `--api-url` es la URL pública del API Gateway (IP de VM1 o dominio). Si no se pasa, el client se construye apuntando a `localhost:3000`.
 
-Esto subirá las 9 imágenes:
-- `TU_USUARIO/client:latest`
-- `TU_USUARIO/api-gateway:latest`
-- `TU_USUARIO/auth-service:latest`
-- `TU_USUARIO/subscription-service:latest`
-- `TU_USUARIO/catalog-service:latest`
-- `TU_USUARIO/rating-service:latest`
-- `TU_USUARIO/fx-service:latest`
-- `TU_USUARIO/history-service:latest`
-- `TU_USUARIO/notification-service:latest`
+Esto subirá las 9 imágenes a `us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal/`:
+- `client:latest`
+- `api-gateway:latest`
+- `auth-service:latest`
+- `subscription-service:latest`
+- `catalog-service:latest`
+- `rating-service:latest`
+- `fx-service:latest`
+- `history-service:latest`
+- `notification-service:latest`
 
 ---
 
@@ -154,13 +154,15 @@ Esto subirá las 9 imágenes:
 ### 4.1 VM1 - Presentación
 
 ```bash
-cp .env.cloud.presentation.example .env.cloud.presentation
+# Desde deployment/staging/vm1-presentation/
+cp .env.example .env  # o crear manualmente
 ```
 
-Editar:
+Variables necesarias:
 
 ```bash
-DOCKERHUB_USER=tu_usuario
+IMAGE_REPOSITORY=us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal
+IMAGE_TAG=latest
 VM2_PRIVATE_IP=<IP de VM2 del paso 2.3>
 CORS_ALLOWED_ORIGINS=https://tudominio.com   # o * para probar
 ```
@@ -168,13 +170,15 @@ CORS_ALLOWED_ORIGINS=https://tudominio.com   # o * para probar
 ### 4.2 VM2 - Negocio
 
 ```bash
-cp .env.cloud.business.example .env.cloud.business
+# Desde deployment/staging/vm2-business/
+cp .env.example .env  # o crear manualmente
 ```
 
-Editar:
+Variables necesarias:
 
 ```bash
-DOCKERHUB_USER=tu_usuario
+IMAGE_REPOSITORY=us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal
+IMAGE_TAG=latest
 VM2_PRIVATE_IP=<IP de VM2>
 VM3_PRIVATE_IP=<IP de VM3>
 DB_PASSWORD=<password_seguro>
@@ -186,12 +190,14 @@ SMTP_PASSWORD=<gmail_app_password>
 ### 4.3 VM3 - Datos
 
 ```bash
-cp .env.cloud.data.example .env.cloud.data
+# Desde deployment/staging/vm3-data/
+cp .env.example .env  # o crear manualmente
 ```
 
-Editar:
+Variables necesarias:
 
 ```bash
+DB_USER=postgres
 DB_PASSWORD=<el_mismo_password_que_en_VM2>
 ```
 
@@ -235,8 +241,8 @@ mkdir -p deploy/presentation deploy/business deploy/data
 ### 6.2 VM1 - Presentación
 
 ```bash
-cp docker-compose.cloud.presentation.yml deploy/presentation/docker-compose.yml
-cp .env.cloud.presentation deploy/presentation/.env
+cp deployment/staging/vm1-presentation/docker-compose.yml deploy/presentation/docker-compose.yml
+cp deploy/presentation/.env   # crear con las variables del paso 4.1
 
 gcloud compute scp --recurse deploy/presentation/ vm1-presentation:~/quetxal/ \
   --zone=us-central1-a
@@ -245,8 +251,8 @@ gcloud compute scp --recurse deploy/presentation/ vm1-presentation:~/quetxal/ \
 ### 6.3 VM2 - Negocio
 
 ```bash
-cp docker-compose.cloud.business.yml deploy/business/docker-compose.yml
-cp .env.cloud.business deploy/business/.env
+cp deployment/staging/vm2-business/docker-compose.yml deploy/business/docker-compose.yml
+cp deploy/business/.env       # crear con las variables del paso 4.2
 
 gcloud compute scp --recurse deploy/business/ vm2-business:~/quetxal/ \
   --zone=us-central1-a --internal-ip
@@ -255,15 +261,9 @@ gcloud compute scp --recurse deploy/business/ vm2-business:~/quetxal/ \
 ### 6.4 VM3 - Datos
 
 ```bash
-cp docker-compose.cloud.data.yml deploy/data/docker-compose.yml
-cp .env.cloud.data deploy/data/.env
-# DDL scripts para inicialización de BDs
-mkdir -p deploy/data/src
-for dir in src/*/ddl; do
-  service=$(dirname "$dir")
-  mkdir -p "deploy/data/$service"
-  cp -r "$dir" "deploy/data/$service/"
-done
+cp deployment/staging/vm3-data/docker-compose.yml deploy/data/docker-compose.yml
+cp deployment/staging/vm3-data/ddl/ deploy/data/ddl/  # DDL scripts para inicialización de BDs
+cp deploy/data/.env           # crear con las variables del paso 4.3
 
 gcloud compute scp --recurse deploy/data/ vm3-data:~/quetxal/ \
   --zone=us-central1-a --internal-ip
@@ -352,7 +352,7 @@ Cuando haya nuevas versiones:
 
 ```bash
 # 1. Rebuild y push
-./scripts/build-and-push.sh --dockerhub-user TU_USUARIO --tag v1.1.0 --api-url http://IP_PUBLICA_VM1:3000
+./scripts/build-and-push.sh --project-id TU_PROYECTO_ID --tag v1.1.0 --api-url http://IP_PUBLICA_VM1:3000
 
 # 2. En cada VM, pull y restart (en orden: VM3 → VM2 → VM1)
 gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
@@ -390,12 +390,20 @@ gcloud compute networks delete quetxal-vpc --quiet
 ## Estructura de archivos
 
 ```
-├── scripts/build-and-push.sh                    # Build + push a Docker Hub
-├── docker-compose.cloud.presentation.yml        # VM1 compose
-├── docker-compose.cloud.business.yml            # VM2 compose
-├── docker-compose.cloud.data.yml                # VM3 compose
-├── .env.cloud.presentation.example              # Template VM1
-├── .env.cloud.business.example                  # Template VM2
-├── .env.cloud.data.example                      # Template VM3
+├── scripts/build-and-push.sh                    # Build + push a Artifact Registry
+├── deployment/
+│   ├── staging/
+│   │   ├── vm1-presentation/
+│   │   │   └── docker-compose.yml               # VM1 compose
+│   │   ├── vm2-business/
+│   │   │   └── docker-compose.yml               # VM2 compose
+│   │   ├── vm3-data/
+│   │   │   ├── docker-compose.yml               # VM3 compose
+│   │   │   └── ddl/                             # DDL scripts por servicio
+│   │   └── README.md                            # Documentacion staging
+│   └── kubernetes/                              # Deploy GKE (release)
 └── docs/DEPLOY.md                               # Esta guía
 ```
+
+> **Nota**: El deploy automatico a staging se ejecuta via GitHub Actions cuando se hace push a `develop`.
+> Ver `.github/workflows/ci.yml` job `deploy-staging` y `deployment/staging/README.md`.

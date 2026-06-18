@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import configuration from './config/configuration';
 import { FxClientModule } from './fx-client/fx-client.module';
 import { AuthClientModule } from './auth-client/auth-client.module';
@@ -7,7 +8,10 @@ import { SubscriptionClientModule } from './subscription-client/subscription-cli
 import { RatingClientModule } from './rating-client/rating-client.module';
 import { CatalogClientModule } from './catalog-client/catalog-client.module.js';
 import { HistoryClientModule } from './history-client/history-client.module.js';
+import { NotificationClientModule } from './notification-client/notification-client.module';
 import { HealthModule } from './health/health.module';
+import { AdminModule } from './admin/admin.module';
+import { SchedulerModule } from './admin/scheduler/scheduler.module';
 
 @Module({
   imports: [
@@ -15,13 +19,17 @@ import { HealthModule } from './health/health.module';
       isGlobal: true,
       load: [configuration],
     }),
+    ScheduleModule.forRoot(),
     FxClientModule,
     AuthClientModule,
     SubscriptionClientModule,
     RatingClientModule,
     CatalogClientModule,
     HistoryClientModule,
+    NotificationClientModule,
     HealthModule,
+    AdminModule,
+    SchedulerModule,
   ],
 })
 export class AppModule {}

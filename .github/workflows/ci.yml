@@ -1,0 +1,288 @@
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GAR_LOCATION: us-central1
+  GAR_REPOSITORY: quetxal
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  test-node:
+    name: Test ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - catalog-service
+          - fx-service
+          - notification-service
+          - subscription-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sync protos
+        working-directory: src/${{ matrix.service }}
+        run: npm run sync:proto || true
+
+      - name: Install dependencies
+        working-directory: src/${{ matrix.service }}
+        run: npm ci
+
+      - name: Run tests with coverage
+        working-directory: src/${{ matrix.service }}
+        run: npm test -- --coverage --passWithNoTests
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.service }}
+          path: src/${{ matrix.service }}/coverage/
+          retention-days: 5
+
+  test-python:
+    name: Test rating-service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        working-directory: src/rating-service
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov
+
+      - name: Run tests with coverage
+        working-directory: src/rating-service
+        run: python -m pytest --cov=. --cov-report=term-missing -v tests/
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-rating-service
+          path: src/rating-service/htmlcov/
+          retention-days: 5
+
+  test-go:
+    name: Test history-service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Run tests with coverage
+        working-directory: src/history-service
+        run: go test -coverprofile=coverage.out -v ./...
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-history-service
+          path: src/history-service/coverage.out
+          retention-days: 5
+
+  build-push:
+    name: Build & Push ${{ matrix.service }}
+    needs: [test-node, test-python, test-go]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service:
+          - api-gateway
+          - auth-service
+          - catalog-service
+          - subscription-service
+          - fx-service
+          - history-service
+          - notification-service
+          - rating-service
+          - client
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Auth GCP WIF
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: us-central1-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
+
+  deploy-staging:
+    name: Deploy Staging
+    needs: build-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_REPOSITORY: us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/quetxal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy VM3 (Data)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            mkdir -p ~/quetxal/data/ddl
+            printf 'DB_USER=postgres\nDB_PASSWORD=%s\n' '${{ secrets.DB_PASSWORD }}' > ~/quetxal/data/.env
+
+      - name: Upload compose VM3
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm3-data/docker-compose.yml
+          target: /home/diego-cali/quetxal/data/
+          strip_components: 3
+          debug: true
+
+      - name: Upload DDL scripts VM3
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm3-data/ddl/
+          target: /home/diego-cali/quetxal/data/ddl/
+          strip_components: 4
+          debug: true
+
+      - name: Pull and restart VM3
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM3_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            cd ~/quetxal/data
+            docker compose pull
+            docker compose up -d
+            sleep 10
+            docker compose ps
+
+      - name: Deploy VM2 (Business)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM2_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            mkdir -p ~/quetxal/business
+            printf 'IMAGE_REPOSITORY=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nDB_PASSWORD=%s\nJWT_SECRET=%s\nSMTP_USER=%s\nSMTP_PASSWORD=%s\n' \
+              '${{ env.IMAGE_REPOSITORY }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' \
+              '${{ secrets.DB_PASSWORD }}' '${{ secrets.JWT_SECRET }}' '${{ secrets.SMTP_USER }}' '${{ secrets.SMTP_PASSWORD }}' \
+              > ~/quetxal/business/.env
+
+      - name: Upload compose VM2
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VM2_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm2-business/docker-compose.yml
+          target: /home/diego-cali/quetxal/business/
+          strip_components: 3
+          debug: true
+
+      - name: Pull and restart VM2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM2_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            cd ~/quetxal/business
+            docker compose pull
+            docker compose up -d
+            sleep 10
+            docker compose ps
+
+      - name: Deploy VM1 (Presentation)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            mkdir -p ~/quetxal/presentation
+            printf 'IMAGE_REPOSITORY=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nVM3_PUBLIC_IP=%s\n' \
+              '${{ env.IMAGE_REPOSITORY }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' '${{ secrets.VM3_HOST }}' \
+              > ~/quetxal/presentation/.env
+
+      - name: Upload compose VM1
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          source: deployment/staging/vm1-presentation/docker-compose.yml
+          target: /home/diego-cali/quetxal/presentation/
+          strip_components: 3
+          debug: true
+
+      - name: Pull and restart VM1
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            cd ~/quetxal/presentation
+            docker compose pull
+            docker compose up -d
+            sleep 5
+            docker compose ps
+
+      - name: Health check
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM1_HOST }}
+          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.SSH_KEY_HOSTS }}
+          script: |
+            echo "Checking API Gateway..."
+            curl -sf http://localhost:3000/health || echo "WARN: API Gateway not responding yet"
+            echo "Checking Frontend..."
+            curl -sf -o /dev/null -w "%{http_code}" http://localhost:80 || echo "WARN: Frontend not responding yet"

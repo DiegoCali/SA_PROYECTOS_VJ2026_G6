@@ -37,7 +37,12 @@ function apiProgressToLocal(
     currentTimeSec: api.progresoSegundos,
     duracionTotalSec: duracion,
     currentTimeMin: Math.floor(api.progresoSegundos / 60),
-    episode: api.episodioId ? parseInt(api.episodioId, 10) : undefined,
+    season: api.episodioId?.includes(':') ? parseInt(api.episodioId.split(':')[0], 10) : undefined,
+    episode: api.episodioId
+      ? api.episodioId.includes(':')
+        ? parseInt(api.episodioId.split(':')[1], 10)
+        : parseInt(api.episodioId, 10)
+      : undefined,
     lastWatched: api.ultimaReproduccionEn,
     completed: api.completado,
   }
@@ -87,16 +92,21 @@ export function HistoryProvider({ children }: { children: React.ReactNode }) {
       progress: number,
       currentTimeSec: number,
       durationTotalSec: number,
-      _season?: number,
+      season?: number,
       episode?: number
     ) => {
       if (!activeProfile) {
         console.warn('[HistoryContext] updateProgress: no activeProfile')
         return
       }
-      console.log('[HistoryContext] updateProgress:', movieId, progress, currentTimeSec, 'duration:', durationTotalSec, episode)
+      console.log('[HistoryContext] updateProgress:', movieId, progress, currentTimeSec, 'duration:', durationTotalSec, season, episode)
 
-      const episodioId = episode !== undefined ? String(episode) : undefined
+      const episodioId =
+        season !== undefined && episode !== undefined
+          ? `${season}:${episode}`
+          : episode !== undefined
+            ? String(episode)
+            : undefined
 
       // Update local state immediately for responsive UI
       setHistory((prev) => {
@@ -113,6 +123,7 @@ export function HistoryProvider({ children }: { children: React.ReactNode }) {
           currentTimeSec: currentTimeSec,
           duracionTotalSec: realDuration,
           currentTimeMin: Math.floor(currentTimeSec / 60),
+          season,
           episode,
           lastWatched: new Date().toISOString(),
           completed: progress >= 95,

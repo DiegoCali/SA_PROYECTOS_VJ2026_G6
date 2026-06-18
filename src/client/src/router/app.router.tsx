@@ -16,7 +16,7 @@ import PaymentPage from "@/pages/PaymentPage"
 import ErrorPage from "@/pages/ErrorPage"
 import SearchPage from "@/pages/SearchPage"
 
-export const appRouter = createBrowserRouter([
+export const clientRouter = createBrowserRouter([
   {
     path: "/",
     element: <LandingPage />,
@@ -25,78 +25,43 @@ export const appRouter = createBrowserRouter([
     path: "/catalogo",
     element: <App />,
     errorElement: <ErrorPage />,
-    children: [
-      {
-        index: true,
-        element: <CatalogPage />,
-      },
-    ],
+    children: [{ index: true, element: <CatalogPage /> }],
   },
   {
     path: "/peliculas",
     element: <App />,
     errorElement: <ErrorPage />,
-    children: [
-      {
-        index: true,
-        element: <MoviesPage />,
-      },
-    ],
+    children: [{ index: true, element: <MoviesPage /> }],
   },
   {
     path: "/series",
     element: <App />,
     errorElement: <ErrorPage />,
-    children: [
-      {
-        index: true,
-        element: <SeriesPage />,
-      },
-    ],
+    children: [{ index: true, element: <SeriesPage /> }],
   },
   {
     path: "/pelicula/:id",
     element: <App />,
     errorElement: <ErrorPage />,
-    children: [
-      {
-        index: true,
-        element: <MovieDetailPage />,
-      },
-    ],
+    children: [{ index: true, element: <MovieDetailPage /> }],
   },
   {
     path: "/cuenta",
     element: <App />,
     errorElement: <ErrorPage />,
-    children: [
-      {
-        index: true,
-        element: <AccountPage />,
-      },
-    ],
+    children: [{ index: true, element: <AccountPage /> }],
   },
   {
     path: "/historial",
     element: <App />,
     errorElement: <ErrorPage />,
-    children: [
-      {
-        index: true,
-        element: <HistoryPage />,
-      },
-    ],
+    children: [{ index: true, element: <HistoryPage /> }],
   },
   {
     path: "/buscar",
     element: <App />,
     errorElement: <ErrorPage />,
-    children: [
-      {
-        index: true,
-        element: <SearchPage />,
-      },
-    ],
+    children: [{ index: true, element: <SearchPage /> }],
   },
   {
     path: "/elegir-plan",

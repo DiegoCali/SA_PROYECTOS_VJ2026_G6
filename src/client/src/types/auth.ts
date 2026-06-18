@@ -4,6 +4,7 @@ export interface User {
   name: string
   createdAt: string
   plan: string
+  role?: string
 }
 
 export interface Profile {

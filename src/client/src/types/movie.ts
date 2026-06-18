@@ -1,3 +1,10 @@
+export interface EpisodeEntry {
+  season: number
+  episode: number
+  title: string
+  videoUrl: string
+}
+
 export interface Movie {
   id: string
   title: string
@@ -18,6 +25,8 @@ export interface Movie {
   episodes?: number
   videoUrl?: string
   videoUrls?: Partial<Record<"1080p" | "720p" | "480p", string>>
+  episodeList?: EpisodeEntry[]
+  premiereDate?: string
 }
 
 export type Genre =

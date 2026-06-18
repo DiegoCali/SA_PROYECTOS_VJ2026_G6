@@ -25,6 +25,7 @@ export interface TokenResponse {
   userId: string;
   sessionId: string;
   activeProfileId: string;
+  rol: string;
   errorMessage: string;
 }
 
@@ -84,6 +85,38 @@ interface AuthServiceGrpc {
   }): Observable<ProfileResponse>;
   deleteProfile(request: { token: string; profileId: string }): Observable<OperationResponse>;
   selectProfile(request: { token: string; profileId: string }): Observable<SelectProfileResponse>;
+  getUser(request: { userId: string }): Observable<{ userId: string; name: string; email: string; errorMessage: string; rol: string }>;
+  listUsers(request: {}): Observable<{ users: { userId: string; name: string; email: string; rol: string }[]; errorMessage: string }>;
+  getAuthAuditLog(request: {
+    accion?: string;
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    limit?: number;
+  }): Observable<GetAuthAuditLogResponse>;
+}
+
+export interface UserBasic {
+  userId: string;
+  name: string;
+  email: string;
+  rol: string;
+}
+
+export interface AuthAuditEntry {
+  id: string;
+  timestamp: string;
+  accion: string;
+  usuarioId: string;
+  usuarioNombre: string;
+  detalle: string;
+}
+
+export interface GetAuthAuditLogResponse {
+  success: boolean;
+  data: AuthAuditEntry[];
+  total: number;
+  errorMessage: string;
 }
 
 @Injectable()
@@ -146,5 +179,23 @@ export class AuthClientService implements OnModuleInit {
 
   selectProfile(token: string, profileId: string): Promise<SelectProfileResponse> {
     return firstValueFrom(this.authServiceGrpc.selectProfile({ token, profileId }));
+  }
+
+  getUser(userId: string): Promise<{ userId: string; name: string; email: string; errorMessage: string; rol: string }> {
+    return firstValueFrom(this.authServiceGrpc.getUser({ userId }));
+  }
+
+  listUsers(): Promise<{ users: UserBasic[]; errorMessage: string }> {
+    return firstValueFrom(this.authServiceGrpc.listUsers({}));
+  }
+
+  getAuthAuditLog(filters: {
+    accion?: string;
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<GetAuthAuditLogResponse> {
+    return firstValueFrom(this.authServiceGrpc.getAuthAuditLog(filters));
   }
 }

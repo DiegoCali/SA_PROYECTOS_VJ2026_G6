@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Play, Eye, EyeOff, Mail, Lock } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -11,8 +11,15 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const { login } = useAuth()
+  const [loginDone, setLoginDone] = useState(false)
+  const { login, isAdmin, isAuthenticated } = useAuth()
   const navigate = useNavigate()
+
+  // Navigate after React commits the auth state update so isAdmin is reliable
+  useEffect(() => {
+    if (!loginDone || !isAuthenticated) return
+    navigate(isAdmin ? "/admin" : "/seleccionar-perfil")
+  }, [loginDone, isAuthenticated, isAdmin, navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -21,11 +28,11 @@ export default function LoginPage() {
 
     const result = await login(email, password)
     if (result.success) {
-      navigate("/seleccionar-perfil")
+      setLoginDone(true)
     } else {
       setError(result.error ?? "Error al iniciar sesion")
+      setIsLoading(false)
     }
-    setIsLoading(false)
   }
 
   return (

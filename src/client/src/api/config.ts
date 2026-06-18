@@ -1,6 +1,6 @@
 const rawApiGatewayUrl = import.meta.env.VITE_API_GATEWAY_URL?.trim() ?? ""
 
-export const API_GATEWAY_URL = rawApiGatewayUrl.replace(/\/$/, "")
+export const API_GATEWAY_URL = (rawApiGatewayUrl || "").replace(/\/$/, "")
 
 function joinApiPath(path: string) {
   return `${API_GATEWAY_URL}${path.startsWith("/") ? path : `/${path}`}`

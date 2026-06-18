@@ -5,9 +5,18 @@ import { getMovieById } from "@/api/movies.api"
 import { useHistory } from "@/contexts/HistoryContext"
 import type { Movie } from "@/types/movie"
 
+function formatWatchTime(secs: number): string {
+  if (!secs) return "0s"
+  const m = Math.floor(secs / 60)
+  const s = secs % 60
+  if (m > 0 && s > 0) return `${m}min ${s}s`
+  if (m > 0) return `${m}min`
+  return `${s}s`
+}
+
 export default function ContinueWatchingRow() {
   const { history } = useHistory()
-  const [movies, setMovies] = useState<{ movie: Movie; wp: { movieId: string; progress: number; season?: number; episode?: number; currentTimeMin: number } }[]>([])
+  const [movies, setMovies] = useState<{ movie: Movie; wp: { movieId: string; progress: number; season?: number; episode?: number; currentTimeSec: number } }[]>([])
 
   useEffect(() => {
     console.log('[ContinueWatchingRow] history:', JSON.stringify(history))
@@ -49,8 +58,10 @@ export default function ContinueWatchingRow() {
           {movies.map(({ movie, wp }) => {
             const progress = wp.progress ?? 0
             const timeInfo = wp.season
-              ? `S${wp.season}:E${wp.episode} - ${wp.currentTimeMin}min`
-              : `${wp.currentTimeMin ?? 0}min`
+              ? `S${wp.season}:E${wp.episode} - ${formatWatchTime(wp.currentTimeSec)}`
+              : wp.episode
+                ? `Ep. ${wp.episode} - ${formatWatchTime(wp.currentTimeSec)}`
+                : formatWatchTime(wp.currentTimeSec)
 
             return (
               <Link

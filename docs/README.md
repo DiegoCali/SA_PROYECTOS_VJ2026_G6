@@ -67,6 +67,28 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
       - [Diagrama de Actividades](#diagrama-de-actividades-4)
       - [Diagrama de Secuencia](#diagrama-de-secuencia-4)
       - [Diagrama Entidad-Relación](#diagrama-entidad-relación-5)
+    - [3.7 CDU08 - Panel de Administración](#37-cdu08---panel-de-administración)
+      - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso-5)
+      - [Casos de Uso](#casos-de-uso-5)
+      - [Diagrama de Actividades](#diagrama-de-actividades-5)
+      - [Diagrama de Secuencia](#diagrama-de-secuencia-5)
+      - [Diagrama Entidad-Relación](#diagrama-entidad-relación-6)
+      - [Archivos de Diagramas CDU08](#archivos-de-diagramas-cdu08)
+      - [Rutas y Componentes Relacionados](#rutas-y-componentes-relacionados)
+      - [Tabla CDU08 - Gestionar Panel de Administración](#tabla-cdu08---gestionar-panel-de-administración)
+      - [Tabla CDU08.1 - Validar Sesión y Rol ADMIN](#tabla-cdu081---validar-sesión-y-rol-admin)
+      - [Tabla CDU08.2 - Gestionar Contenido](#tabla-cdu082---gestionar-contenido)
+      - [Tabla CDU08.2.1 - Agregar Contenido](#tabla-cdu0821---agregar-contenido)
+      - [Tabla CDU08.2.2 - Editar Metadatos](#tabla-cdu0822---editar-metadatos)
+      - [Tabla CDU08.2.3 - Eliminar Título](#tabla-cdu0823---eliminar-título)
+      - [Tabla CDU08.2.4 - Subir Archivos Multimedia](#tabla-cdu0824---subir-archivos-multimedia)
+      - [Tabla CDU08.3 - Gestionar Estrenos](#tabla-cdu083---gestionar-estrenos)
+      - [Tabla CDU08.3.1 - Programar Estreno](#tabla-cdu0831---programar-estreno)
+      - [Tabla CDU08.3.2 - Publicar Contenido Programado](#tabla-cdu0832---publicar-contenido-programado)
+      - [Tabla CDU08.4 - Consultar Auditoría](#tabla-cdu084---consultar-auditoría)
+      - [Tabla CDU08.4.1 - Exportar CSV](#tabla-cdu0841---exportar-csv)
+      - [Tabla CDU08.4.2 - Exportar PDF](#tabla-cdu0842---exportar-pdf)
+      - [Persistencia y Auditoría del Módulo](#persistencia-y-auditoría-del-módulo)
   - [4. Vistas Arquitectónicas (4+1)](#4-vistas-arquitectónicas-41)
     - [4.1 Vista de Escenario](#41-vista-de-escenario)
     - [4.2 Vista de Procesos](#42-vista-de-procesos)
@@ -92,6 +114,9 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
     - [9.4 Caché de tasas de cambio: Redis 7 en fx-service](#94-caché-de-tasas-de-cambio-redis-7-en-fx-service)
     - [9.5 Sistema de Bases de Datos: PostgreSQL 15 (database-per-service)](#95-sistema-de-bases-de-datos-postgresql-15-database-per-service)
     - [9.6 Framework Frontend: React 19 + Vite 7](#96-framework-frontend-react-19--vite-7)
+    - [9.7 Automatización CI/CD: GitHub Actions + Docker Hub + Helm](#97-automatización-cicd-github-actions--docker-hub--helm)
+    - [9.8 Servicios de nube utilizados: Google Cloud Platform + GKE](#98-servicios-de-nube-utilizados-google-cloud-platform--gke)
+    - [9.9 Seguridad: JWT, bcrypt, cookies seguras, TLS y Secrets](#99-seguridad-jwt-bcrypt-cookies-seguras-tls-y-secrets)
     - [Tabla resumen](#tabla-resumen)
   - [10. Conclusiones](#10-conclusiones)
 
@@ -136,6 +161,7 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | CDU05 | fx-service | Consulta y conversión de divisas |
 | CDU06 | history-service | Reproducciones e historial |
 | CDU07 | notification-service | Notificaciones por correo |
+| CDU08 | api-gateway / catalog-service | Panel de administración, catálogo dinámico, GCS, auditoría y reportes |
 
 ### 2.3 Requisitos Funcionales (RF)
 
@@ -176,6 +202,15 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | RF-33 | Consulta del historial reciente | El sistema debe mostrar al perfil su historial de reproducción reciente. | Alta |
 | RF-34 | Reanudación de contenido | El sistema debe permitir reanudar inmediatamente una película o serie desde el último punto registrado. | Alta |
 | RF-35 | Alerta de nuevas publicaciones | El sistema debe enviar automáticamente correos electrónicos para alertar sobre nuevas publicaciones de contenido. | Media |
+| RF-36 | Acceso al panel administrativo | El sistema debe permitir que usuarios con rol `ADMIN` accedan a rutas protegidas `/admin/*` para gestionar el catálogo. | Alta |
+| RF-37 | Validación de rol administrador | El sistema debe validar sesión y rol `ADMIN` antes de permitir operaciones administrativas sobre contenido, estrenos, auditoría o archivos. | Alta |
+| RF-38 | Gestión administrativa de contenido | El sistema debe permitir crear, editar, listar y eliminar lógicamente películas o series desde el panel administrativo. | Alta |
+| RF-39 | Carga de archivos multimedia | El sistema debe permitir subir posters, backdrops y videos mediante el API Gateway hacia el proveedor de almacenamiento configurado. | Alta |
+| RF-40 | Gestión de estrenos programados | El sistema debe permitir programar fechas de estreno y publicar contenido programado de forma manual o automática. | Media |
+| RF-41 | Auditoría editorial | El sistema debe registrar acciones administrativas sobre el catálogo, incluyendo creación, actualización, programación, publicación y eliminación lógica. | Alta |
+| RF-42 | Consulta de auditoría administrativa | El sistema debe permitir consultar registros de auditoría con filtros por contenido, acción, fecha y paginación. | Media |
+| RF-43 | Exportación de reportes administrativos | El sistema debe permitir exportar la auditoría administrativa en formatos CSV y PDF desde el cliente web. | Media |
+| RF-44 | Publicación de URLs multimedia | El sistema debe retornar URLs públicas de los archivos cargados para asociarlas al contenido del catálogo. | Alta |
 
 ### 2.4 Requisitos No Funcionales (RNF)
 
@@ -201,16 +236,24 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | RNF-18 | Programación en base de datos | Cada base de datos debe incluir, según su dominio, procedimientos almacenados para transacciones, vistas para consultas, funciones para cálculos y triggers para auditoría. | Persistencia | Alta |
 | RNF-19 | Auditoría de credenciales | Todo cambio de credenciales debe generar automáticamente un registro de auditoría mediante un trigger de base de datos. | Seguridad | Alta |
 | RNF-20 | Principios SOLID | El código de los microservicios debe aplicar principios SOLID y mantener separación clara de responsabilidades. | Mantenibilidad | Alta |
-| RNF-21 | Contenedores por componente | Cada microservicio, base de datos, caché y API Gateway debe contar con su propio `Dockerfile` o configuración de imagen de contenedor. | Portabilidad | Alta |
-| RNF-22 | Despliegue automatizado | La topología completa de la plataforma debe poder inicializarse automáticamente mediante Docker Compose. | Portabilidad | Alta |
-| RNF-23 | Entornos diferenciados | El repositorio debe incluir `docker-compose.local.yml` para desarrollo y `docker-compose.cloud.yml` para despliegue en la nube. | Configuración | Alta |
-| RNF-24 | Configuración para nube | El entorno cloud debe utilizar variables de producción, volúmenes persistentes remotos y políticas de reinicio para los servicios. | Disponibilidad | Alta |
-| RNF-25 | Protección de secretos | El 100% de las contraseñas, URLs privadas, IPs y demás datos sensibles debe administrarse mediante variables de entorno y archivos `.env` excluidos del repositorio. | Seguridad | Alta |
+| RNF-21 | Contenedores por componente | Cada microservicio, base de datos, caché, API Gateway y cliente web debe contar con su propio `Dockerfile` o configuración de imagen de contenedor. | Portabilidad | Alta |
+| RNF-22 | Despliegue automatizado | La topología completa debe poder desplegarse automáticamente mediante Docker Compose para staging y Helm sobre Kubernetes/GKE para producción. | Portabilidad | Alta |
+| RNF-23 | Entornos diferenciados | El repositorio debe separar desarrollo local, staging en VMs y producción en Kubernetes mediante configuraciones específicas por ambiente. | Configuración | Alta |
+| RNF-24 | Configuración para nube | El entorno cloud debe usar variables de producción, almacenamiento persistente, objetos Kubernetes, políticas de reinicio, probes y recursos por Pod. | Disponibilidad | Alta |
+| RNF-25 | Protección de secretos | El 100% de contraseñas, tokens, URLs privadas, llaves de storage e IPs sensibles debe administrarse mediante GitHub Secrets, Kubernetes Secrets o `.env` excluidos del repositorio. | Seguridad | Alta |
 | RNF-26 | Gobierno de código | Todo cambio destinado a `main` o `develop` debe integrarse mediante Pull Request revisado y aprobado; no se permiten commits directos. | Mantenibilidad | Alta |
 | RNF-27 | Portabilidad | La plataforma debe ejecutarse en los entornos local y cloud definidos sin requerir cambios en el código fuente. | Portabilidad | Alta |
 | RNF-28 | Escalabilidad horizontal | Los microservicios sin estado deben permitir la ejecución de múltiples réplicas sin afectar la consistencia de sesiones o datos. | Escalabilidad | Alta |
 | RNF-29 | Tolerancia a fallos | El fallo de un microservicio no debe provocar la caída total de la plataforma y debe producir una respuesta de error controlada desde el API Gateway. | Confiabilidad | Alta |
 | RNF-30 | Restricción de herramientas de datos | La gestión de las bases de datos no debe utilizar Supabase ni Prisma. | Restricción tecnológica | Alta |
+| RNF-31 | Orquestación en Kubernetes | Producción debe ejecutarse sobre GKE usando `Deployments`, `Services`, `ConfigMaps`, `Secrets`, `StatefulSets`, `HPA`, `PDB` e `Ingress`. | Disponibilidad | Alta |
+| RNF-32 | Exposición externa controlada | Solo el Ingress Controller debe exponerse mediante `LoadBalancer`; los microservicios, Redis y PostgreSQL deben permanecer internos mediante `ClusterIP`. | Seguridad | Alta |
+| RNF-33 | Alta disponibilidad por réplicas | Los servicios stateless deben iniciar con al menos 2 réplicas y estrategia `RollingUpdate` con `maxUnavailable: 0` para evitar interrupciones durante despliegues. | Disponibilidad | Alta |
+| RNF-34 | Autoescalado controlado | Los servicios stateless deben soportar HPA entre 2 y 3 réplicas con objetivo de CPU del 70%, ajustado a la capacidad del cluster de 3 nodos. | Escalabilidad | Media |
+| RNF-35 | Persistencia en Kubernetes | Las bases PostgreSQL deben desplegarse como `StatefulSet` con PVC y `StorageClass` de nube para conservar datos ante reinicio o reprogramación de Pods. | Persistencia | Alta |
+| RNF-36 | TLS administrado | El tráfico externo debe cifrarse mediante TLS gestionado por `cert-manager` y un `ClusterIssuer` compatible con Let's Encrypt. | Seguridad | Alta |
+| RNF-37 | CI/CD cloud | Los releases productivos deben construirse, publicarse y desplegarse mediante GitHub Actions, Docker Hub, autenticación contra GCP y Helm. | DevOps | Alta |
+| RNF-38 | Almacenamiento multimedia cloud | Los archivos multimedia del catálogo deben almacenarse mediante un proveedor compatible con Cloud Storage, configurado por variables `STORAGE_*` y credenciales inyectadas como secretos. | Almacenamiento | Alta |
 
 ---
 
@@ -497,6 +540,285 @@ La entidad principal es `notificaciones_correo`, que registra cada intento de en
 
 ---
 
+### 3.7 CDU08 - Panel de Administración
+
+Este módulo permite que usuarios con rol `ADMIN` gestionen el catálogo desde las rutas `/admin/*` del cliente React. El flujo pasa por `api-gateway`, valida sesión y rol contra `auth-service`, opera sobre `catalog-service`, sube multimedia mediante `StorageService` y registra auditoría editorial y transaccional en PostgreSQL.
+
+#### Diagrama de Casos de Uso
+
+![Casos de Uso CDU08](./8-panel-administracion/CDU08_panel_administracion.svg)
+
+#### Casos de Uso
+
+| Código | Nombre | Descripción |
+|---|---|---|
+| CDU08 | Gestionar panel de administración | Caso general que agrupa la gestión administrativa de contenido, estrenos, auditoría y reportes. |
+| CDU08.1 | Validar sesión y rol ADMIN | `AdminAuthService` valida token Bearer o cookie `qtv_session` y exige rol administrador antes de ejecutar rutas `/api/admin/*`. |
+| CDU08.2 | Gestionar contenido | El administrador consulta y mantiene películas o series del catálogo desde la vista administrativa. |
+| CDU08.2.1 | Agregar contenido | El administrador registra películas o series con metadatos, géneros, poster, backdrop y video. |
+| CDU08.2.2 | Editar metadatos | El administrador actualiza datos editoriales, géneros, URLs multimedia o estado de publicación del contenido existente. |
+| CDU08.2.3 | Eliminar título | El administrador marca contenido como eliminado mediante baja lógica para que no se exponga como contenido activo. |
+| CDU08.2.4 | Subir archivos multimedia | El API Gateway recibe archivos `poster`, `backdrop` o `video` y los publica mediante `StorageService`. |
+| CDU08.3 | Gestionar estrenos | El administrador y el sistema controlan contenidos con fecha de estreno y estado de publicación. |
+| CDU08.3.1 | Programar estreno | El administrador define `fecha_estreno_disponible` y cambia el contenido a estado `programado`. |
+| CDU08.3.2 | Publicar contenido programado | El sistema ejecuta publicación automática o manual de títulos programados cuya fecha ya venció. |
+| CDU08.4 | Consultar auditoría | El panel consume `GET /api/admin/audit` para listar acciones administrativas con filtros y paginación. |
+| CDU08.4.1 | Exportar CSV | El frontend genera un archivo CSV con el log de auditoría filtrado. |
+| CDU08.4.2 | Exportar PDF | El frontend genera un reporte PDF con resumen y detalle de auditoría mediante `jsPDF`. |
+
+#### Diagrama de Actividades
+
+![Actividades CDU08](./8-panel-administracion/actividades_panel_administracion.svg)
+
+#### Diagrama de Secuencia
+
+![Secuencia CDU08](./8-panel-administracion/secuencias_panel_administracion.svg)
+
+#### Diagrama Entidad-Relación
+
+![ER CDU08](./8-panel-administracion/entidad-relacion_panel_administracion.svg)
+
+El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `api-gateway`, valida rol contra `auth-service`, sube media con `StorageService` hacia GCS/MinIO y persiste cambios en `catalog-service`. Los triggers de PostgreSQL registran auditoría editorial y transaccional mediante `auditoria_contenido` y `auditoria_transaccional_catalogo`.
+
+#### Archivos de Diagramas CDU08
+
+| Diagrama | Archivo editable | Archivo exportado |
+|---|---|---|
+| Casos de uso | [CDU08_panel_administracion.drawio](./8-panel-administracion/CDU08_panel_administracion.drawio) | [CDU08_panel_administracion.svg](./8-panel-administracion/CDU08_panel_administracion.svg) |
+| Actividades | [actividades_panel_administracion.drawio](./8-panel-administracion/actividades_panel_administracion.drawio) | [actividades_panel_administracion.svg](./8-panel-administracion/actividades_panel_administracion.svg) |
+| Secuencias | [secuencias_panel_administracion.drawio](./8-panel-administracion/secuencias_panel_administracion.drawio) | [secuencias_panel_administracion.svg](./8-panel-administracion/secuencias_panel_administracion.svg) |
+| Entidad-Relación | [entidad-relacion_panel_administracion.drawio](./8-panel-administracion/entidad-relacion_panel_administracion.drawio) | [entidad-relacion_panel_administracion.svg](./8-panel-administracion/entidad-relacion_panel_administracion.svg) |
+
+#### Rutas y Componentes Relacionados
+
+| Componente | Responsabilidad |
+|---|---|
+| Cliente React | Presenta el panel administrativo, formularios de contenido, estrenos y reportes. |
+| `api-gateway` | Expone las rutas `/api/admin/*`, valida rol administrador y orquesta llamadas a catálogo, autenticación y almacenamiento. |
+| `AdminAuthService` | Extrae token Bearer o cookie `qtv_session`, valida sesión y exige rol `ADMIN`. |
+| `StorageService` | Sube archivos `poster`, `backdrop` y `video` hacia el proveedor configurado y retorna la URL pública. |
+| `catalog-service` | Persiste contenido, temporadas, episodios, géneros, estados de publicación y auditoría. |
+| PostgreSQL Catálogo | Ejecuta triggers de auditoría sobre `contenido` y tablas relacionadas del catálogo. |
+
+| Ruta | Método | Caso de uso |
+|---|---|---|
+| Acceso a `/admin/*` | Cliente | CDU08.1 Validar sesión y rol ADMIN |
+| `/api/admin/content` | `GET` | CDU08.2 Gestionar contenido |
+| `/api/admin/content` | `POST` | CDU08.2.1 Agregar contenido |
+| `/api/admin/content/:id` | `PUT` | CDU08.2.2 Editar metadatos |
+| `/api/admin/content/:id` | `DELETE` | CDU08.2.3 Eliminar título |
+| `/api/admin/upload` | `POST` | CDU08.2.4 Subir archivos multimedia |
+| `/api/admin/content/:id/schedule` | `POST` | CDU08.3.1 Programar estreno |
+| `/api/admin/content/publish-scheduled` | `POST` | CDU08.3.2 Publicar contenido programado |
+| `/api/admin/audit` | `GET` | CDU08.4 Consultar auditoría |
+| Exportación CSV desde panel | Cliente | CDU08.4.1 Exportar CSV |
+| Exportación PDF desde panel | Cliente | CDU08.4.2 Exportar PDF |
+
+#### Tabla CDU08 - Gestionar Panel de Administración
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Gestionar panel de administración |
+| Código | CDU08 |
+| Actores | Administrador, Sistema |
+| Descripción | El administrador accede a una interfaz protegida para gestionar catálogo, archivos multimedia, estrenos programados, auditoría y reportes. |
+| Precondiciones | El usuario cuenta con sesión válida y rol `ADMIN`. El `api-gateway`, `auth-service`, `catalog-service` y almacenamiento multimedia se encuentran disponibles. |
+| PostCondiciones | Los cambios administrativos quedan persistidos en catálogo y registrados en auditoría cuando corresponde. |
+| Flujo principal | 1. El administrador ingresa al panel administrativo. 2. El sistema valida la sesión y confirma el rol `ADMIN`. 3. El administrador selecciona una operación de contenido, estreno, auditoría o reporte. 4. El `api-gateway` ejecuta el caso de uso correspondiente contra los servicios internos. 5. El sistema actualiza el catálogo, genera auditoría y muestra el resultado en el panel. |
+| Flujo alterno | A1: sesión inválida, el sistema retorna `401`. A2: rol no autorizado, el sistema retorna `403`. A3: error en servicio interno, el sistema retorna una respuesta controlada sin exponer detalles sensibles. |
+| Reglas de negocio | Solo usuarios con rol `ADMIN` pueden ejecutar rutas `/api/admin/*`. Las acciones editoriales sobre `contenido` deben quedar registradas en `auditoria_contenido`. El estado de publicación solo puede ser `borrador`, `programado`, `publicado` o `eliminado`. |
+| Reglas de calidad | El módulo debe separar autenticación, almacenamiento y persistencia de catálogo. Las operaciones administrativas deben ser trazables mediante usuario responsable y timestamp. Los errores deben manejarse con respuestas controladas para el panel. |
+
+#### Tabla CDU08.1 - Validar Sesión y Rol ADMIN
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Validar sesión y rol ADMIN |
+| Código | CDU08.1 |
+| Actores | Administrador, `AdminAuthService`, `auth-service` |
+| Descripción | El sistema valida que la solicitud administrativa provenga de una sesión auténtica y que el usuario tenga rol `ADMIN`. |
+| Precondiciones | El usuario intenta acceder al panel o ejecutar una ruta `/api/admin/*`. La solicitud incluye token Bearer o cookie `qtv_session`. |
+| PostCondiciones | La operación continúa con el identificador del administrador o se bloquea con error de autorización. |
+| Flujo principal | 1. El administrador abre una pantalla protegida o ejecuta una acción administrativa. 2. El `api-gateway` recibe la solicitud con credenciales. 3. `AdminAuthService` extrae el token desde header o cookie. 4. El servicio valida la sesión contra `auth-service`. 5. El sistema confirma que el usuario posee rol `ADMIN`. 6. El `api-gateway` propaga `admin_user_id` hacia las operaciones de catálogo que requieren auditoría. |
+| Flujo alterno | A1: token ausente, el sistema retorna `401`. A2: token inválido o expirado, el sistema bloquea la operación administrativa. A3: usuario sin rol administrador, el sistema retorna `403`. |
+| Reglas de negocio | Todas las rutas `/api/admin/*` requieren validación previa. El rol `ADMIN` es obligatorio para crear, editar, eliminar, programar, publicar, consultar auditoría y subir archivos. El identificador del administrador debe enviarse al catálogo cuando la acción pueda generar auditoría. |
+| Reglas de calidad | La validación debe centralizarse en `AdminAuthService`. Los errores de autenticación no deben exponer detalles internos. La validación debe funcionar con token Bearer y cookie de sesión. |
+
+#### Tabla CDU08.2 - Gestionar Contenido
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Gestionar contenido |
+| Código | CDU08.2 |
+| Actores | Administrador |
+| Descripción | El administrador consulta y mantiene películas o series del catálogo, incluyendo metadatos, géneros, URLs multimedia y eliminación lógica. |
+| Precondiciones | El administrador cuenta con rol `ADMIN`. El `catalog-service` se encuentra disponible. |
+| PostCondiciones | El catálogo refleja las altas, cambios o bajas lógicas realizadas desde el panel. |
+| Flujo principal | 1. El administrador ingresa a películas o series desde el panel. 2. El panel consulta `GET /api/admin/content` para listar registros administrativos. 3. El administrador selecciona agregar, editar, eliminar o subir multimedia. 4. El `api-gateway` valida permisos y ejecuta el subcaso correspondiente. 5. El panel actualiza la vista con el resultado devuelto por catálogo. |
+| Flujo alterno | A1: sin contenido, el panel muestra una lista vacía. A2: error de catálogo, el sistema presenta un error controlado. A3: filtro sin coincidencias, el panel conserva la operación sin modificar datos. |
+| Reglas de negocio | La gestión de contenido agrupa altas, actualizaciones, eliminaciones y subida de multimedia. La consulta administrativa puede filtrar por `estado_publicacion`. El contenido eliminado no debe tratarse como contenido activo. |
+| Reglas de calidad | La lista administrativa debe paginarse mediante `page` y `limit`. Las acciones de escritura deben propagar `admin_user_id`. El panel debe reflejar los cambios sin requerir acceso directo a la base de datos. |
+
+#### Tabla CDU08.2.1 - Agregar Contenido
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Agregar contenido |
+| Código | CDU08.2.1 |
+| Actores | Administrador |
+| Descripción | El administrador registra una película o serie con metadatos editoriales, géneros y URLs multimedia iniciales. |
+| Precondiciones | El administrador está autenticado con rol `ADMIN`. Los géneros seleccionados existen en el catálogo. |
+| PostCondiciones | El nuevo título queda registrado en `contenido` y relacionado con sus géneros. |
+| Flujo principal | 1. El administrador abre el formulario de nuevo contenido. 2. Ingresa título, sinopsis, tipo, año, duración, clasificación, poster, backdrop, video y géneros. 3. El panel envía `POST /api/admin/content`. 4. El `api-gateway` agrega `admin_user_id` desde la sesión validada. 5. El `catalog-service` inserta el contenido y sus relaciones de género. 6. El trigger registra la acción `CREATE` en `auditoria_contenido`. |
+| Flujo alterno | A1: datos incompletos, el sistema rechaza la solicitud o retorna error de creación. A2: género no existente, el contenido se crea solo con las relaciones válidas por base de datos. A3: fallo de catálogo, la transacción se revierte y retorna error controlado. |
+| Reglas de negocio | `tipo_contenido` debe ser `pelicula` o `serie`. Si se envía `fecha_estreno_disponible`, el contenido queda `programado`; de lo contrario queda `publicado`. El administrador responsable se propaga mediante `admin_user_id`. |
+| Reglas de calidad | La creación debe ejecutarse dentro de una transacción. La respuesta debe devolver el contenido normalizado con fechas serializadas. La auditoría no debe depender de acciones manuales del frontend. |
+
+#### Tabla CDU08.2.2 - Editar Metadatos
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Editar metadatos |
+| Código | CDU08.2.2 |
+| Actores | Administrador |
+| Descripción | El administrador actualiza datos editoriales, géneros, URLs multimedia o estado de publicación de un contenido existente. |
+| Precondiciones | El contenido existe y no está eliminado. El administrador cuenta con rol `ADMIN`. |
+| PostCondiciones | El contenido queda actualizado y el cambio queda auditado. |
+| Flujo principal | 1. El administrador selecciona un título existente. 2. Modifica los campos necesarios desde el panel. 3. El panel envía `PUT /api/admin/content/:id`. 4. El `api-gateway` valida rol y propaga `admin_user_id`. 5. El `catalog-service` actualiza campos modificados y reemplaza géneros cuando se envían. 6. El trigger registra acción `UPDATE`, `SCHEDULE`, `PUBLISH` o `DELETE` según la transición. |
+| Flujo alterno | A1: contenido no encontrado, el sistema retorna error de contenido inexistente o eliminado. A2: sin campos modificables, la operación conserva el registro y retorna el estado actual. A3: error de base de datos, la transacción se revierte. |
+| Reglas de negocio | No se edita contenido con `eliminado_en` definido. Las relaciones de género se reemplazan solo cuando el campo `generos` viene en la solicitud. Las transiciones de publicación se auditan con estado anterior y nuevo. |
+| Reglas de calidad | La actualización debe ser parcial para no sobrescribir campos no enviados. El sistema debe preservar trazabilidad del usuario administrador. Las fechas deben retornarse en formato serializable para el cliente. |
+
+#### Tabla CDU08.2.3 - Eliminar Título
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Eliminar título |
+| Código | CDU08.2.3 |
+| Actores | Administrador |
+| Descripción | El administrador retira un título del catálogo mediante eliminación lógica. |
+| Precondiciones | El contenido existe, no está eliminado y el usuario tiene rol `ADMIN`. |
+| PostCondiciones | El contenido queda con `estado_publicacion = eliminado`, `eliminado_en` definido y deja de mostrarse como contenido activo. |
+| Flujo principal | 1. El administrador solicita eliminar un título. 2. El panel confirma la acción. 3. El panel envía `DELETE /api/admin/content/:id`. 4. El `api-gateway` valida rol y envía el identificador del administrador. 5. El `catalog-service` marca el contenido como eliminado. 6. El trigger registra acción `DELETE` en auditoría. |
+| Flujo alterno | A1: contenido inexistente, el sistema indica que no fue encontrado o ya estaba eliminado. A2: cancelación del administrador, el panel no ejecuta la solicitud. A3: error transaccional, la eliminación se revierte. |
+| Reglas de negocio | La eliminación es lógica, no física, para conservar historial y relaciones. El contenido eliminado no debe exponerse en cartelera normal. La auditoría debe conservar el estado anterior y nuevo. |
+| Reglas de calidad | La acción debe requerir confirmación visual en el panel. La operación debe ser idempotente ante títulos ya eliminados. La respuesta debe evitar información sensible de base de datos. |
+
+#### Tabla CDU08.2.4 - Subir Archivos Multimedia
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Subir archivos multimedia |
+| Código | CDU08.2.4 |
+| Actores | Administrador |
+| Descripción | El administrador sube archivos de poster, backdrop o video para usarlos como URLs multimedia del contenido. |
+| Precondiciones | El administrador está autenticado. El proveedor de almacenamiento está configurado. El archivo respeta el límite `STORAGE_MAX_UPLOAD_BYTES`. |
+| PostCondiciones | El archivo queda almacenado y el sistema retorna una URL para asociarla al contenido. |
+| Flujo principal | 1. El administrador selecciona archivo y tipo multimedia. 2. El panel envía `POST /api/admin/upload` con `FormData` y campo `kind`. 3. El `api-gateway` valida rol administrador. 4. `StorageService` sube el archivo al almacenamiento configurado. 5. El sistema retorna `{ success: true, url }`. 6. El panel usa la URL en creación o edición de contenido. |
+| Flujo alterno | A1: archivo ausente, el sistema retorna `400`. A2: tipo inválido, el sistema rechaza valores distintos de `poster`, `backdrop` o `video`. A3: fallo de almacenamiento, el sistema retorna error controlado y no actualiza contenido. |
+| Reglas de negocio | Solo se permiten tipos multimedia declarados en `MediaKind`. La subida de archivo no crea contenido por sí misma. La URL resultante debe asociarse luego mediante creación o edición de contenido. |
+| Reglas de calidad | La carga debe usar almacenamiento en memoria con límite de tamaño. El módulo debe abstraer el proveedor de almacenamiento detrás de `StorageService`. Los errores de subida deben ser comprensibles para el panel. |
+
+#### Tabla CDU08.3 - Gestionar Estrenos
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Gestionar estrenos |
+| Código | CDU08.3 |
+| Actores | Administrador, Sistema |
+| Descripción | El administrador y el sistema controlan la programación y publicación de títulos con fecha de estreno disponible. |
+| Precondiciones | Existen contenidos no eliminados en el catálogo. El administrador posee rol `ADMIN` para ejecutar acciones manuales. |
+| PostCondiciones | Los contenidos programados o publicados reflejan su estado actualizado en el catálogo. |
+| Flujo principal | 1. El administrador abre la vista de estrenos. 2. El panel lista contenido con estado de publicación relevante. 3. El administrador programa una fecha o publica contenido elegible. 4. El `api-gateway` valida permisos y llama al subcaso correspondiente. 5. El catálogo actualiza estado, fechas y auditoría. |
+| Flujo alterno | A1: sin estrenos programados, el panel muestra estado vacío. A2: contenido no elegible, el sistema no cambia el estado del registro. A3: error de catálogo, el panel muestra error controlado. |
+| Reglas de negocio | La gestión de estrenos agrupa programación y publicación de contenido. Solo contenido no eliminado puede cambiar de estado de estreno. La publicación depende de `fecha_estreno_disponible`. |
+| Reglas de calidad | El proceso debe permitir ejecución manual y automática de publicación. Las transiciones deben quedar auditadas. El panel debe distinguir contenido programado, publicado y pasado. |
+
+#### Tabla CDU08.3.1 - Programar Estreno
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Programar estreno |
+| Código | CDU08.3.1 |
+| Actores | Administrador |
+| Descripción | El administrador define una fecha de disponibilidad futura para un título del catálogo. |
+| Precondiciones | El contenido existe y no está eliminado. La fecha de estreno se recibe en `fecha_estreno_disponible`. |
+| PostCondiciones | El contenido queda con `estado_publicacion = programado` y fecha de estreno registrada. |
+| Flujo principal | 1. El administrador selecciona un contenido. 2. Define la fecha de estreno disponible. 3. El panel envía `POST /api/admin/content/:id/schedule`. 4. El `api-gateway` valida rol y propaga `admin_user_id`. 5. El `catalog-service` actualiza estado y fecha. 6. El trigger registra acción `SCHEDULE`. |
+| Flujo alterno | A1: contenido eliminado, el sistema rechaza la programación. A2: fecha inválida, la base de datos o servicio retorna error controlado. A3: error transaccional, el cambio se revierte. |
+| Reglas de negocio | Programar un estreno cambia el estado a `programado`. Solo contenido no eliminado puede programarse. La fecha programada se usa luego para publicación automática o manual. |
+| Reglas de calidad | La operación debe registrar administrador responsable. El panel debe poder filtrar contenido por estado de publicación. El estado resultante debe quedar disponible para auditoría y reportes. |
+
+#### Tabla CDU08.3.2 - Publicar Contenido Programado
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Publicar contenido programado |
+| Código | CDU08.3.2 |
+| Actores | Administrador, Sistema |
+| Descripción | El sistema publica contenidos programados cuya fecha de estreno ya venció, ya sea por acción manual del administrador o por tarea automática. |
+| Precondiciones | Existe contenido con `estado_publicacion = programado`, `fecha_estreno_disponible <= NOW()` y sin eliminación lógica. |
+| PostCondiciones | Los contenidos elegibles quedan `publicado` y registran `publicado_en`. |
+| Flujo principal | 1. El administrador solicita publicar programados o el cron se ejecuta automáticamente. 2. El sistema invoca `publishScheduledContent`. 3. El `catalog-service` filtra contenido programado con fecha vencida. 4. Actualiza estado a `publicado` y asigna `publicado_en` si no existía. 5. El trigger registra acción `PUBLISH`. 6. El sistema retorna la cantidad de registros afectados. |
+| Flujo alterno | A1: sin contenido elegible, el sistema retorna éxito con `affected_count = 0`. A2: publicación manual de un id no elegible, no se modifica ningún registro. A3: error interno, la transacción se revierte. |
+| Reglas de negocio | Solo se publica contenido programado cuya fecha ya venció. La tarea automática del `SchedulerService` se ejecuta cada minuto. La publicación manual puede recibir un `id` opcional para un contenido específico. |
+| Reglas de calidad | La publicación automática debe ser tolerante a no encontrar registros. El proceso debe registrar cantidad de contenidos autopublicados. La operación debe conservar trazabilidad cuando existe administrador responsable. |
+
+#### Tabla CDU08.4 - Consultar Auditoría
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Consultar auditoría |
+| Código | CDU08.4 |
+| Actores | Administrador |
+| Descripción | El administrador consulta el log de acciones editoriales registradas sobre el catálogo y puede exportar los resultados. |
+| Precondiciones | Existen registros en `auditoria_contenido` o la consulta puede retornar una lista vacía. El usuario tiene rol `ADMIN`. |
+| PostCondiciones | El panel muestra eventos auditados con fecha, acción, título relacionado, usuario administrador y cambios relevantes. |
+| Flujo principal | 1. El administrador abre el módulo de reportes o auditoría. 2. Define filtros opcionales por contenido, acción o rango de fechas. 3. El panel invoca `GET /api/admin/audit`. 4. El `api-gateway` valida rol y consulta `catalog-service`. 5. El `catalog-service` lee `auditoria_contenido` con paginación. 6. El `api-gateway` enriquece el nombre del administrador mediante `auth-service` cuando es posible. 7. El panel muestra los resultados y habilita exportación CSV o PDF. |
+| Flujo alterno | A1: sin resultados, el panel muestra una lista vacía. A2: usuario no resoluble, se muestra el identificador abreviado del administrador. A3: filtros inválidos, el sistema retorna error controlado o ignora valores no enviados. |
+| Reglas de negocio | La consulta acepta filtros `contenido_id`, `accion`, `desde`, `hasta`, `page` y `limit`. Las acciones auditadas permitidas son `CREATE`, `UPDATE`, `SCHEDULE`, `PUBLISH` y `DELETE`. La auditoría editorial se limita al dominio de catálogo del panel administrativo. |
+| Reglas de calidad | La consulta debe estar paginada. El panel no debe depender de consultas directas a la base de datos. La ausencia de datos del usuario no debe romper la respuesta de auditoría. |
+
+#### Tabla CDU08.4.1 - Exportar CSV
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Exportar CSV |
+| Código | CDU08.4.1 |
+| Actores | Administrador |
+| Descripción | El administrador descarga un archivo CSV con los registros de auditoría filtrados en el panel. |
+| Precondiciones | El panel ya consultó registros mediante `GET /api/admin/audit`. El navegador permite generar y descargar archivos locales. |
+| PostCondiciones | Se descarga un archivo `reporte-auditoria-YYYY-MM-DD.csv` con los datos de auditoría visibles o filtrados. |
+| Flujo principal | 1. El administrador aplica filtros de auditoría. 2. El panel mantiene la lista filtrada de registros. 3. El administrador selecciona exportar CSV. 4. El frontend construye encabezados y filas a partir de los registros filtrados. 5. El navegador descarga el archivo CSV con codificación compatible. |
+| Flujo alterno | A1: sin datos, el panel genera un CSV sin filas de auditoría o mantiene la acción sin cambios. A2: error de consulta previa, la exportación se bloquea hasta obtener datos válidos. A3: descarga bloqueada, el panel conserva los datos para reintentar. |
+| Reglas de negocio | El CSV se genera con datos de `auditoria_contenido` expuestos por el panel. El archivo debe respetar filtros activos de búsqueda, acción y fechas. La exportación no modifica datos del sistema. |
+| Reglas de calidad | El CSV debe incluir columnas clave de fecha, acción, contenido, administrador y resumen. La generación debe ejecutarse en cliente sin crear transacción adicional en catálogo. El archivo debe poder abrirse en hojas de cálculo comunes. |
+
+#### Tabla CDU08.4.2 - Exportar PDF
+
+| Campo | Detalle |
+|---|---|
+| Nombre | Exportar PDF |
+| Código | CDU08.4.2 |
+| Actores | Administrador |
+| Descripción | El administrador descarga un reporte PDF con resumen visual y detalle de las acciones administrativas filtradas. |
+| Precondiciones | El panel ya consultó registros mediante `GET /api/admin/audit`. La dependencia `jsPDF` está disponible en el cliente. |
+| PostCondiciones | Se descarga un archivo `reporte-auditoria-YYYY-MM-DD.pdf` con el reporte de auditoría. |
+| Flujo principal | 1. El administrador aplica filtros de auditoría. 2. El panel calcula totales y registros exportables. 3. El administrador selecciona exportar PDF. 4. El frontend crea el documento mediante `jsPDF`. 5. El reporte agrega encabezado, métricas, tabla de registros y mensaje cuando no hay datos. 6. El navegador descarga el archivo PDF. |
+| Flujo alterno | A1: sin datos, el PDF incluye el mensaje "No hay registros para exportar". A2: error de consulta previa, el panel no exporta hasta recuperar datos válidos. A3: descarga bloqueada, el usuario puede reintentar desde la misma vista. |
+| Reglas de negocio | El PDF debe generarse con los registros de auditoría filtrados. El reporte debe incluir información operativa sin alterar el catálogo. La exportación PDF es una acción del cliente, no un endpoint backend adicional. |
+| Reglas de calidad | El PDF debe ser legible y conservar columnas clave de auditoría. La generación debe funcionar aunque la lista filtrada esté vacía. El nombre del archivo debe incluir la fecha de generación. |
+
+#### Persistencia y Auditoría del Módulo
+
+El catálogo usa la tabla `contenido` para películas y series, junto con `generos`, `contenido_generos`, `temporadas`, `episodios`, `personas` y `reparto_contenido`. Para el panel administrativo, los campos más relevantes son `estado_publicacion`, `fecha_estreno_disponible`, `publicado_en`, `eliminado_en`, `url_poster`, `url_backdrop` y `url_video`.
+
+La auditoría principal del CDU08 se registra en `auditoria_contenido`, donde se almacena `tabla_afectada`, `contenido_id`, `usuario_admin_id`, `accion`, `estado_anterior`, `estado_nuevo`, `resumen_cambios` y `creado_en`.
+
+Adicionalmente, `auditoria_transaccional_catalogo` registra cambios `INSERT` y `UPDATE` sobre tablas funcionales del catálogo con estado anterior y nuevo en `JSONB`, cumpliendo la trazabilidad transaccional del módulo.
+
+---
+
 ## 4. Vistas Arquitectónicas (4+1)
 
 Las siguientes vistas arquitectónicas siguen el modelo 4+1 de Philippe Kruchten, describiendo el sistema desde múltiples perspectivas complementarias.
@@ -727,6 +1049,8 @@ Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red priva
 | Datos | VM3 | 6x PostgreSQL | 5432-5437 |
 
 > Ver guía completa de despliegue: [docs/DEPLOY.md](./DEPLOY.md)
+> 
+> Ver diagrama de flujo CI/CD y arquitectura de bloques: [docs/flujo_y_bloques.md](./flujo_y_bloques.md)
 
 ---
 
@@ -865,6 +1189,99 @@ El cliente (`src/client`) es una SPA en **React 19 + Vite 7 con TypeScript**, co
 **¿Para qué?**
 - Implementar de forma natural la navegación entre vistas (landing, catálogo, películas, series, detalle, reproductor, perfil, cuenta) con React Router.
 - Desplegar el frontend como archivos estáticos en un contenedor nginx con el output de `vite build`, sin depender de un servidor Node.js para servir las páginas.
+
+---
+
+### 9.7 Automatización CI/CD: GitHub Actions + Docker Hub + Helm
+
+**¿Qué?**
+
+La automatización del ciclo de integración y despliegue se implementa con **GitHub Actions**. El workflow `.github/workflows/ci.yml` ejecuta pruebas por lenguaje, construye imágenes Docker y despliega staging en 3 VMs. El workflow `.github/workflows/cd-release.yml` construye imágenes versionadas y despliega producción en GKE mediante **Helm**.
+
+**¿Por qué GitHub Actions?**
+- Está integrado directamente con el repositorio, por lo que puede reaccionar a `push`, `pull_request` y ramas `release-*` sin infraestructura adicional de CI.
+- Permite definir matrices de ejecución para servicios Node.js, Go y Python, manteniendo un pipeline único aunque el backend sea políglota.
+- Se integra con acciones oficiales y mantenidas para Docker, GCP, GKE y Helm: `docker/login-action`, `docker/build-push-action`, `google-github-actions/auth`, `google-github-actions/get-gke-credentials` y `azure/setup-helm`.
+- Centraliza secretos operativos en GitHub Secrets, evitando almacenar credenciales en el repositorio.
+
+**Flujo CI/CD seleccionado:**
+
+| Flujo | Archivo | Disparador | Función |
+|---|---|---|---|
+| CI + staging | `.github/workflows/ci.yml` | `push` a `develop` y `pull_request` a `main` | Ejecuta pruebas, genera cobertura, construye imágenes y despliega staging en VMs. |
+| CD release | `.github/workflows/cd-release.yml` | `push` a ramas `release-*` | Extrae versión, respalda bases de datos, construye imágenes versionadas y despliega producción en GKE. |
+
+**¿Para qué?**
+- Garantizar que cada cambio pase por pruebas automatizadas antes de construir y desplegar imágenes.
+- Publicar imágenes Docker reproducibles por servicio en Docker Hub usando tags por commit o versión.
+- Automatizar el despliegue de producción con `helm upgrade --install`, `--atomic`, `--wait` y `--timeout`, reduciendo el riesgo de despliegues parciales.
+- Separar el flujo de staging (`develop`) del flujo productivo (`release-*`), evitando que cambios no liberados lleguen a producción.
+
+---
+
+### 9.8 Servicios de nube utilizados: Google Cloud Platform + GKE
+
+**¿Qué?**
+
+La plataforma usa **Google Cloud Platform** como proveedor de nube. Para producción se utiliza **Google Kubernetes Engine (GKE)** como plataforma de orquestación, con un cluster de 3 nodos `e2-standard-2`. Para staging existe una arquitectura alternativa de 3 VMs separadas por capa: presentación, negocio y datos.
+
+**Servicios y componentes utilizados:**
+
+| Servicio / componente | Uso en Quetxal TV |
+|---|---|
+| GKE | Ejecuta los Pods de microservicios, frontend, Redis, PostgreSQL e Ingress Controller. |
+| Compute Engine | Soporta el ambiente staging basado en 3 VMs. |
+| LoadBalancer de Kubernetes | Expone el `nginx-ingress` hacia Internet. |
+| Persistent Disk / StorageClass `standard` | Provee almacenamiento persistente para los `StatefulSet` PostgreSQL. |
+| Workload Identity Federation | Permite que GitHub Actions se autentique contra GCP sin guardar llaves estáticas de larga duración. |
+| cert-manager + Let's Encrypt | Automatiza certificados TLS para exponer la plataforma por HTTPS. |
+
+**¿Por qué GKE/GCP?**
+- GKE reduce la carga operativa de administrar Kubernetes, manteniendo compatibilidad con Helm, Ingress, HPA, StatefulSets y Services estándar.
+- Los nodos `e2-standard-2` dan una relación costo/capacidad suficiente para el dimensionamiento definido: microservicios con 2 réplicas base, HPA hasta 3 réplicas y bases PostgreSQL independientes.
+- El `LoadBalancer` administrado simplifica la exposición pública del Ingress sin tener que configurar manualmente balanceadores externos.
+- Los discos persistentes integrados con `StorageClass` permiten que las bases PostgreSQL mantengan datos aunque los Pods se reprogramen.
+- Workload Identity Federation evita depender de credenciales permanentes en GitHub Actions, reduciendo el riesgo de exposición de secretos.
+
+**¿Para qué?**
+- Desplegar Quetxal TV en un entorno escalable, replicable y compatible con Kubernetes estándar.
+- Separar ambientes: staging en VMs para validación y producción en GKE para operación con orquestación, autoescalado y despliegues controlados.
+- Habilitar HTTPS, balanceo de carga, almacenamiento persistente y despliegues automatizados desde el pipeline.
+
+---
+
+### 9.9 Seguridad: JWT, bcrypt, cookies seguras, TLS y Secrets
+
+**¿Qué?**
+
+La seguridad de Quetxal TV se implementa en varias capas: autenticación con **JWT**, hash de contraseñas con **bcryptjs**, manejo de sesión mediante cookies seguras, comunicación externa por **HTTPS/TLS**, aislamiento de servicios internos por Kubernetes `ClusterIP` y gestión de credenciales mediante **GitHub Secrets** y **Kubernetes Secrets**.
+
+**Mecanismos seleccionados:**
+
+| Mecanismo | Uso |
+|---|---|
+| JWT | Representa la identidad autenticada del usuario y permite validar sesiones sin estado compartido entre servicios. |
+| `bcryptjs` | Guarda contraseñas como hash, no como texto plano. |
+| Cookies `HttpOnly`, `Secure`, `SameSite` | Reducen exposición del token ante XSS, fuerzan envío seguro y mitigan CSRF. |
+| API Gateway | Centraliza validación de entrada y evita que el frontend invoque directamente microservicios internos. |
+| Kubernetes `ClusterIP` | Mantiene microservicios y bases de datos accesibles solo dentro del cluster. |
+| TLS con cert-manager | Cifra el tráfico externo entre usuarios e Ingress. |
+| GitHub Secrets | Protege credenciales usadas por CI/CD: Docker Hub, GCP, SMTP, JWT, DB y storage. |
+| Kubernetes Secrets | Inyecta credenciales sensibles en Pods sin dejarlas fijas en los manifiestos. |
+
+**¿Por qué estos mecanismos?**
+- JWT encaja con una arquitectura de microservicios porque la identidad puede verificarse sin consultar una sesión central en cada petición.
+- `bcryptjs` aplica hashing adaptativo, adecuado para proteger contraseñas incluso si una base de datos queda expuesta.
+- Las cookies seguras reducen riesgos comunes en aplicaciones web: lectura del token desde JavaScript, envío por HTTP o reutilización cross-site no deseada.
+- El API Gateway permite aplicar controles de autenticación/autorización en el borde lógico del backend y mantener ocultos los servicios internos.
+- Kubernetes Secrets y GitHub Secrets separan configuración sensible del código fuente, cumpliendo el principio de no versionar credenciales.
+- TLS protege credenciales, tokens y datos personales durante el tránsito desde el cliente hasta el Ingress.
+
+**¿Para qué?**
+- Autenticar usuarios y propagar su identidad de forma consistente entre frontend, API Gateway y servicios internos.
+- Autorizar operaciones según usuario, perfil, suscripción y rol funcional, evitando que un cliente acceda a recursos que no le pertenecen.
+- Proteger datos sensibles como contraseñas, JWT, credenciales SMTP, credenciales de base de datos y llaves de almacenamiento.
+- Reducir la superficie de ataque al exponer únicamente el Ingress/API Gateway y dejar microservicios, Redis y PostgreSQL dentro de la red interna del cluster.
 
 ---
 
