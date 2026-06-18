@@ -172,7 +172,7 @@ jobs:
             --set "global.secrets.storageMaxUploadBytes=${{ secrets.STORAGE_MAX_UPLOAD_BYTES }}" \
             --set "nginx-ingress.controller.service.loadBalancerIP=34.42.184.56" \
             --set "nginx-ingress.tls.host=quetxal.34.42.184.56.nip.io" \
-            --set "certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
+            --set "nginx-ingress.certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
             --atomic \
             --timeout 10m \
             --wait

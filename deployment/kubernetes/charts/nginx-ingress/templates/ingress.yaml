@@ -5,7 +5,7 @@ metadata:
   annotations:
     nginx.ingress.kubernetes.io/rewrite-target: /
     {{- if and .Values.tls.enabled .Values.tls.host }}
-    cert-manager.io/cluster-issuer: {{ $.Values.certManager.issuerName | default "letsencrypt-prod" }}
+    cert-manager.io/cluster-issuer: {{ .Values.certManager.issuerName | default "letsencrypt-prod" }}
     {{- end }}
 spec:
   ingressClassName: nginx

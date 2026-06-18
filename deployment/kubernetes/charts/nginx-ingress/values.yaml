@@ -20,3 +20,7 @@ tls:
   enabled: false
   host: ""
   secretName: quetxal-tls
+
+certManager:
+  email: ""
+  issuerName: letsencrypt-prod
