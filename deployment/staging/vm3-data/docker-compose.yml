@@ -1,13 +1,3 @@
-# ============================================================
-# docker-compose.cloud.data.yml
-# VM3 - Capa de Datos
-# Servicios: 6 bases de datos PostgreSQL
-# ============================================================
-# Variables (.env.cloud.data):
-#   DB_USER=postgres
-#   DB_PASSWORD=tu_password_seguro
-# ============================================================
-
 version: '3.8'
 
 services:
@@ -21,7 +11,7 @@ services:
       POSTGRES_DB: auth_service_db
     volumes:
       - auth_db_data:/var/lib/postgresql/data
-      - ./src/auth-service/ddl:/docker-entrypoint-initdb.d
+      - ./ddl/auth-service:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 5s
@@ -40,7 +30,7 @@ services:
       POSTGRES_DB: subscription_service_db
     volumes:
       - subscription_db_data:/var/lib/postgresql/data
-      - ./src/subscription-service/ddl:/docker-entrypoint-initdb.d
+      - ./ddl/subscription-service:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 5s
@@ -59,7 +49,7 @@ services:
       POSTGRES_DB: catalog_service_db
     volumes:
       - catalog_db_data:/var/lib/postgresql/data
-      - ./src/catalog-service/ddl:/docker-entrypoint-initdb.d
+      - ./ddl/catalog-service:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 5s
@@ -78,7 +68,7 @@ services:
       POSTGRES_DB: rating_service_db
     volumes:
       - rating_db_data:/var/lib/postgresql/data
-      - ./src/rating-service/ddl:/docker-entrypoint-initdb.d
+      - ./ddl/rating-service:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 5s
@@ -97,7 +87,7 @@ services:
       POSTGRES_DB: history_service_db
     volumes:
       - history_db_data:/var/lib/postgresql/data
-      - ./src/history-service/ddl:/docker-entrypoint-initdb.d
+      - ./ddl/history-service:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 5s
@@ -116,7 +106,7 @@ services:
       POSTGRES_DB: notification_service_db
     volumes:
       - notification_db_data:/var/lib/postgresql/data
-      - ./src/notification-service/ddl:/docker-entrypoint-initdb.d
+      - ./ddl/notification-service:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 5s

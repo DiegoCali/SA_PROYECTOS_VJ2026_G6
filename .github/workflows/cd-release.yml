@@ -1,0 +1,179 @@
+name: CD Release
+
+on:
+  push:
+    branches: ['release-*']
+
+env:
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
+  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GCP_CLUSTER: ${{ secrets.GCP_CLUSTER }}
+  GCP_ZONE: ${{ secrets.GCP_ZONE }}
+  NAMESPACE: quetxal-tv-prod
+
+jobs:
+  version:
+    name: Extract Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Extract version from branch name
+        id: version
+        run: |
+          VERSION=${GITHUB_REF_NAME#release-}
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "Release version: ${VERSION}"
+
+  backup:
+    name: Backup Databases
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auth GCP WIF
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GCP_CLUSTER }}
+          location: ${{ env.GCP_ZONE }}
+
+      - name: Check if DB pods exist
+        id: check-db
+        run: |
+          DB_EXISTS=false
+          for db in auth-service-db subscription-service-db catalog-service-db \
+                    rating-service-db history-service-db notification-service-db; do
+            if kubectl get statefulset ${db} -n ${NAMESPACE} &>/dev/null; then
+              DB_EXISTS=true
+              break
+            fi
+          done
+          echo "db_exists=${DB_EXISTS}" >> $GITHUB_OUTPUT
+          if [[ "${DB_EXISTS}" == "true" ]]; then
+            echo "PostgreSQL StatefulSets found, proceeding with backup"
+          else
+            echo "No PostgreSQL StatefulSets found, skipping backup"
+          fi
+
+      - name: Run database backups
+        if: steps.check-db.outputs.db_exists == 'true'
+        run: |
+          TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+          BACKUP_DIR="/tmp/db-backups/${TIMESTAMP}"
+          mkdir -p ${BACKUP_DIR}
+
+          DBS=("auth-service-db" "subscription-service-db" "catalog-service-db" \
+               "rating-service-db" "history-service-db" "notification-service-db")
+
+          for db in "${DBS[@]}"; do
+            POD=$(kubectl get pods -n ${NAMESPACE} -l app=${db} -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
+            if [[ -n "$POD" ]]; then
+              echo "Backing up ${db} from pod ${POD}..."
+              kubectl exec -n ${NAMESPACE} ${POD} -- pg_dump -U postgres ${db%-db}_db > ${BACKUP_DIR}/${db}.sql
+              echo "Backup saved: ${BACKUP_DIR}/${db}.sql"
+            else
+              echo "Warning: Pod for ${db} not found, skipping"
+            fi
+          done
+
+          echo "Backup directory: ${BACKUP_DIR}"
+          ls -lh ${BACKUP_DIR}
+
+  build-push:
+    name: Build & Push ${{ matrix.service }}
+    needs: [version, backup]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service:
+          - api-gateway
+          - auth-service
+          - catalog-service
+          - subscription-service
+          - fx-service
+          - history-service
+          - notification-service
+          - rating-service
+          - client
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: |
+            ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:${{ needs.version.outputs.version }}
+            ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:latest
+
+  deploy-gke:
+    name: Deploy to GKE
+    needs: [version, build-push]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Auth GCP WIF
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GCP_CLUSTER }}
+          location: ${{ env.GCP_ZONE }}
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Create namespace if not exists
+        run: |
+          kubectl create namespace ${NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Helm upgrade
+        run: |
+          helm upgrade --install quetxal ./deployment/kubernetes \
+            --namespace ${NAMESPACE} \
+            --set global.image.tag=${{ needs.version.outputs.version }} \
+            --set global.image.repository=${{ env.DOCKERHUB_USER }} \
+            --set global.secrets.dbPassword=${{ secrets.DB_PASSWORD }} \
+            --set global.secrets.jwtSecret=${{ secrets.JWT_SECRET }} \
+            --set global.secrets.smtpUser=${{ secrets.SMTP_USER }} \
+            --set global.secrets.smtpPassword=${{ secrets.SMTP_PASSWORD }} \
+            --set nginx-ingress.tls.host=${{ secrets.TLS_HOST }} \
+            --set certManager.email=${{ secrets.CERT_MANAGER_EMAIL }} \
+            --atomic \
+            --timeout 10m \
+            --wait
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/quetxal-api-gateway -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-auth-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-catalog-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-subscription-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-fx-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-history-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-notification-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-rating-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-client -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-redis -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-nginx-ingress -n ${NAMESPACE} --timeout=300s

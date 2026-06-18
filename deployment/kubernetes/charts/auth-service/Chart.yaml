@@ -1,0 +1,6 @@
+apiVersion: v2
+name: auth-service
+description: Quetxal TV auth-service
+type: application
+version: 2.0.0
+appVersion: "2.0.0"

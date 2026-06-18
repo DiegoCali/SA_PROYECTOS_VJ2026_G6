@@ -1,0 +1,6 @@
+apiVersion: v2
+name: nginx-ingress
+description: NGINX Ingress Controller for Quetxal TV
+type: application
+version: 2.0.0
+appVersion: "2.0.0"
