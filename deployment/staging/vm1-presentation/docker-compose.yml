@@ -5,6 +5,8 @@ services:
     image: ${DOCKERHUB_USER}/client:${IMAGE_TAG}
     ports:
       - "80:80"
+    environment:
+      - API_GATEWAY_UPSTREAM=http://${VM2_PRIVATE_IP}:3000
     restart: unless-stopped
 
   api-gateway:
@@ -25,8 +27,7 @@ services:
       - FX_SERVICE_HOST=${VM2_PRIVATE_IP}
       - FX_SERVICE_PORT=50056
       - HTTP_PORT=3000
-      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-*}
       - SESSION_COOKIE_NAME=qtv_session
-      - SESSION_COOKIE_SECURE=true
-      - SESSION_COOKIE_SAMESITE=Strict
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
     restart: unless-stopped

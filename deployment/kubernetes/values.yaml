@@ -369,6 +369,8 @@ client:
   healthCheck:
     path: /
     port: 80
+  env:
+    API_GATEWAY_UPSTREAM: http://quetxal-api-gateway:3000
   hpa:
     enabled: true
     minReplicas: 2

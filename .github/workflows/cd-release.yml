@@ -5,7 +5,7 @@ on:
     branches: ['release-*']
 
 env:
-  DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER || 'diego213' }}
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
   GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GCP_CLUSTER: ${{ secrets.GCP_CLUSTER }}
   GCP_ZONE: ${{ secrets.GCP_ZONE }}
@@ -45,12 +45,19 @@ jobs:
       - name: Check if DB pods exist
         id: check-db
         run: |
-          if kubectl get statefulset postgresql -n ${NAMESPACE} &>/dev/null; then
-            echo "db_exists=true" >> $GITHUB_OUTPUT
-            echo "PostgreSQL StatefulSet found, proceeding with backup"
+          DB_EXISTS=false
+          for db in auth-service-db subscription-service-db catalog-service-db \
+                    rating-service-db history-service-db notification-service-db; do
+            if kubectl get statefulset ${db} -n ${NAMESPACE} &>/dev/null; then
+              DB_EXISTS=true
+              break
+            fi
+          done
+          echo "db_exists=${DB_EXISTS}" >> $GITHUB_OUTPUT
+          if [[ "${DB_EXISTS}" == "true" ]]; then
+            echo "PostgreSQL StatefulSets found, proceeding with backup"
           else
-            echo "db_exists=false" >> $GITHUB_OUTPUT
-            echo "No PostgreSQL StatefulSet found, skipping backup"
+            echo "No PostgreSQL StatefulSets found, skipping backup"
           fi
 
       - name: Run database backups
@@ -111,8 +118,6 @@ jobs:
           tags: |
             ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:${{ needs.version.outputs.version }}
             ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:latest
-          build-args: |
-            VITE_API_GATEWAY_URL=${{ vars.VITE_API_GATEWAY_URL || 'http://localhost:3000' }}
 
   deploy-gke:
     name: Deploy to GKE
@@ -153,6 +158,8 @@ jobs:
             --set global.secrets.jwtSecret=${{ secrets.JWT_SECRET }} \
             --set global.secrets.smtpUser=${{ secrets.SMTP_USER }} \
             --set global.secrets.smtpPassword=${{ secrets.SMTP_PASSWORD }} \
+            --set nginx-ingress.tls.host=${{ secrets.TLS_HOST }} \
+            --set certManager.email=${{ secrets.CERT_MANAGER_EMAIL }} \
             --atomic \
             --timeout 10m \
             --wait
@@ -168,3 +175,5 @@ jobs:
           kubectl rollout status deployment/quetxal-notification-service -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-rating-service -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-client -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-redis -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-nginx-ingress -n ${NAMESPACE} --timeout=300s

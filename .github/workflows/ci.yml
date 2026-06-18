@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 env:
-  DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER || 'diego213' }}
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
   IMAGE_TAG: ${{ github.sha }}
 
 jobs:
@@ -133,8 +133,6 @@ jobs:
           file: src/${{ matrix.service }}/Dockerfile
           push: true
           tags: ${{ env.DOCKERHUB_USER }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
-          build-args: |
-            VITE_API_GATEWAY_URL=${{ vars.VITE_API_GATEWAY_URL || 'http://localhost:3000' }}
 
   deploy-staging:
     name: Deploy Staging
@@ -142,7 +140,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     env:
-      DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER || 'diego213' }}
+      DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
       IMAGE_TAG: ${{ env.IMAGE_TAG }}
     steps:
       - uses: actions/checkout@v4
@@ -235,9 +233,8 @@ jobs:
           key: ${{ secrets.SSH_KEY_HOSTS }}
           script: |
             mkdir -p ~/quetxal/presentation
-            printf 'DOCKERHUB_USER=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nCORS_ALLOWED_ORIGINS=%s\n' \
+            printf 'DOCKERHUB_USER=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\n' \
               '${{ env.DOCKERHUB_USER }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' \
-              '${{ vars.CORS_ALLOWED_ORIGINS || ''*'' }}' \
               > ~/quetxal/presentation/.env
 
       - name: Upload compose VM1
