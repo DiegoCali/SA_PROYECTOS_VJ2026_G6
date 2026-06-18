@@ -141,7 +141,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
-      IMAGE_TAG: ${{ env.IMAGE_TAG }}
     steps:
       - uses: actions/checkout@v4
 
