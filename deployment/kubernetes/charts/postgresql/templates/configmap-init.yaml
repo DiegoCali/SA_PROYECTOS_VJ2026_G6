@@ -1,0 +1,14 @@
+{{- range .Values.databases }}
+{{- $svcName := trimSuffix "-db" .name }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .name }}-init
+  labels:
+    app: {{ .name }}
+    component: database
+data:
+  init.sql: |
+{{ $.Files.Get (printf "ddl/%s/init.sql" $svcName) | indent 4 }}
+{{- end }}

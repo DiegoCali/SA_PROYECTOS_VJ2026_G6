@@ -89,7 +89,7 @@ certManager:
 helm upgrade --install quetxal ./deployment/kubernetes \
   --namespace quetxal-tv-prod \
   --set global.image.tag=<VERSION> \
-  --set global.image.repository=<DOCKERHUB_USER> \
+  --set global.image.repository=us-central1-docker.pkg.dev/PROJECT_ID/quetxal \
   --set global.secrets.dbPassword=<DB_PASSWORD> \
   --set global.secrets.jwtSecret=<JWT_SECRET> \
   --set global.secrets.smtpUser=<SMTP_USER> \

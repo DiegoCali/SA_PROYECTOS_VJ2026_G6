@@ -3,8 +3,37 @@
 ## Arquitectura
 
 ```
-Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red privada → [VM3 Datos]
-            IP pública                        gRPC expuesto                   Solo TCP
+Push a rama
+    │
+    ├── develop ──────────────────────────────────────────┐
+    │       │                                             │
+    │   CI Pipeline                                       │
+    │   ├── Tests unitarios (75% coverage)                │
+    │   ├── Build Docker images                           │
+    │   ├── Push a Artifact Registry (tag: develop-sha7)    │
+    │   └── Deploy Staging (solo push a develop)          │
+    │       ├── SSH → VM3 (Data: PostgreSQL + DDL)        │
+    │       ├── SSH → VM2 (Business: microservicios)      │
+    │       └── SSH → VM1 (Presentation: client+gateway)  │
+    │                                                     │
+    ├── release / tags v* ────────────────────────────┐   │
+    │       │                                         │   │
+    │   CD Release                                    │   │
+    │   ├── Auth GCP via WIF (OIDC, sin JSON keys)    │   │
+    │   ├── Backup DBs (si existen pods PostgreSQL)   │   │
+    │   ├── Build + Push (tag: vX.Y.Z semver)         │   │
+    │   ├── Helm upgrade --atomic (rollback auto)     │   │
+    │   └── Namespace: quetxal-tv-prod                │   │
+    │       │                                         │   │
+    │   GKE Cluster: sa-proyectos (us-central1-a)     │   │
+    │   ├── NGINX Ingress Controller                  │   │
+    │   ├── 9 Deployments (microservicios + client)   │   │
+    │   ├── 6 PostgreSQL StatefulSets                 │   │
+    │   ├── HPA + PDB por servicio                    │   │
+    │   └── Ingress: / → client, /api → api-gateway   │   │
+    │                                                 │   │
+    └── feature/* ──── CI only (tests + build)        │   │
+                                                        │   │
 ```
 
 ### Distribución de servicios
@@ -17,19 +46,42 @@ Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red priva
 
 ---
 
-## 1. Requisitos previos
+## GitHub Secrets Requeridos
 
-- [gcloud CLI](https://cloud.google.com/sdk/docs/install) instalado y autenticado
-- Cuenta de Docker Hub
-- Proyecto de GCP con billing habilitado
+### GCP (WIF - Workload Identity Federation)
+| Secret | Descripcion |
+|---|---|
+| `GCP_PROJECT_ID` | ID proyecto GCP |
+| `GCP_CLUSTER` | Nombre cluster GKE (`sa-proyectos`) |
+| `GCP_ZONE` | Zona del cluster (`us-central1-a`) |
+| `GCP_WIF_PROVIDER` | URL del Workload Identity Provider (OIDC) |
+| `GCP_SERVICE_ACCOUNT` | Email del Service Account para WIF |
 
-```bash
-gcloud auth login
-gcloud config set project TU_PROYECTO_ID
-gcloud config set compute/region us-central1
-gcloud config set compute/zone us-central1-a
-docker login
-```
+### VMs (develop - GCE)
+| Secret | Descripcion |
+|---|---|
+| `VM1_HOST` | IP publica VM1 (Presentation) |
+| `VM2_HOST` | IP privada VM2 (Business) |
+| `VM3_HOST` | IP privada VM3 (Data) |
+| `VM2_PRIVATE_IP` | IP privada VM2 (para compose) |
+| `VM3_PRIVATE_IP` | IP privada VM3 (para compose) |
+| `SSH_KEY_HOSTS` | SSH private key para acceder a VMs |
+| `VM_USERNAME` | Usuario SSH (default: ubuntu) |
+
+### Aplicacion
+| Secret | Descripcion |
+|---|---|
+| `DB_PASSWORD` | Password PostgreSQL |
+| `JWT_SECRET` | Secret para firma JWT |
+| `SMTP_USER` | Usuario SMTP (Gmail) |
+| `SMTP_PASSWORD` | App password SMTP |
+
+### GitHub Variables (Settings > Variables)
+| Variable | Descripcion | Default |
+|---|---|---|
+| `IMAGE_REPOSITORY` | Registry de imagenes GAR | `us-central1-docker.pkg.dev/PROJECT/quetxal` |
+| `VITE_API_GATEWAY_URL` | URL del API Gateway para frontend | `http://localhost:3000` |
+| `CORS_ALLOWED_ORIGINS` | Origenes CORS permitidos | `*` |
 
 ---
 
@@ -60,7 +112,12 @@ gcloud compute firewall-rules create quetxal-ssh \
   --source-ranges=0.0.0.0/0
 ```
 
-### 2.2 Crear las 3 VMs
+**Jobs:**
+1. **test-node** (matrix): api-gateway, catalog-service, fx-service, notification-service, subscription-service
+2. **test-python**: rating-service (pytest + coverage)
+3. **test-go**: history-service (go test -cover)
+4. **build-push** (requiere todos los tests): Build + push 9 imagenes a Artifact Registry
+5. **deploy-staging** (requiere build-push, solo push a develop): Deploy a 3 VMs
 
 ```bash
 # VM1 - Presentación (con IP pública)
@@ -111,19 +168,11 @@ VM3_IP=$(gcloud compute instances describe vm3-data \
   --zone=us-central1-a \
   --format='get(networkInterfaces[0].networkIP)')
 
-echo "VM2 Private IP: $VM2_IP"
-echo "VM3 Private IP: $VM3_IP"
-```
-
-### 2.4 Firewall: HTTP/HTTPS externo para VM1
-
-```bash
-gcloud compute firewall-rules create quetxal-http \
-  --network=quetxal-vpc \
-  --allow=tcp:80,tcp:3000 \
-  --target-tags=http-server \
-  --source-ranges=0.0.0.0/0
-```
+**Secuencia de deploy (steps dentro del job):**
+1. **VM3 (Data):** Create .env + Upload compose + Upload DDL scripts + Pull & restart
+2. **VM2 (Business):** Create .env + Upload compose + Pull & restart
+3. **VM1 (Presentation):** Create .env + Upload compose + Pull & restart
+4. **Health check:** Verifica API Gateway y Frontend en VM1
 
 ---
 
