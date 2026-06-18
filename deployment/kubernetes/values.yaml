@@ -9,6 +9,14 @@ global:
     jwtSecret: ""
     smtpUser: ""
     smtpPassword: ""
+    storageEndpoint: ""
+    storageRegion: "us-east-1"
+    storageAccessKey: ""
+    storageSecretKey: ""
+    storageBucket: "quetxal-media"
+    storagePublicBaseUrl: ""
+    storageForcePathStyle: "true"
+    storageMaxUploadBytes: "629145600"
   
   redis:
     host: redis
@@ -386,6 +394,7 @@ nginx-ingress:
     replicaCount: 2
     service:
       type: LoadBalancer
+      loadBalancerIP: ""
   tls:
     enabled: true
     host: ""

@@ -31,6 +31,47 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-api-gateway-config
+          env:
+            - name: STORAGE_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-endpoint
+            - name: STORAGE_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-region
+            - name: STORAGE_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-access-key
+            - name: STORAGE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-secret-key
+            - name: STORAGE_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-bucket
+            - name: STORAGE_PUBLIC_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-public-base-url
+            - name: STORAGE_FORCE_PATH_STYLE
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-force-path-style
+            - name: STORAGE_MAX_UPLOAD_BYTES
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-secrets
+                  key: storage-max-upload-bytes
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:
