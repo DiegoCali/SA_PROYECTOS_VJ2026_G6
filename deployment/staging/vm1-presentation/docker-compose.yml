@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   client:
-    image: ${DOCKERHUB_USER}/client:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/client:${IMAGE_TAG}
     ports:
       - "80:80"
     environment:
@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
 
   api-gateway:
-    image: ${DOCKERHUB_USER}/api-gateway:${IMAGE_TAG}
+    image: ${IMAGE_REPOSITORY}/api-gateway:${IMAGE_TAG}
     ports:
       - "3000:3000"
     environment:

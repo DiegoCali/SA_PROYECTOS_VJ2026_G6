@@ -1,6 +1,6 @@
 global:
   image:
-    repository: diego213
+    repository: us-central1-docker.pkg.dev/sa-proyecto-498704/quetxal
     tag: "2.0.0"
     pullPolicy: IfNotPresent
   

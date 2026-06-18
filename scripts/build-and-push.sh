@@ -4,17 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-DOCKERHUB_USER="diego213"
+GCP_PROJECT_ID="${GCP_PROJECT_ID:-}"
+GAR_LOCATION="${GAR_LOCATION:-us-central1}"
+GAR_REPOSITORY="${GAR_REPOSITORY:-quetxal}"
 TAG=""
 BUILD_CONTEXT="$PROJECT_ROOT"
 API_URL=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --dockerhub-user) DOCKERHUB_USER="$2"; shift 2 ;;
+    --project-id) GCP_PROJECT_ID="$2"; shift 2 ;;
+    --gar-location) GAR_LOCATION="$2"; shift 2 ;;
+    --gar-repository) GAR_REPOSITORY="$2"; shift 2 ;;
     --tag) TAG="$2"; shift 2 ;;
     --api-url) API_URL="$2"; shift 2 ;;
-    *) echo "Uso: $0 [--dockerhub-user USER] [--tag TAG] [--api-url URL]"; exit 1 ;;
+    *) echo "Uso: $0 [--project-id PROJECT] [--gar-location LOCATION] [--gar-repository REPO] [--tag TAG] [--api-url URL]"; exit 1 ;;
   esac
 done
 
@@ -25,16 +29,14 @@ if [[ -z "$TAG" ]]; then
   TAG="${SAFE_BRANCH}-${SHA}"
 fi
 
-if [[ -z "$DOCKERHUB_USER" ]]; then
-  read -rp "Docker Hub username: " DOCKERHUB_USER
+if [[ -z "$GCP_PROJECT_ID" ]]; then
+  read -rp "GCP Project ID: " GCP_PROJECT_ID
 fi
 
-if ! docker info 2>/dev/null | grep -q "Username"; then
-  echo "Iniciando sesion en Docker Hub..."
-  docker login -u "$DOCKERHUB_USER"
-fi
+REGISTRY="${GAR_LOCATION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}"
 
-REGISTRY="docker.io/${DOCKERHUB_USER}"
+echo "Configurando Docker para Artifact Registry..."
+gcloud auth configure-docker "${GAR_LOCATION}-docker.pkg.dev" --quiet
 
 declare -A SERVICES=(
   ["api-gateway"]="src/api-gateway/Dockerfile"
