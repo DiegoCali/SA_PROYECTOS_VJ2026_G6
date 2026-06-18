@@ -21,6 +21,8 @@ spec:
         app: rating-service
         component: backend
     spec:
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: rating-service
           image: {{ .Values.global.image.repository }}/rating-service:{{ .Values.global.image.tag | default .Chart.AppVersion }}
@@ -41,6 +43,9 @@ spec:
                   key: db-password
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: generated-dir
+              mountPath: /app/app/_generated
           readinessProbe:
             httpGet:
               path: {{ .Values.healthCheck.path }}
@@ -53,3 +58,6 @@ spec:
               port: {{ .Values.healthCheck.port }}
             initialDelaySeconds: 15
             periodSeconds: 20
+      volumes:
+        - name: generated-dir
+          emptyDir: {}

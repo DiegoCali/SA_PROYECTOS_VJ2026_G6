@@ -259,7 +259,11 @@ history-service:
     path: /health
     port: 3007
   env:
-    DATABASE_URL: postgres://postgres:$(DB_PASSWORD)@history-service-db:5432/history_service_db?sslmode=disable
+    DB_DRIVER: postgres
+    DB_USER: postgres
+    DB_HOST: history-service-db
+    DB_PORT: "5432"
+    DB_NAME: history_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50057"
     HTTP_PORT: "3007"
