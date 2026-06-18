@@ -1,365 +1,409 @@
-# Quetxal TV - CI/CD & Deployment Guide
+# Deploy en 3 VMs - Guía Completa
 
-## Arquitectura CI/CD
+## Arquitectura
 
 ```
-Push a rama
-    │
-    ├── develop ──────────────────────────────────────────┐
-    │       │                                             │
-    │   CI Pipeline                                       │
-    │   ├── Tests unitarios (75% coverage)                │
-    │   ├── Build Docker images                           │
-    │   ├── Push a Docker Hub (tag: develop-sha7)         │
-    │   └── Deploy Staging (solo push a develop)          │
-    │       ├── SSH → VM3 (Data: PostgreSQL + DDL)        │
-    │       ├── SSH → VM2 (Business: microservicios)      │
-    │       └── SSH → VM1 (Presentation: client+gateway)  │
-    │                                                     │
-    ├── release / tags v* ────────────────────────────┐   │
-    │       │                                         │   │
-    │   CD Release                                    │   │
-    │   ├── Auth GCP via WIF (OIDC, sin JSON keys)    │   │
-    │   ├── Backup DBs (si existen pods PostgreSQL)   │   │
-    │   ├── Build + Push (tag: vX.Y.Z semver)         │   │
-    │   ├── Helm upgrade --atomic (rollback auto)     │   │
-    │   └── Namespace: quetxal-tv-prod                │   │
-    │       │                                         │   │
-    │   GKE Cluster: sa-proyectos (us-central1-a)     │   │
-    │   ├── NGINX Ingress Controller                  │   │
-    │   ├── 9 Deployments (microservicios + client)   │   │
-    │   ├── 6 PostgreSQL StatefulSets                 │   │
-    │   ├── HPA + PDB por servicio                    │   │
-    │   └── Ingress: / → client, /api → api-gateway   │   │
-    │                                                 │   │
-    └── feature/* ──── CI only (tests + build)        │   │
-                                                        │   │
+Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red privada → [VM3 Datos]
+            IP pública                        gRPC expuesto                   Solo TCP
 ```
 
----
+### Distribución de servicios
 
-## GitHub Secrets Requeridos
-
-### Docker Hub
-| Secret | Descripcion |
-|---|---|
-| `DOCKERHUB_USER` | Usuario Docker Hub |
-| `DOCKERHUB_TOKEN` | Access token Docker Hub |
-
-### GCP (WIF - Workload Identity Federation)
-| Secret | Descripcion |
-|---|---|
-| `GCP_PROJECT_ID` | ID proyecto GCP |
-| `GCP_CLUSTER` | Nombre cluster GKE (`sa-proyectos`) |
-| `GCP_ZONE` | Zona del cluster (`us-central1-a`) |
-| `GCP_WIF_PROVIDER` | URL del Workload Identity Provider (OIDC) |
-| `GCP_SERVICE_ACCOUNT` | Email del Service Account para WIF |
-
-### VMs (develop - GCE)
-| Secret | Descripcion |
-|---|---|
-| `VM1_HOST` | IP publica VM1 (Presentation) |
-| `VM2_HOST` | IP privada VM2 (Business) |
-| `VM3_HOST` | IP privada VM3 (Data) |
-| `VM2_PRIVATE_IP` | IP privada VM2 (para compose) |
-| `VM3_PRIVATE_IP` | IP privada VM3 (para compose) |
-| `SSH_KEY_HOSTS` | SSH private key para acceder a VMs |
-| `VM_USERNAME` | Usuario SSH (default: ubuntu) |
-
-### Aplicacion
-| Secret | Descripcion |
-|---|---|
-| `DB_PASSWORD` | Password PostgreSQL |
-| `JWT_SECRET` | Secret para firma JWT |
-| `SMTP_USER` | Usuario SMTP (Gmail) |
-| `SMTP_PASSWORD` | App password SMTP |
-
-### GitHub Variables (Settings > Variables)
-| Variable | Descripcion | Default |
-|---|---|---|
-| `DOCKERHUB_USER` | Usuario Docker Hub | `diego213` |
-| `VITE_API_GATEWAY_URL` | URL del API Gateway para frontend | `http://localhost:3000` |
-| `CORS_ALLOWED_ORIGINS` | Origenes CORS permitidos | `*` |
+| Capa | VM | Servicios | Puertos expuestos |
+|---|---|---|---|
+| Presentación | VM1 | client, api-gateway | 80, 3000 |
+| Negocio | VM2 | auth, subscription, catalog, rating, fx, notification, history, redis | 50051-50057, 3001, 3002, 3004, 6379 |
+| Datos | VM3 | 6× PostgreSQL | 5432-5437 |
 
 ---
 
-## Flujo CI/CD Detallado
+## 1. Requisitos previos
 
-### CI Pipeline (`ci.yml`)
-
-**Triggers:** Push a `develop`, `feature/**`, `release/**` y PRs a `develop`/`release`.
-
-**Jobs:**
-1. **test-node** (matrix): api-gateway, catalog-service, fx-service, notification-service, subscription-service
-2. **test-python**: rating-service (pytest + coverage)
-3. **test-go**: history-service (go test -cover)
-4. **build-push** (requiere todos los tests): Build + push 9 imagenes a Docker Hub
-5. **deploy-staging** (requiere build-push, solo push a develop): Deploy a 3 VMs
-
-**Versionamiento de imagenes:**
-| Rama | Tag |
-|---|---|
-| develop | `develop-<sha7>` |
-| feature/xyz | `feature-xyz-<sha7>` |
-| release | `release-<sha7>` |
-| tag v* | `vX.Y.Z` (solo en CD Release) |
-
-**PROHIBIDO:** `latest` en CI (solo CD release genera `latest`).
-
-### Deploy Staging (job en `ci.yml`)
-
-**Condicion:** Solo se ejecuta cuando `github.event_name == 'push' && github.ref == 'refs/heads/develop'`.
-
-**Secuencia de deploy (steps dentro del job):**
-1. **VM3 (Data):** Create .env + Upload compose + Upload DDL scripts + Pull & restart
-2. **VM2 (Business):** Create .env + Upload compose + Docker login + Pull & restart
-3. **VM1 (Presentation):** Create .env + Upload compose + Docker login + Pull & restart
-4. **Health check:** Verifica API Gateway y Frontend en VM1
-
-**Mecanismo:**
-- SSH via `appleboy/ssh-action`
-- SCP de docker-compose y DDL files desde `deployment/staging/`
-- Generacion de `.env` con `printf` y secrets
-- `docker compose pull && docker compose up -d`
-
-### CD Release (`cd-release.yml`)
-
-**Trigger:** Push a `release` o tags `v*`.
-
-**Jobs secuenciales:**
-1. **version:** Lee VERSION file o git tag. Auto-incrementa patch si es push a release sin tag.
-2. **backup:** Si existen pods PostgreSQL en GKE, ejecuta `pg_dump` de cada DB.
-3. **build-push:** Matrix build de 9 imagenes con tag `vX.Y.Z`.
-4. **deploy-gke:** Helm upgrade con `--atomic --wait`.
-
----
-
-## Kubernetes (GKE)
-
-### Namespace
-Todo corre en `quetxal-tv-prod`.
-
-### Estructura Helm
-```
-deploy/kubernetes/
-├── Chart.yaml          # Umbrella chart
-├── values.yaml         # Values base (todos los servicios)
-└── charts/
-    ├── api-gateway/
-    ├── auth-service/
-    ├── catalog-service/
-    ├── subscription-service/
-    ├── fx-service/
-    ├── history-service/
-    ├── notification-service/
-    ├── rating-service/
-    ├── client/
-    ├── nginx-ingress/
-    └── postgresql/
-```
-
-Cada subchart incluye:
-- `deployment.yaml` - RollingUpdate, probes, resources, secrets
-- `service.yaml` - ClusterIP
-- `configmap.yaml` - Config no sensible
-- `hpa.yaml` - Autoscaling CPU
-- `pdb.yaml` - Pod Disruption Budget
-
-### Ingress (NGINX)
-```yaml
-/api/*  →  api-gateway:3000
-/*      →  client:80
-```
-
-NGINX Ingress Controller expuesto como LoadBalancer. Unico punto de entrada externo.
-
-### Probes
-
-| Servicio | Readiness | Liveness |
-|---|---|---|
-| api-gateway | HTTP GET :3000/health | HTTP GET :3000/health |
-| auth-service | HTTP GET :3000/health | HTTP GET :3000/health |
-| catalog-service | HTTP GET :3003/health | HTTP GET :3003/health |
-| subscription-service | HTTP GET :3002/health | HTTP GET :3002/health |
-| fx-service | HTTP GET :3001/health | HTTP GET :3001/health |
-| history-service | HTTP GET :3007/health | HTTP GET :3007/health |
-| notification-service | HTTP GET :3004/health | HTTP GET :3004/health |
-| rating-service | HTTP GET :3005/health | HTTP GET :3005/health |
-| client | HTTP GET :80/ | HTTP GET :80/ |
-
-### Resources (por pod)
-
-| Servicio | CPU Request | CPU Limit | Mem Request | Mem Limit |
-|---|---|---|---|---|
-| Backend services | 100m | 500m | 128Mi | 512Mi |
-| client | 50m | 200m | 64Mi | 256Mi |
-| PostgreSQL | 100m | 500m | 256Mi | 512Mi |
-
-### RollingUpdate
-```yaml
-strategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxSurge: 1
-    maxUnavailable: 0
-```
-
-### Rollback Automatico
-- `helm upgrade --atomic`: Si falla, rollback automatico
-- CrashLoopBackOff → Kubernetes reinicia pod
-- Readiness failure → Pod no recibe trafico
-- `scripts/rollback-gke.sh`: Rollback manual si necesario
-
----
-
-## ConfigMaps vs Secrets
-
-### ConfigMaps (config no sensible)
-- Hosts y puertos de servicios
-- URLs de APIs externas (FX_API_BASE_URL)
-- Timeouts, TTLs, tamanos de cache
-- Config de session cookies (nombre, samesite)
-- CORS origins
-- NODE_ENV, ENV
-
-### Secrets (datos sensibles)
-- `DB_PASSWORD` → inyectado como env var en cada servicio
-- `JWT_SECRET` → auth-service
-- `SMTP_USER`, `SMTP_PASSWORD` → notification-service
-- `DATABASE_URL` (con password) → history-service
-
-**Nunca** hardcodear en YAML. Todo viene de `.Values.global.secrets` o Kubernetes Secrets.
-
----
-
-## Base de Datos en GKE
-
-6 PostgreSQL StatefulSets (uno por servicio), cada uno con:
-- PVC de 5Gi
-- Puerto unico (5432-5437)
-- Health check: `pg_isready`
-- Password desde Secret
-
-| DB | Puerto | Database |
-|---|---|---|
-| auth-service-db | 5432 | auth_service_db |
-| subscription-service-db | 5433 | subscription_service_db |
-| catalog-service-db | 5434 | catalog_service_db |
-| rating-service-db | 5435 | rating_service_db |
-| history-service-db | 5436 | history_service_db |
-| notification-service-db | 5437 | notification_service_db |
-
----
-
-## Backup de Bases de Datos
-
-El CD Release ejecuta backup como primer paso si detecta pods PostgreSQL en el cluster:
-```bash
-kubectl exec -n quetxal-tv-prod <db-pod> -- pg_dump -U postgres <dbname>
-```
-
-DBs respaldadas: auth, subscription, catalog, rating, history, notification.
-Redis excluido (cache en memoria).
-
----
-
-## Despliegue GCE (VMs develop)
-
-### Distribucion
-| VM | Rol | Servicios |
-|---|---|---|
-| VM1 | Presentation | client:80, api-gateway:3000 |
-| VM2 | Business | auth, subscription, catalog, rating, fx, history, notification, redis |
-| VM3 | Data | 6x PostgreSQL (5432-5437) |
-
-### Archivos de staging
-```
-deploy/staging/
-├── vm1-presentation/docker-compose.yml
-├── vm2-business/docker-compose.yml
-└── vm3-data/docker-compose.yml
-```
-
-Todos usan `${IMAGE_TAG}` para versionamiento dinamico.
-
----
-
-## Estrategia de Branching
-
-| Rama | Deploy | Tag |
-|---|---|---|
-| `feature/*` | CI solo (tests) | `feature-name-sha7` |
-| `develop` | CI + CD → GCE VMs | `develop-sha7` |
-| `release` | CI + CD → GKE | `vX.Y.Z` (semver) |
-
-Commits directos a `main`/`develop` prohibidos. Solo via PR.
-
----
-
-## Autenticacion GCP (WIF)
-
-**NO** se usan JSON keys ni service account keys.
-
-Flujo:
-1. GitHub Actions obtiene OIDC token de GitHub
-2. `google-github-actions/auth@v2` intercambia token por credenciales GCP
-3. `google-github-actions/get-gke-credentials@v2` configura kubectl
-4. Helm/kubectl operan con permisos del Service Account via WIF
-
----
-
-## Rollback Manual
+- [gcloud CLI](https://cloud.google.com/sdk/docs/install) instalado y autenticado
+- Cuenta de Docker Hub
+- Proyecto de GCP con billing habilitado
 
 ```bash
-# Via Helm
-helm rollback quetxal -n quetxal-tv-prod
-
-# Via kubectl (por servicio)
-kubectl rollout undo deployment/api-gateway -n quetxal-tv-prod
-
-# Script automatizado
-./scripts/rollback-gke.sh --namespace quetxal-tv-prod
+gcloud auth login
+gcloud config set project TU_PROYECTO_ID
+gcloud config set compute/region us-central1
+gcloud config set compute/zone us-central1-a
+docker login
 ```
 
 ---
 
-## Estructura de Repositorio
+## 2. Crear infraestructura en GCP
+
+### 2.1 Red y firewall
+
+```bash
+# Crear VPC dedicada
+gcloud compute networks create quetxal-vpc --subnet-mode=custom
+
+# Crear subred privada
+gcloud compute networks subnets create quetxal-subnet \
+  --network=quetxal-vpc \
+  --region=us-central1 \
+  --range=10.0.0.0/24
+
+# Firewall: permitir tráfico interno entre VMs (todos los puertos en la subred)
+gcloud compute firewall-rules create quetxal-internal \
+  --network=quetxal-vpc \
+  --allow=tcp:0-65535,udp:0-65535 \
+  --source-ranges=10.0.0.0/24
+
+# Firewall: acceso SSH desde cualquier IP (gcloud usa claves SSH, no password)
+gcloud compute firewall-rules create quetxal-ssh \
+  --network=quetxal-vpc \
+  --allow=tcp:22 \
+  --source-ranges=0.0.0.0/0
+```
+
+### 2.2 Crear las 3 VMs
+
+```bash
+# VM1 - Presentación (con IP pública)
+gcloud compute instances create vm1-presentation \
+  --network=quetxal-vpc \
+  --subnet=quetxal-subnet \
+  --zone=us-central1-a \
+  --machine-type=e2-medium \
+  --boot-disk-size=20GB \
+  --boot-disk-type=pd-standard \
+  --image-family=ubuntu-2204-lts \
+  --image-project=ubuntu-os-cloud \
+  --tags=http-server
+
+# VM2 - Negocio (solo IP privada)
+gcloud compute instances create vm2-business \
+  --network=quetxal-vpc \
+  --subnet=quetxal-subnet \
+  --zone=us-central1-a \
+  --machine-type=e2-medium \
+  --boot-disk-size=20GB \
+  --boot-disk-type=pd-standard \
+  --image-family=ubuntu-2204-lts \
+  --image-project=ubuntu-os-cloud \
+  --no-address
+
+# VM3 - Datos (solo IP privada)
+gcloud compute instances create vm3-data \
+  --network=quetxal-vpc \
+  --subnet=quetxal-subnet \
+  --zone=us-central1-a \
+  --machine-type=e2-medium \
+  --boot-disk-size=30GB \
+  --boot-disk-type=pd-ssd \
+  --image-family=ubuntu-2204-lts \
+  --image-project=ubuntu-os-cloud \
+  --no-address
+```
+
+### 2.3 Obtener IPs privadas
+
+```bash
+VM2_IP=$(gcloud compute instances describe vm2-business \
+  --zone=us-central1-a \
+  --format='get(networkInterfaces[0].networkIP)')
+
+VM3_IP=$(gcloud compute instances describe vm3-data \
+  --zone=us-central1-a \
+  --format='get(networkInterfaces[0].networkIP)')
+
+echo "VM2 Private IP: $VM2_IP"
+echo "VM3 Private IP: $VM3_IP"
+```
+
+### 2.4 Firewall: HTTP/HTTPS externo para VM1
+
+```bash
+gcloud compute firewall-rules create quetxal-http \
+  --network=quetxal-vpc \
+  --allow=tcp:80,tcp:3000 \
+  --target-tags=http-server \
+  --source-ranges=0.0.0.0/0
+```
+
+---
+
+## 3. Construir y subir imágenes a Docker Hub
+
+```bash
+chmod +x scripts/build-and-push.sh
+./scripts/build-and-push.sh --dockerhub-user TU_USUARIO --tag latest --api-url http://IP_PUBLICA_VM1:3000
+```
+
+> `--api-url` es la URL pública del API Gateway (IP de VM1 o dominio). Si no se pasa, el client se construye apuntando a `localhost:3000`.
+
+Esto subirá las 9 imágenes:
+- `TU_USUARIO/client:latest`
+- `TU_USUARIO/api-gateway:latest`
+- `TU_USUARIO/auth-service:latest`
+- `TU_USUARIO/subscription-service:latest`
+- `TU_USUARIO/catalog-service:latest`
+- `TU_USUARIO/rating-service:latest`
+- `TU_USUARIO/fx-service:latest`
+- `TU_USUARIO/history-service:latest`
+- `TU_USUARIO/notification-service:latest`
+
+---
+
+## 4. Configurar variables de entorno
+
+### 4.1 VM1 - Presentación
+
+```bash
+# Desde deployment/staging/vm1-presentation/
+cp .env.example .env  # o crear manualmente
+```
+
+Variables necesarias:
+
+```bash
+DOCKERHUB_USER=tu_usuario
+IMAGE_TAG=latest
+VM2_PRIVATE_IP=<IP de VM2 del paso 2.3>
+CORS_ALLOWED_ORIGINS=https://tudominio.com   # o * para probar
+```
+
+### 4.2 VM2 - Negocio
+
+```bash
+# Desde deployment/staging/vm2-business/
+cp .env.example .env  # o crear manualmente
+```
+
+Variables necesarias:
+
+```bash
+DOCKERHUB_USER=tu_usuario
+IMAGE_TAG=latest
+VM2_PRIVATE_IP=<IP de VM2>
+VM3_PRIVATE_IP=<IP de VM3>
+DB_PASSWORD=<password_seguro>
+JWT_SECRET=<generar_un_secret_seguro>
+SMTP_USER=correo@gmail.com
+SMTP_PASSWORD=<gmail_app_password>
+```
+
+### 4.3 VM3 - Datos
+
+```bash
+# Desde deployment/staging/vm3-data/
+cp .env.example .env  # o crear manualmente
+```
+
+Variables necesarias:
+
+```bash
+DB_USER=postgres
+DB_PASSWORD=<el_mismo_password_que_en_VM2>
+```
+
+---
+
+## 5. Instalar Docker en las VMs
+
+### Conectar a cada VM
+
+```bash
+gcloud compute ssh vm1-presentation --zone=us-central1-a
+gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip
+gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip
+```
+
+### En cada VM ejecutar:
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker $USER
+newgrp docker
+```
+
+---
+
+## 6. Transferir archivos a las VMs
+
+### 6.1 Crear estructura de deploy
+
+```bash
+mkdir -p deploy/presentation deploy/business deploy/data
+```
+
+### 6.2 VM1 - Presentación
+
+```bash
+cp deployment/staging/vm1-presentation/docker-compose.yml deploy/presentation/docker-compose.yml
+cp deploy/presentation/.env   # crear con las variables del paso 4.1
+
+gcloud compute scp --recurse deploy/presentation/ vm1-presentation:~/quetxal/ \
+  --zone=us-central1-a
+```
+
+### 6.3 VM2 - Negocio
+
+```bash
+cp deployment/staging/vm2-business/docker-compose.yml deploy/business/docker-compose.yml
+cp deploy/business/.env       # crear con las variables del paso 4.2
+
+gcloud compute scp --recurse deploy/business/ vm2-business:~/quetxal/ \
+  --zone=us-central1-a --internal-ip
+```
+
+### 6.4 VM3 - Datos
+
+```bash
+cp deployment/staging/vm3-data/docker-compose.yml deploy/data/docker-compose.yml
+cp deployment/staging/vm3-data/ddl/ deploy/data/ddl/  # DDL scripts para inicialización de BDs
+cp deploy/data/.env           # crear con las variables del paso 4.3
+
+gcloud compute scp --recurse deploy/data/ vm3-data:~/quetxal/ \
+  --zone=us-central1-a --internal-ip
+```
+
+---
+
+## 7. Desplegar servicios
+
+### Orden: VM3 (Datos) → VM2 (Negocio) → VM1 (Presentación)
+
+### 7.1 VM3 - Datos
+
+```bash
+gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
+  "cd ~/quetxal && docker compose --env-file .env up -d"
+
+# Verificar
+gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
+  "docker compose ps"
+```
+
+### 7.2 VM2 - Negocio
+
+```bash
+gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
+  "cd ~/quetxal && docker compose --env-file .env up -d"
+
+# Verificar
+gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
+  "docker compose ps"
+```
+
+### 7.3 VM1 - Presentación
+
+```bash
+gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
+  "cd ~/quetxal && docker compose --env-file .env up -d"
+
+# Verificar
+gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
+  "docker compose ps"
+```
+
+---
+
+## 8. Verificar despliegue
+
+### 8.1 Obtener IP pública de VM1
+
+```bash
+VM1_IP=$(gcloud compute instances describe vm1-presentation \
+  --zone=us-central1-a \
+  --format='get(networkInterfaces[0].accessConfigs[0].natIP)')
+
+echo "Frontend: http://${VM1_IP}:80"
+echo "API Gateway: http://${VM1_IP}:3000"
+```
+
+### 8.2 Health checks
+
+```bash
+# Frontend
+curl -I http://${VM1_IP}:80
+
+# API Gateway
+curl http://${VM1_IP}:3000/health
+```
+
+### 8.3 Logs
+
+```bash
+# Ver logs de cualquier servicio en cualquier VM
+gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
+  "cd ~/quetxal && docker compose logs -f api-gateway"
+
+gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
+  "cd ~/quetxal && docker compose logs -f auth-service"
+```
+
+---
+
+## 9. Actualizar servicios
+
+Cuando haya nuevas versiones:
+
+```bash
+# 1. Rebuild y push
+./scripts/build-and-push.sh --dockerhub-user TU_USUARIO --tag v1.1.0 --api-url http://IP_PUBLICA_VM1:3000
+
+# 2. En cada VM, pull y restart (en orden: VM3 → VM2 → VM1)
+gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
+  "cd ~/quetxal && docker compose pull && docker compose up -d"
+
+gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
+  "cd ~/quetxal && docker compose pull && docker compose up -d"
+
+gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
+  "cd ~/quetxal && docker compose pull && docker compose up -d"
+```
+
+---
+
+## 10. Limpieza
+
+```bash
+# Detener servicios
+gcloud compute ssh vm1-presentation --zone=us-central1-a -- "cd ~/quetxal && docker compose down"
+gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- "cd ~/quetxal && docker compose down"
+gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- "cd ~/quetxal && docker compose down"
+
+# Eliminar VMs
+gcloud compute instances delete vm1-presentation vm2-business vm3-data \
+  --zone=us-central1-a --quiet
+
+# Eliminar firewall y red
+gcloud compute firewall-rules delete quetxal-internal quetxal-ssh quetxal-http --quiet
+gcloud compute networks subnets delete quetxal-subnet --region=us-central1 --quiet
+gcloud compute networks delete quetxal-vpc --quiet
+```
+
+---
+
+## Estructura de archivos
 
 ```
-/
-├── .github/workflows/
-│   ├── ci.yml              # CI: tests + build + push
-│   ├── cd-develop.yml      # CD: deploy a VMs
-│   └── cd-release.yml      # CD: deploy a GKE
-├── deploy/
-│   ├── kubernetes/         # Helm umbrella chart (GKE)
-│   └── staging/            # Docker Compose files (GCE VMs)
-├── docs/
-│   └── DEPLOY.md           # Este documento
-├── scripts/
-│   ├── build-and-push.sh   # Build manual con tagging automatico
-│   ├── rollback-gke.sh     # Rollback manual GKE
-│   └── run-unit-tests.sh   # Tests locales
-├── src/                    # Microservicios
-│   ├── api-gateway/
-│   ├── auth-service/
-│   ├── catalog-service/
-│   ├── subscription-service/
-│   ├── fx-service/
-│   ├── history-service/
-│   ├── notification-service/
-│   ├── rating-service/
-│   ├── client/
-│   └── protobufs/
-├── VERSION                 # Version semver actual
-├── docker-compose.local.yml
-└── deployment/
-    ├── staging/            # Deploy VMs (develop)
-    │   ├── vm1-presentation/docker-compose.yml
-    │   ├── vm2-business/docker-compose.yml
-    │   ├── vm3-data/
-    │   │   ├── docker-compose.yml
-    │   │   └── ddl/        # DDL scripts por servicio
-    │   └── README.md
-    └── kubernetes/         # Deploy GKE (release)
+├── scripts/build-and-push.sh                    # Build + push a Docker Hub
+├── deployment/
+│   ├── staging/
+│   │   ├── vm1-presentation/
+│   │   │   └── docker-compose.yml               # VM1 compose
+│   │   ├── vm2-business/
+│   │   │   └── docker-compose.yml               # VM2 compose
+│   │   ├── vm3-data/
+│   │   │   ├── docker-compose.yml               # VM3 compose
+│   │   │   └── ddl/                             # DDL scripts por servicio
+│   │   └── README.md                            # Documentacion staging
+│   └── kubernetes/                              # Deploy GKE (release)
+└── docs/DEPLOY.md                               # Esta guía
 ```
+
+> **Nota**: El deploy automatico a staging se ejecuta via GitHub Actions cuando se hace push a `develop`.
+> Ver `.github/workflows/ci.yml` job `deploy-staging` y `deployment/staging/README.md`.
