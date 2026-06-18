@@ -73,6 +73,22 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
       - [Diagrama de Actividades](#diagrama-de-actividades-5)
       - [Diagrama de Secuencia](#diagrama-de-secuencia-5)
       - [Diagrama Entidad-Relación](#diagrama-entidad-relación-6)
+      - [Archivos de Diagramas CDU08](#archivos-de-diagramas-cdu08)
+      - [Rutas y Componentes Relacionados](#rutas-y-componentes-relacionados)
+      - [Tabla CDU08 - Gestionar Panel de Administración](#tabla-cdu08---gestionar-panel-de-administración)
+      - [Tabla CDU08.1 - Validar Sesión y Rol ADMIN](#tabla-cdu081---validar-sesión-y-rol-admin)
+      - [Tabla CDU08.2 - Gestionar Contenido](#tabla-cdu082---gestionar-contenido)
+      - [Tabla CDU08.2.1 - Agregar Contenido](#tabla-cdu0821---agregar-contenido)
+      - [Tabla CDU08.2.2 - Editar Metadatos](#tabla-cdu0822---editar-metadatos)
+      - [Tabla CDU08.2.3 - Eliminar Título](#tabla-cdu0823---eliminar-título)
+      - [Tabla CDU08.2.4 - Subir Archivos Multimedia](#tabla-cdu0824---subir-archivos-multimedia)
+      - [Tabla CDU08.3 - Gestionar Estrenos](#tabla-cdu083---gestionar-estrenos)
+      - [Tabla CDU08.3.1 - Programar Estreno](#tabla-cdu0831---programar-estreno)
+      - [Tabla CDU08.3.2 - Publicar Contenido Programado](#tabla-cdu0832---publicar-contenido-programado)
+      - [Tabla CDU08.4 - Consultar Auditoría](#tabla-cdu084---consultar-auditoría)
+      - [Tabla CDU08.4.1 - Exportar CSV](#tabla-cdu0841---exportar-csv)
+      - [Tabla CDU08.4.2 - Exportar PDF](#tabla-cdu0842---exportar-pdf)
+      - [Persistencia y Auditoría del Módulo](#persistencia-y-auditoría-del-módulo)
   - [4. Vistas Arquitectónicas (4+1)](#4-vistas-arquitectónicas-41)
     - [4.1 Vista de Escenario](#41-vista-de-escenario)
     - [4.2 Vista de Procesos](#42-vista-de-procesos)
@@ -1033,6 +1049,8 @@ Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red priva
 | Datos | VM3 | 6x PostgreSQL | 5432-5437 |
 
 > Ver guía completa de despliegue: [docs/DEPLOY.md](./DEPLOY.md)
+> 
+> Ver diagrama de flujo CI/CD y arquitectura de bloques: [docs/flujo_y_bloques.md](./flujo_y_bloques.md)
 
 ---
 
