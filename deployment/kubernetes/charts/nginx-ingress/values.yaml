@@ -6,6 +6,7 @@ controller:
     pullPolicy: IfNotPresent
   service:
     type: LoadBalancer
+    loadBalancerIP: ""
     annotations: {}
   resources:
     requests:

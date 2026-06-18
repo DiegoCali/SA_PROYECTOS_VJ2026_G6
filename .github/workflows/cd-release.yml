@@ -158,7 +158,16 @@ jobs:
             --set global.secrets.jwtSecret=${{ secrets.JWT_SECRET }} \
             --set global.secrets.smtpUser=${{ secrets.SMTP_USER }} \
             --set global.secrets.smtpPassword=${{ secrets.SMTP_PASSWORD }} \
-            --set nginx-ingress.tls.host=${{ secrets.TLS_HOST }} \
+            --set global.secrets.storageEndpoint=${{ secrets.STORAGE_ENDPOINT }} \
+            --set global.secrets.storageRegion=${{ secrets.STORAGE_REGION }} \
+            --set global.secrets.storageAccessKey=${{ secrets.STORAGE_ACCESS_KEY }} \
+            --set global.secrets.storageSecretKey=${{ secrets.STORAGE_SECRET_KEY }} \
+            --set global.secrets.storageBucket=${{ secrets.STORAGE_BUCKET }} \
+            --set global.secrets.storagePublicBaseUrl=${{ secrets.STORAGE_PUBLIC_BASE_URL }} \
+            --set global.secrets.storageForcePathStyle=${{ secrets.STORAGE_FORCE_PATH_STYLE }} \
+            --set global.secrets.storageMaxUploadBytes=${{ secrets.STORAGE_MAX_UPLOAD_BYTES }} \
+            --set nginx-ingress.controller.service.loadBalancerIP=34.42.184.56 \
+            --set nginx-ingress.tls.host=quetxal.34.42.184.56.nip.io \
             --set certManager.email=${{ secrets.CERT_MANAGER_EMAIL }} \
             --atomic \
             --timeout 10m \
