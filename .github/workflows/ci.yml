@@ -155,24 +155,26 @@ jobs:
             printf 'DB_USER=postgres\nDB_PASSWORD=%s\n' '${{ secrets.DB_PASSWORD }}' > ~/quetxal/data/.env
 
       - name: Upload compose VM3
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.VM3_HOST }}
           username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
           key: ${{ secrets.SSH_KEY_HOSTS }}
           source: deployment/staging/vm3-data/docker-compose.yml
-          target: ~/quetxal/data/
+          target: /home/diego-cali/quetxal/data/
           strip_components: 3
+          debug: true
 
       - name: Upload DDL scripts VM3
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.VM3_HOST }}
           username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
           key: ${{ secrets.SSH_KEY_HOSTS }}
           source: deployment/staging/vm3-data/ddl/
-          target: ~/quetxal/data/ddl/
+          target: /home/diego-cali/quetxal/data/ddl/
           strip_components: 4
+          debug: true
 
       - name: Pull and restart VM3
         uses: appleboy/ssh-action@v1
@@ -201,14 +203,15 @@ jobs:
               > ~/quetxal/business/.env
 
       - name: Upload compose VM2
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.VM2_HOST }}
           username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
           key: ${{ secrets.SSH_KEY_HOSTS }}
           source: deployment/staging/vm2-business/docker-compose.yml
-          target: ~/quetxal/business/
+          target: /home/diego-cali/quetxal/business/
           strip_components: 3
+          debug: true
 
       - name: Pull and restart VM2
         uses: appleboy/ssh-action@v1
@@ -237,14 +240,15 @@ jobs:
               > ~/quetxal/presentation/.env
 
       - name: Upload compose VM1
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.VM1_HOST }}
           username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
           key: ${{ secrets.SSH_KEY_HOSTS }}
           source: deployment/staging/vm1-presentation/docker-compose.yml
-          target: ~/quetxal/presentation/
+          target: /home/diego-cali/quetxal/presentation/
           strip_components: 3
+          debug: true
 
       - name: Pull and restart VM1
         uses: appleboy/ssh-action@v1
