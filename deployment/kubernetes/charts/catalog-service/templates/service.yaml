@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .Release.Name }}-catalog-service
+  name: catalog-service
   labels:
     app: catalog-service
     component: backend
