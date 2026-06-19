@@ -11,7 +11,7 @@ export default function LandingPage() {
       <LandingNavbar />
       <section className="pt-16">
         <BackgroundPaths
-          title="Peliculas y series sin limites"
+          title="Calificacion Sin Limites"
           subtitle="Disfruta donde quieras. Cancela cuando quieras."
           ctaText="Comenzar"
           ctaLink="/registro"
