@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package watchparty;
+
+service WatchPartyService {
+  rpc CreateRoom (CreateRoomRequest) returns (CreateRoomResponse);
+  rpc JoinRoom (JoinRoomRequest) returns (JoinRoomResponse);
+  rpc UpdatePlayback (UpdatePlaybackRequest) returns (OperationResponse);
+  rpc EndRoom (LeaveRequest) returns (OperationResponse);
+  rpc LeaveRoom (LeaveRequest) returns (OperationResponse);
+  rpc SubscribeEvents (SubscribeRequest) returns (stream RoomEvent);
+}
+
+message PlaybackState {
+  bool is_playing = 1;
+  double current_time_sec = 2;
+  int64 server_time_ms = 3;
+}
+
+message CreateRoomRequest {
+  string user_id = 1;
+  string content_id = 2;
+}
+
+message CreateRoomResponse {
+  bool ok = 1;
+  string code = 2;
+  string message = 3;
+}
+
+message JoinRoomRequest {
+  string code = 1;
+  string user_id = 2;
+}
+
+message JoinRoomResponse {
+  bool ok = 1;
+  string content_id = 2;
+  PlaybackState playback = 3;
+  string message = 4;
+}
+
+message UpdatePlaybackRequest {
+  string code = 1;
+  string user_id = 2;
+  bool is_playing = 3;
+  double current_time_sec = 4;
+}
+
+message LeaveRequest {
+  string code = 1;
+  string user_id = 2;
+}
+
+message OperationResponse {
+  bool ok = 1;
+  string message = 2;
+}
+
+message SubscribeRequest {}
+
+message RoomEvent {
+  string type = 1;            // "sync" | "member-joined" | "member-left" | "closed"
+  string code = 2;
+  string origin_user_id = 3;  // emisor (para que el gateway lo excluya del reenvío)
+  PlaybackState playback = 4; // presente en "sync"
+  string reason = 5;          // presente en "closed"
+}

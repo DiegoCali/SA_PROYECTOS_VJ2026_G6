@@ -67,10 +67,17 @@ interface SubscriptionServiceGrpc {
     expiryMonth: string;
     expiryYear: string;
   }): Observable<ProcessPaymentResponse>;
-  getAccountSubscriptionStatus(req: { userId: string }): Observable<SubscriptionStatusResponse>;
-  getSubscriptionDetail(req: { userId: string }): Observable<SubscriptionDetailResponse>;
+  getAccountSubscriptionStatus(req: {
+    userId: string;
+  }): Observable<SubscriptionStatusResponse>;
+  getSubscriptionDetail(req: {
+    userId: string;
+  }): Observable<SubscriptionDetailResponse>;
   cancelSubscription(req: { userId: string }): Observable<OperationResponse>;
-  changePlan(req: { userId: string; newPlanId: string }): Observable<OperationResponse>;
+  changePlan(req: {
+    userId: string;
+    newPlanId: string;
+  }): Observable<OperationResponse>;
   getSubscriptionAuditLog(req: {
     accion?: string;
     desde?: string;
@@ -104,15 +111,21 @@ export class SubscriptionClientService implements OnModuleInit {
   private readonly logger = new Logger(SubscriptionClientService.name);
   private subscriptionGrpc?: SubscriptionServiceGrpc;
 
-  constructor(@Inject('SUBSCRIPTION_SERVICE') private readonly client: ClientGrpc) {}
+  constructor(
+    @Inject('SUBSCRIPTION_SERVICE') private readonly client: ClientGrpc,
+  ) {}
 
   onModuleInit() {
-    this.subscriptionGrpc = this.client.getService<SubscriptionServiceGrpc>('SubscriptionService');
+    this.subscriptionGrpc = this.client.getService<SubscriptionServiceGrpc>(
+      'SubscriptionService',
+    );
   }
 
   async getPlans(currency: string): Promise<GetPlansResponse> {
     return firstValueFrom(
-      this.subscriptionGrpc.getPlans({ currency: currency || 'USD' }).pipe(timeout(5000)),
+      this.subscriptionGrpc
+        .getPlans({ currency: currency || 'USD' })
+        .pipe(timeout(5000)),
     );
   }
 
@@ -127,20 +140,32 @@ export class SubscriptionClientService implements OnModuleInit {
   ): Promise<ProcessPaymentResponse> {
     return firstValueFrom(
       this.subscriptionGrpc
-        .processPayment({ userId, planId, currency, cardNumber, cardHolder, expiryMonth, expiryYear })
+        .processPayment({
+          userId,
+          planId,
+          currency,
+          cardNumber,
+          cardHolder,
+          expiryMonth,
+          expiryYear,
+        })
         .pipe(timeout(10000)),
     );
   }
 
   async getStatus(userId: string): Promise<SubscriptionStatusResponse> {
     return firstValueFrom(
-      this.subscriptionGrpc.getAccountSubscriptionStatus({ userId }).pipe(timeout(5000)),
+      this.subscriptionGrpc
+        .getAccountSubscriptionStatus({ userId })
+        .pipe(timeout(5000)),
     );
   }
 
   async getDetail(userId: string): Promise<SubscriptionDetailResponse> {
     return firstValueFrom(
-      this.subscriptionGrpc.getSubscriptionDetail({ userId }).pipe(timeout(5000)),
+      this.subscriptionGrpc
+        .getSubscriptionDetail({ userId })
+        .pipe(timeout(5000)),
     );
   }
 
@@ -150,9 +175,14 @@ export class SubscriptionClientService implements OnModuleInit {
     );
   }
 
-  async changePlan(userId: string, newPlanId: string): Promise<OperationResponse> {
+  async changePlan(
+    userId: string,
+    newPlanId: string,
+  ): Promise<OperationResponse> {
     return firstValueFrom(
-      this.subscriptionGrpc.changePlan({ userId, newPlanId }).pipe(timeout(5000)),
+      this.subscriptionGrpc
+        .changePlan({ userId, newPlanId })
+        .pipe(timeout(5000)),
     );
   }
 
@@ -164,7 +194,9 @@ export class SubscriptionClientService implements OnModuleInit {
     limit?: number;
   }): Promise<GetSubscriptionAuditLogResponse> {
     return firstValueFrom(
-      this.subscriptionGrpc.getSubscriptionAuditLog(filters).pipe(timeout(5000)),
+      this.subscriptionGrpc
+        .getSubscriptionAuditLog(filters)
+        .pipe(timeout(5000)),
     );
   }
 }

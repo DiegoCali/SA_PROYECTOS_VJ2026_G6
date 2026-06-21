@@ -12,6 +12,7 @@ import { NotificationClientModule } from './notification-client/notification-cli
 import { HealthModule } from './health/health.module';
 import { AdminModule } from './admin/admin.module';
 import { SchedulerModule } from './admin/scheduler/scheduler.module';
+import { WatchPartyModule } from './watch-party/watch-party.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { SchedulerModule } from './admin/scheduler/scheduler.module';
     HealthModule,
     AdminModule,
     SchedulerModule,
+    WatchPartyModule,
   ],
 })
 export class AppModule {}

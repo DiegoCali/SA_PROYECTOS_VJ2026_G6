@@ -29,6 +29,7 @@ jobs:
           - fx-service
           - notification-service
           - subscription-service
+          - watch-party-service
     steps:
       - uses: actions/checkout@v4
 
@@ -122,6 +123,7 @@ jobs:
           - history-service
           - notification-service
           - rating-service
+          - watch-party-service
           - client
     steps:
       - uses: actions/checkout@v4

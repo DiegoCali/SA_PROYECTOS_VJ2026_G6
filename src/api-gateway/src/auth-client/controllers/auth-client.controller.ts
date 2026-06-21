@@ -16,7 +16,8 @@ import { AuthClientService } from '../services/auth-client.service';
 import type { Request, Response, CookieOptions } from 'express';
 
 const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || 'qtv_session';
-const SESSION_COOKIE_SECURE = (process.env.SESSION_COOKIE_SECURE || 'true') === 'true';
+const SESSION_COOKIE_SECURE =
+  (process.env.SESSION_COOKIE_SECURE || 'true') === 'true';
 const SESSION_COOKIE_SAMESITE = process.env.SESSION_COOKIE_SAMESITE || 'Strict';
 
 @Controller()
@@ -28,7 +29,11 @@ export class AuthClientController {
     @Body() body: { name: string; email: string; password: string },
     @Res({ passthrough: true }) response: Response,
   ) {
-    const session = await this.authClientService.registerUser(body.name, body.email, body.password);
+    const session = await this.authClientService.registerUser(
+      body.name,
+      body.email,
+      body.password,
+    );
     const unwrapped = this.unwrap(session, HttpStatus.BAD_REQUEST);
     this.setSessionCookie(response, unwrapped);
     return this.toPublicSessionResponse(unwrapped);
@@ -39,7 +44,10 @@ export class AuthClientController {
     @Body() body: { email: string; password: string },
     @Res({ passthrough: true }) response: Response,
   ) {
-    const session = await this.authClientService.login(body.email, body.password);
+    const session = await this.authClientService.login(
+      body.email,
+      body.password,
+    );
     const unwrapped = this.unwrap(session, HttpStatus.UNAUTHORIZED);
     this.setSessionCookie(response, unwrapped);
     return this.toPublicSessionResponse(unwrapped);
@@ -59,11 +67,19 @@ export class AuthClientController {
   }
 
   @Get('auth/session/validate')
-  async validateSession(@Headers('authorization') authorization: string, @Req() request: Request) {
-    const response = await this.authClientService.validateToken(this.extractToken(request, authorization));
+  async validateSession(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+  ) {
+    const response = await this.authClientService.validateToken(
+      this.extractToken(request, authorization),
+    );
 
     if (!response.isValid) {
-      throw new HttpException(response.errorMessage || 'Sesión inválida', HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        response.errorMessage || 'Sesión inválida',
+        HttpStatus.UNAUTHORIZED,
+      );
     }
 
     return response;
@@ -73,7 +89,8 @@ export class AuthClientController {
   async updateCredentials(
     @Headers('authorization') authorization: string,
     @Req() request: Request,
-    @Body() body: { currentPassword: string; newEmail?: string; newPassword?: string },
+    @Body()
+    body: { currentPassword: string; newEmail?: string; newPassword?: string },
   ) {
     const response = await this.authClientService.updateCredentials(
       this.extractToken(request, authorization),
@@ -85,8 +102,13 @@ export class AuthClientController {
   }
 
   @Get('profiles')
-  async listProfiles(@Headers('authorization') authorization: string, @Req() request: Request) {
-    const response = await this.authClientService.listProfiles(this.extractToken(request, authorization));
+  async listProfiles(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+  ) {
+    const response = await this.authClientService.listProfiles(
+      this.extractToken(request, authorization),
+    );
     const unwrapped = this.unwrap(response, HttpStatus.UNAUTHORIZED);
     return {
       ...unwrapped,
@@ -98,7 +120,8 @@ export class AuthClientController {
   async createProfile(
     @Headers('authorization') authorization: string,
     @Req() request: Request,
-    @Body() body: { displayName: string; avatarUrl?: string; maturityLevel?: string },
+    @Body()
+    body: { displayName: string; avatarUrl?: string; maturityLevel?: string },
   ) {
     const response = await this.authClientService.createProfile(
       this.extractToken(request, authorization),
@@ -114,7 +137,8 @@ export class AuthClientController {
     @Headers('authorization') authorization: string,
     @Req() request: Request,
     @Param('id') profileId: string,
-    @Body() body: { displayName: string; avatarUrl?: string; maturityLevel?: string },
+    @Body()
+    body: { displayName: string; avatarUrl?: string; maturityLevel?: string },
   ) {
     const response = await this.authClientService.updateProfile(
       this.extractToken(request, authorization),
@@ -127,8 +151,15 @@ export class AuthClientController {
   }
 
   @Delete('profiles/:id')
-  async deleteProfile(@Headers('authorization') authorization: string, @Req() request: Request, @Param('id') profileId: string) {
-    const response = await this.authClientService.deleteProfile(this.extractToken(request, authorization), profileId);
+  async deleteProfile(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+    @Param('id') profileId: string,
+  ) {
+    const response = await this.authClientService.deleteProfile(
+      this.extractToken(request, authorization),
+      profileId,
+    );
     return this.unwrap(response, HttpStatus.BAD_REQUEST);
   }
 
@@ -139,7 +170,10 @@ export class AuthClientController {
     @Res({ passthrough: true }) response: Response,
     @Param('id') profileId: string,
   ) {
-    const selectResponse = await this.authClientService.selectProfile(this.extractToken(request, authorization), profileId);
+    const selectResponse = await this.authClientService.selectProfile(
+      this.extractToken(request, authorization),
+      profileId,
+    );
     const unwrapped = this.unwrap(selectResponse, HttpStatus.BAD_REQUEST);
     this.setSessionCookie(response, {
       ...unwrapped,
@@ -154,9 +188,15 @@ export class AuthClientController {
     return this.toPublicSelectProfileResponse(unwrapped);
   }
 
-  private unwrap<T extends { success?: boolean; errorMessage?: string }>(response: T, failureStatus: HttpStatus): T {
+  private unwrap<T extends { success?: boolean; errorMessage?: string }>(
+    response: T,
+    failureStatus: HttpStatus,
+  ): T {
     if (response.success === false) {
-      throw new HttpException(response.errorMessage || 'Operación rechazada', failureStatus);
+      throw new HttpException(
+        response.errorMessage || 'Operación rechazada',
+        failureStatus,
+      );
     }
 
     return response;
@@ -166,7 +206,10 @@ export class AuthClientController {
     const [scheme, token] = authorization.split(' ');
 
     if (scheme !== 'Bearer' || !token) {
-      throw new HttpException('Se requiere token Bearer', HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        'Se requiere token Bearer',
+        HttpStatus.UNAUTHORIZED,
+      );
     }
 
     return token;
@@ -182,7 +225,10 @@ export class AuthClientController {
     const cookieToken = cookies[SESSION_COOKIE_NAME];
 
     if (!cookieToken) {
-      throw new HttpException('Se requiere token de sesión', HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        'Se requiere token de sesión',
+        HttpStatus.UNAUTHORIZED,
+      );
     }
 
     return cookieToken;
@@ -209,13 +255,22 @@ export class AuthClientController {
         }
 
         const key = entry.slice(0, separatorIndex).trim();
-        const value = decodeURIComponent(entry.slice(separatorIndex + 1).trim());
+        const value = decodeURIComponent(
+          entry.slice(separatorIndex + 1).trim(),
+        );
         cookies[key] = value;
         return cookies;
       }, {});
   }
 
-  private setSessionCookie(response: Response, session: { accessToken?: string; cookieName?: string; cookieOptions?: string }) {
+  private setSessionCookie(
+    response: Response,
+    session: {
+      accessToken?: string;
+      cookieName?: string;
+      cookieOptions?: string;
+    },
+  ) {
     if (!session.accessToken || !session.cookieName) {
       return;
     }

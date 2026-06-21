@@ -1,7 +1,13 @@
 jest.mock('@aws-sdk/lib-storage', () => {
   const mockUploadDone = jest.fn();
-  const mockUploadCtor = jest.fn().mockImplementation(() => ({ done: mockUploadDone }));
-  return { Upload: mockUploadCtor, __mockUploadDone: mockUploadDone, __mockUploadCtor: mockUploadCtor };
+  const mockUploadCtor = jest
+    .fn()
+    .mockImplementation(() => ({ done: mockUploadDone }));
+  return {
+    Upload: mockUploadCtor,
+    __mockUploadDone: mockUploadDone,
+    __mockUploadCtor: mockUploadCtor,
+  };
 });
 
 jest.mock('crypto', () => {
@@ -15,8 +21,12 @@ import { StorageService } from '../admin/storage/storage.service';
 import * as libStorage from '@aws-sdk/lib-storage';
 import * as crypto from 'crypto';
 
-const mockUploadDone = (libStorage as unknown as { __mockUploadDone: jest.Mock }).__mockUploadDone;
-const mockUploadCtor = (libStorage as unknown as { __mockUploadCtor: jest.Mock }).__mockUploadCtor;
+const mockUploadDone = (
+  libStorage as unknown as { __mockUploadDone: jest.Mock }
+).__mockUploadDone;
+const mockUploadCtor = (
+  libStorage as unknown as { __mockUploadCtor: jest.Mock }
+).__mockUploadCtor;
 const mockRandomUUID = crypto.randomUUID as jest.Mock;
 
 describe('api-gateway', () => {
@@ -50,7 +60,9 @@ describe('api-gateway', () => {
         errorMessage: '',
       });
 
-      await expect(service.requireAdmin({ headers: {} } as never, 'Bearer token-123')).resolves.toEqual({
+      await expect(
+        service.requireAdmin({ headers: {} } as never, 'Bearer token-123'),
+      ).resolves.toEqual({
         sub: 'user-1',
         rol: 'ADMIN',
       });
@@ -69,15 +81,21 @@ describe('api-gateway', () => {
       });
 
       await expect(
-        service.requireAdmin({ headers: { cookie: 'qtv_session=cookie-token%2D123' } } as never),
+        service.requireAdmin({
+          headers: { cookie: 'qtv_session=cookie-token%2D123' },
+        } as never),
       ).resolves.toEqual({ sub: 'user-1', rol: 'ADMIN' });
-      expect(authClientService.validateToken).toHaveBeenCalledWith('cookie-token-123');
+      expect(authClientService.validateToken).toHaveBeenCalledWith(
+        'cookie-token-123',
+      );
     });
 
     it('rechaza si no existe token de sesión', async () => {
       const { service } = buildService();
 
-      await expect(service.requireAdmin({ headers: {} } as never)).rejects.toMatchObject({
+      await expect(
+        service.requireAdmin({ headers: {} } as never),
+      ).rejects.toMatchObject({
         message: 'Se requiere token de sesión',
       });
     });
@@ -93,7 +111,9 @@ describe('api-gateway', () => {
         errorMessage: 'expired',
       });
 
-      await expect(service.requireAdmin({ headers: {} } as never, 'Bearer token-123')).rejects.toMatchObject({
+      await expect(
+        service.requireAdmin({ headers: {} } as never, 'Bearer token-123'),
+      ).rejects.toMatchObject({
         message: 'Token inválido o expirado',
       });
     });
@@ -109,7 +129,9 @@ describe('api-gateway', () => {
         errorMessage: '',
       });
 
-      await expect(service.requireAdmin({ headers: {} } as never, 'Bearer token-123')).rejects.toMatchObject({
+      await expect(
+        service.requireAdmin({ headers: {} } as never, 'Bearer token-123'),
+      ).rejects.toMatchObject({
         message: 'Acceso denegado: se requiere rol de administrador',
       });
     });
@@ -159,50 +181,79 @@ describe('api-gateway', () => {
   describe('UploadController', () => {
     const buildController = () => {
       const adminAuthService = {
-        requireAdmin: jest.fn().mockResolvedValue({ sub: 'admin-1', rol: 'ADMIN' }),
+        requireAdmin: jest
+          .fn()
+          .mockResolvedValue({ sub: 'admin-1', rol: 'ADMIN' }),
       };
       const storageService = {
-        upload: jest.fn().mockResolvedValue('https://cdn.example.com/posters/file.jpg'),
+        upload: jest
+          .fn()
+          .mockResolvedValue('https://cdn.example.com/posters/file.jpg'),
       };
 
       return {
-        controller: new UploadController(adminAuthService as never, storageService as never),
+        controller: new UploadController(
+          adminAuthService as never,
+          storageService as never,
+        ),
         adminAuthService,
         storageService,
       };
     };
 
     it('sube el archivo y devuelve la url generada', async () => {
-      const { controller, adminAuthService, storageService } = buildController();
+      const { controller, adminAuthService, storageService } =
+        buildController();
 
       await expect(
         controller.upload(
           'Bearer token-123',
           { headers: { cookie: 'qtv_session=cookie' } } as never,
-          { originalname: 'poster.jpg', mimetype: 'image/jpeg', buffer: Buffer.from('abc') } as never,
+          {
+            originalname: 'poster.jpg',
+            mimetype: 'image/jpeg',
+            buffer: Buffer.from('abc'),
+          } as never,
           'poster',
         ),
-      ).resolves.toEqual({ success: true, url: 'https://cdn.example.com/posters/file.jpg' });
+      ).resolves.toEqual({
+        success: true,
+        url: 'https://cdn.example.com/posters/file.jpg',
+      });
 
       expect(adminAuthService.requireAdmin).toHaveBeenCalled();
-      expect(storageService.upload).toHaveBeenCalledWith(expect.objectContaining({ originalname: 'poster.jpg' }), 'poster');
+      expect(storageService.upload).toHaveBeenCalledWith(
+        expect.objectContaining({ originalname: 'poster.jpg' }),
+        'poster',
+      );
     });
 
     it('rechaza si falta el archivo o el kind es invalido', async () => {
       const { controller } = buildController();
 
       await expect(
-        controller.upload('Bearer token-123', { headers: {} } as never, undefined, 'poster'),
+        controller.upload(
+          'Bearer token-123',
+          { headers: {} } as never,
+          undefined,
+          'poster',
+        ),
       ).rejects.toMatchObject({ message: 'No se recibió ningún archivo' });
 
       await expect(
         controller.upload(
           'Bearer token-123',
           { headers: {} } as never,
-          { originalname: 'poster.jpg', mimetype: 'image/jpeg', buffer: Buffer.from('abc') } as never,
+          {
+            originalname: 'poster.jpg',
+            mimetype: 'image/jpeg',
+            buffer: Buffer.from('abc'),
+          } as never,
           'poster-x',
         ),
-      ).rejects.toMatchObject({ message: 'kind inválido. Use: poster, backdrop, video' });
+      ).rejects.toMatchObject({
+        message: 'kind inválido. Use: poster, backdrop, video',
+      });
     });
   });
 });

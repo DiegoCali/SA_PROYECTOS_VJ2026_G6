@@ -19,6 +19,8 @@ services:
       - CATALOG_SERVICE_PORT=50053
       - HISTORY_SERVICE_HOST=history-service
       - HISTORY_SERVICE_PORT=50057
+      - WATCH_PARTY_SERVICE_HOST=watch-party-service
+      - WATCH_PARTY_SERVICE_PORT=50058
       - SESSION_COOKIE_SECURE=false
       - SESSION_COOKIE_SAMESITE=Lax
     depends_on:
@@ -28,6 +30,7 @@ services:
       - catalog-service
       - history-service
       - minio
+      - watch-party-service
 
   auth-service:
     build:
@@ -221,10 +224,43 @@ services:
       timeout: 5s
       retries: 5
 
+  watch-party-service:
+    build:
+      context: .
+      dockerfile: src/watch-party-service/Dockerfile
+    ports:
+      - "3005:3005"
+      - "50058:50058"
+    env_file:
+      - ./src/watch-party-service/.env.example
+    environment:
+      - REDIS_HOST=watch-party-redis
+      - GRPC_HOST=0.0.0.0
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
+    depends_on:
+      watch-party-redis:
+        condition: service_healthy
+      subscription-service:
+        condition: service_started
+
+  watch-party-redis:
+    image: redis:7-alpine
+    container_name: watch-party-redis
+    volumes:
+      - watch_party_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   client:
     build:
       context: .
       dockerfile: src/client/Dockerfile
+      args:
+        VITE_API_GATEWAY_URL: http://localhost:3000
     env_file: ./src/client/.env.example
     ports:
       - "5173:80"
@@ -265,3 +301,4 @@ services:
 volumes:
   redis_data:
   minio_data:
+  watch_party_redis_data:

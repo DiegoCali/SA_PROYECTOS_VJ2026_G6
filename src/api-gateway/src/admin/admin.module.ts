@@ -9,7 +9,13 @@ import { SubscriptionClientModule } from '../subscription-client/subscription-cl
 import { StorageModule } from './storage/storage.module';
 
 @Module({
-  imports: [CatalogClientModule, AuthClientModule, NotificationClientModule, SubscriptionClientModule, StorageModule],
+  imports: [
+    CatalogClientModule,
+    AuthClientModule,
+    NotificationClientModule,
+    SubscriptionClientModule,
+    StorageModule,
+  ],
   controllers: [AdminController, UploadController],
   providers: [AdminAuthService],
 })

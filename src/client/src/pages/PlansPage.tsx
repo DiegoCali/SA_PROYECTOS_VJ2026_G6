@@ -33,11 +33,15 @@ function getPlanIcon(planName: string) {
 }
 
 function getPlanFeatures(plan: SubscriptionPlan) {
-  return [
+  const features = [
     `Hasta ${plan.maxPerfiles} perfil${plan.maxPerfiles === 1 ? "" : "es"}`,
     `Calidad ${plan.calidadVideo}`,
     plan.descripcion,
   ]
+  if (plan.nombre.toLowerCase().includes("premium")) {
+    features.push("Watch Party: mira contenido en vivo y sincronizado con otros usuarios")
+  }
+  return features
 }
 
 function getCurrencySymbol(code: string) {

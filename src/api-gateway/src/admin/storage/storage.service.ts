@@ -47,14 +47,16 @@ export class StorageService {
     });
 
     await upload.done();
-    this.logger.log(`Subido ${key} (${file.mimetype}) al bucket ${this.bucket}`);
+    this.logger.log(
+      `Subido ${key} (${file.mimetype}) al bucket ${this.bucket}`,
+    );
 
     return `${this.publicBaseUrl}/${key}`;
   }
 
   private extensionFor(originalname: string, mimetype: string): string {
     const fromName = originalname.includes('.')
-      ? `.${originalname.split('.').pop()!.toLowerCase()}`
+      ? `.${originalname.split('.').pop().toLowerCase()}`
       : '';
     if (fromName) return fromName;
 
