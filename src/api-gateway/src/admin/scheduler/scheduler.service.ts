@@ -11,9 +11,14 @@ export class SchedulerService {
   @Cron('* * * * *')
   async publishScheduledContent() {
     try {
-      const result = await this.catalogClientService.publishScheduledContent(undefined, undefined);
+      const result = await this.catalogClientService.publishScheduledContent(
+        undefined,
+        undefined,
+      );
       if (result.affected_count > 0) {
-        this.logger.log(`Auto-publicados ${result.affected_count} contenido(s) programado(s)`);
+        this.logger.log(
+          `Auto-publicados ${result.affected_count} contenido(s) programado(s)`,
+        );
       }
     } catch (error) {
       this.logger.error('Error en cron de publicación automática:', error);

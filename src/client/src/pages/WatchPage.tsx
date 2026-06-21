@@ -1,4 +1,4 @@
-import { useParams, Link } from "react-router-dom"
+import { useParams, Link, useSearchParams } from "react-router-dom"
 import {
   ChevronLeft,
   Play,
@@ -12,6 +12,9 @@ import {
   Check,
   ChevronUp,
   ListVideo,
+  Users,
+  Copy,
+  StopCircle,
 } from "lucide-react"
 import { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
@@ -22,6 +25,8 @@ import { getMovieById } from "@/api/movies.api"
 import { useHistory } from "@/contexts/HistoryContext"
 import { getEpisodesForSeason } from "@/lib/utils"
 import type { Movie } from "@/types/movie"
+import { useWatchParty, type PlaybackState } from "@/lib/useWatchParty"
+import { getSubscriptionDetail } from "@/api/subscription.api"
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -70,10 +75,152 @@ export default function WatchPage() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const pendingSeekRef = useRef<number | null>(null)
 
+  // ── Watch Party ─────────────────────────────────────────────────────────
+  const [searchParams] = useSearchParams()
+  const partyCodeFromUrl = searchParams.get("party")
+  const isGuestMode = !!partyCodeFromUrl
+  const [isPremium, setIsPremium] = useState(false)
+  const [showPartyPanel, setShowPartyPanel] = useState(false)
+  const [partyNotice, setPartyNotice] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [needsResumeTap, setNeedsResumeTap] = useState(false)
+  const lockedRef = useRef(false)
+  const lastPlaybackRef = useRef<PlaybackState | null>(null)
+
+  // Aplica el estado de reproducción del anfitrión sobre el <video> del invitado,
+  // corrigiendo el drift solo si supera ~1.5s para evitar micro-saltos.
+  // Se guarda siempre en lastPlaybackRef (aunque el <video> aún no exista) para
+  // poder re-aplicarlo en cuanto el reproductor esté listo o tras un autoplay bloqueado.
+  const applySync = useCallback((playback: PlaybackState) => {
+    lastPlaybackRef.current = playback
+    const video = videoRef.current
+    if (!video) return
+    const elapsed = playback.isPlaying
+      ? (Date.now() - Number(playback.serverTimeMs)) / 1000
+      : 0
+    const target = playback.currentTimeSec + elapsed
+    setIsPlaying(playback.isPlaying)
+    if (!isFinite(target)) return
+    if (video.readyState < 1 /* HAVE_METADATA */) {
+      // El <video> aún no cargó metadata (típico justo tras un F5/montaje): posponer
+      // el seek hasta que esté listo, en vez de escribirlo ahora y perderlo.
+      video.addEventListener(
+        "loadedmetadata",
+        () => {
+          video.currentTime = target
+        },
+        { once: true }
+      )
+      return
+    }
+    if (Math.abs(video.currentTime - target) > 1.5) {
+      video.currentTime = target
+    }
+  }, [])
+
+  const handlePartyClosed = useCallback((reason: string) => {
+    setPartyNotice(
+      reason === "host_ended"
+        ? "El anfitrión terminó la Watch Party."
+        : "La Watch Party se cerró porque el anfitrión salió."
+    )
+    setIsPlaying(false)
+    setNeedsResumeTap(false)
+    setShowPartyPanel(false)
+  }, [])
+
+  const {
+    role,
+    code: partyCode,
+    memberCount,
+    error: partyError,
+    createParty,
+    joinParty,
+    sendPlayback,
+    sendHeartbeat,
+    endParty,
+  } = useWatchParty({ onSync: applySync, onClosed: handlePartyClosed })
+
+  // Los invitados no controlan la reproducción (modo espejo).
+  useEffect(() => {
+    lockedRef.current = role === "guest"
+    if (role !== "guest") setNeedsResumeTap(false)
+  }, [role])
+
+  // ¿El usuario es Premium? (para mostrar el botón de iniciar Watch Party)
+  useEffect(() => {
+    getSubscriptionDetail()
+      .then((d) => setIsPremium(!!d.active && d.planNombre?.toLowerCase() === "premium"))
+      .catch(() => setIsPremium(false))
+  }, [])
+
+  // Auto-unirse si llegamos por un enlace de invitación.
+  useEffect(() => {
+    if (!partyCodeFromUrl || role) return
+    void joinParty(partyCodeFromUrl).then((ack) => {
+      if (ack?.playback) applySync(ack.playback as PlaybackState)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partyCodeFromUrl])
+
+  // Invitado: si la sala respondió antes de que el <video> existiera (carrera con la
+  // carga asíncrona de la película), re-aplicar el último playback conocido en cuanto
+  // el reproductor esté listo, para no arrancar desde el principio.
+  useEffect(() => {
+    if (role !== "guest" || !movie) return
+    if (lastPlaybackRef.current) applySync(lastPlaybackRef.current)
+  }, [role, movie, applySync])
+
+  // Anfitrión: emite el estado al cambiar play/pausa (y al crear la sala).
+  useEffect(() => {
+    if (role !== "host") return
+    sendPlayback(isPlaying, videoRef.current?.currentTime ?? 0)
+  }, [isPlaying, role, sendPlayback])
+
+  // Anfitrión: heartbeat periódico para corregir drift acumulado.
+  useEffect(() => {
+    if (role !== "host") return
+    const interval = setInterval(() => {
+      const video = videoRef.current
+      if (video) sendHeartbeat(!video.paused, video.currentTime)
+    }, 2000)
+    return () => clearInterval(interval)
+  }, [role, sendHeartbeat])
+
+  // Anfitrión: emite tras cualquier seek (slider, skip ±10s, teclado).
+  const handleSeeked = useCallback(() => {
+    if (role !== "host") return
+    const video = videoRef.current
+    if (video) sendPlayback(!video.paused, video.currentTime)
+  }, [role, sendPlayback])
+
+  const handleStartParty = useCallback(async () => {
+    if (!id) return
+    const code = await createParty(id)
+    if (code) {
+      setShowPartyPanel(true)
+    } else {
+      setPartyNotice("No se pudo iniciar la Watch Party. Verifica que tu plan Premium esté activo.")
+    }
+  }, [id, createParty])
+
+  const inviteLink = useMemo(() => {
+    if (!partyCode || !id) return ""
+    return `${window.location.origin}/ver/${id}?party=${partyCode}`
+  }, [partyCode, id])
+
+  const handleCopyInvite = useCallback(() => {
+    if (!inviteLink) return
+    void navigator.clipboard.writeText(inviteLink).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    })
+  }, [inviteLink])
+
   // ── Load saved progress ───────────────────────────────────────────────────
 
   useEffect(() => {
-    if (movie) {
+    if (movie && !isGuestMode) {
       const saved = getProgress(movie.id)
       if (saved && saved.progress > 5 && saved.progress < 95) {
         setSavedProgress(saved.progress)
@@ -92,11 +239,37 @@ export default function WatchPage() {
     const video = videoRef.current
     if (!video) return
     if (isPlaying) {
-      video.play().catch(() => setIsPlaying(false))
+      video.play().catch(() => {
+        // El navegador bloqueó el autoplay (típico tras un F5, sin gesto de usuario
+        // reciente). Para el invitado, que no tiene controles de play visibles,
+        // mostramos un overlay para que un click real desbloquee la reproducción.
+        if (role === "guest") setNeedsResumeTap(true)
+        setIsPlaying(false)
+      })
     } else {
       video.pause()
     }
-  }, [isPlaying])
+  }, [isPlaying, role])
+
+  // Invitado: reanuda manualmente tras un autoplay bloqueado (gesto real de usuario)
+  // y corrige el drift acumulado mientras estuvo pausado.
+  const handleResumeTap = useCallback(() => {
+    const video = videoRef.current
+    if (!video) return
+    video
+      .play()
+      .then(() => {
+        setNeedsResumeTap(false)
+        if (lastPlaybackRef.current) {
+          applySync(lastPlaybackRef.current)
+        } else {
+          setIsPlaying(true)
+        }
+      })
+      .catch(() => {
+        // Sigue bloqueado; el overlay permanece para reintentar.
+      })
+  }, [applySync])
 
   // ── Sync volume/mute with video ───────────────────────────────────────────
 
@@ -237,6 +410,7 @@ export default function WatchPage() {
   // ── Play/pause + flash ────────────────────────────────────────────────────
 
   const togglePlay = useCallback(() => {
+    if (lockedRef.current) return
     setIsPlaying((p) => {
       const next = !p
       setCenterFlash(next ? "play" : "pause")
@@ -249,12 +423,14 @@ export default function WatchPage() {
   // ── Skip ±10s ─────────────────────────────────────────────────────────────
 
   const skipBack = useCallback(() => {
+    if (lockedRef.current) return
     const video = videoRef.current
     if (!video) return
     video.currentTime = Math.max(0, video.currentTime - 10)
   }, [])
 
   const skipFwd = useCallback(() => {
+    if (lockedRef.current) return
     const video = videoRef.current
     if (!video || !isFinite(video.duration)) return
     video.currentTime = Math.min(video.duration, video.currentTime + 10)
@@ -319,6 +495,113 @@ export default function WatchPage() {
       className="relative h-screen w-full overflow-hidden bg-black"
       onMouseMove={handleMouseMove}
     >
+      {/* ── Watch Party: banner del invitado ──────────────────────────────── */}
+      {role === "guest" && (
+        <div className="pointer-events-none absolute top-20 left-1/2 z-40 -translate-x-1/2">
+          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-xs text-white/90 backdrop-blur-sm">
+            <Users className="h-3.5 w-3.5" />
+            <span>Watch Party · controlado por el anfitrión · {memberCount}</span>
+          </div>
+        </div>
+      )}
+
+      {/* ── Watch Party: panel de invitación / control ────────────────────── */}
+      {showPartyPanel && role && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
+                <Users className="h-5 w-5" />
+                Watch Party
+              </h2>
+              <button
+                onClick={() => setShowPartyPanel(false)}
+                className="rounded p-1 transition-colors hover:bg-white/10"
+              >
+                <X className="h-5 w-5 text-muted-foreground" />
+              </button>
+            </div>
+
+            <p className="mb-2 text-sm text-muted-foreground">
+              {memberCount} {memberCount === 1 ? "persona conectada" : "personas conectadas"}
+            </p>
+
+            {role === "host" ? (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Comparte este enlace para que otros se unan a tu sesión sincronizada:
+                </p>
+                <div className="mb-3 flex items-center gap-2">
+                  <input
+                    readOnly
+                    value={inviteLink}
+                    className="flex-1 truncate rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground"
+                  />
+                  <Button size="sm" variant="outline" className="gap-1.5" onClick={handleCopyInvite}>
+                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    {copied ? "Copiado" : "Copiar"}
+                  </Button>
+                </div>
+                <p className="mb-6 text-center text-sm text-muted-foreground">
+                  Código: <span className="font-mono font-bold text-foreground">{partyCode}</span>
+                </p>
+                <Button
+                  variant="destructive"
+                  className="w-full gap-2"
+                  onClick={() => {
+                    endParty()
+                    setShowPartyPanel(false)
+                  }}
+                >
+                  <StopCircle className="h-4 w-4" />
+                  Terminar Watch Party
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Estás viendo en sincronía con el anfitrión. La reproducción la controla quien
+                inició la sala.
+              </p>
+            )}
+
+            {partyError && (
+              <p className="mt-3 text-sm text-destructive">{partyError}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Watch Party: reanudar tras autoplay bloqueado (solo invitado) ──── */}
+      {needsResumeTap && role === "guest" && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+          <div className="mx-4 flex w-full max-w-sm flex-col items-center gap-4 rounded-xl border border-border bg-card p-6 text-center shadow-2xl">
+            <Users className="h-8 w-8 text-muted-foreground" />
+            <h2 className="text-lg font-bold text-foreground">Reanuda la reproducción</h2>
+            <p className="text-sm text-muted-foreground">
+              Tu navegador bloqueó la reproducción automática. Toca el botón para continuar
+              sincronizado con el anfitrión.
+            </p>
+            <Button className="w-full gap-2" onClick={handleResumeTap}>
+              <Play className="h-4 w-4 fill-current" />
+              Reanudar reproducción
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Watch Party: aviso de cierre ──────────────────────────────────── */}
+      {partyNotice && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center shadow-2xl">
+            <h2 className="mb-2 text-lg font-bold text-foreground">Watch Party finalizada</h2>
+            <p className="mb-6 text-sm text-muted-foreground">{partyNotice}</p>
+            <Button className="w-full" onClick={() => setPartyNotice(null)}>
+              Entendido
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* ── Resume Modal ──────────────────────────────────────────────────── */}
       {showResumeModal && savedProgress !== null && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
@@ -508,6 +791,7 @@ export default function WatchPage() {
           onLoadedMetadata={handleLoadedMetadata}
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded}
+          onSeeked={handleSeeked}
         />
       </div>
 
@@ -543,7 +827,27 @@ export default function WatchPage() {
               </p>
             </div>
 
-            <div className="w-20" />
+            {/* ── Watch Party control ─────────────────────────────────── */}
+            <div className="flex w-20 justify-end md:w-auto">
+              {role ? (
+                <button
+                  onClick={() => setShowPartyPanel(true)}
+                  className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                  title="Watch Party"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>{memberCount}</span>
+                </button>
+              ) : isPremium && !isGuestMode ? (
+                <button
+                  onClick={handleStartParty}
+                  className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Watch Party</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
 
@@ -573,20 +877,22 @@ export default function WatchPage() {
             )}
           </AnimatePresence>
 
-          {/* Persistent center button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              togglePlay()
-            }}
-            className="z-10 flex h-16 w-16 items-center justify-center rounded-full border-2 border-white/40 bg-white/15 backdrop-blur-sm transition-all hover:scale-105 hover:bg-white/25 active:scale-95"
-          >
-            {isPlaying ? (
-              <Pause className="h-7 w-7 fill-white text-white" />
-            ) : (
-              <Play className="h-7 w-7 translate-x-0.5 fill-white text-white" />
-            )}
-          </button>
+          {/* Persistent center button (oculto para invitados: modo espejo) */}
+          {role !== "guest" && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                togglePlay()
+              }}
+              className="z-10 flex h-16 w-16 items-center justify-center rounded-full border-2 border-white/40 bg-white/15 backdrop-blur-sm transition-all hover:scale-105 hover:bg-white/25 active:scale-95"
+            >
+              {isPlaying ? (
+                <Pause className="h-7 w-7 fill-white text-white" />
+              ) : (
+                <Play className="h-7 w-7 translate-x-0.5 fill-white text-white" />
+              )}
+            </button>
+          )}
         </div>
 
         {/* Bottom bar */}
@@ -597,7 +903,9 @@ export default function WatchPage() {
               value={[progress]}
               max={100}
               step={0.1}
+              disabled={role === "guest"}
               onValueChange={(value) => {
+                if (role === "guest") return
                 const pct = value[0]
                 setProgress(pct)
                 progressRef.current = pct
@@ -605,7 +913,10 @@ export default function WatchPage() {
                   videoRef.current.currentTime = (pct / 100) * duration
                 }
               }}
-              className="cursor-pointer"
+              className={cn(
+                "cursor-pointer",
+                role === "guest" && "pointer-events-none opacity-70"
+              )}
             />
             <div className="mt-1.5 flex justify-between text-xs text-white/50">
               <span>{formatTime(progress)}</span>
@@ -617,37 +928,41 @@ export default function WatchPage() {
           <div className="flex items-center justify-between gap-2">
             {/* Left group */}
             <div className="flex items-center gap-1 md:gap-2">
-              {/* Play/Pause */}
-              <button
-                onClick={togglePlay}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/20"
-              >
-                {isPlaying ? (
-                  <Pause className="h-5 w-5 fill-white" />
-                ) : (
-                  <Play className="h-5 w-5 translate-x-0.5 fill-white" />
-                )}
-              </button>
+              {/* Play/Pause + skip: ocultos para invitados (modo espejo) */}
+              {role !== "guest" && (
+                <>
+                  <button
+                    onClick={togglePlay}
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/20"
+                  >
+                    {isPlaying ? (
+                      <Pause className="h-5 w-5 fill-white" />
+                    ) : (
+                      <Play className="h-5 w-5 translate-x-0.5 fill-white" />
+                    )}
+                  </button>
 
-              {/* Skip back 10s */}
-              <button
-                onClick={skipBack}
-                className="relative flex h-9 w-9 items-center justify-center text-white opacity-80 transition hover:scale-110 hover:opacity-100"
-                title="Retroceder 10s (←)"
-              >
-                <RotateCcw className="h-6 w-6" />
-                <span className="absolute text-[8px] font-bold">10</span>
-              </button>
+                  {/* Skip back 10s */}
+                  <button
+                    onClick={skipBack}
+                    className="relative flex h-9 w-9 items-center justify-center text-white opacity-80 transition hover:scale-110 hover:opacity-100"
+                    title="Retroceder 10s (←)"
+                  >
+                    <RotateCcw className="h-6 w-6" />
+                    <span className="absolute text-[8px] font-bold">10</span>
+                  </button>
 
-              {/* Skip forward 10s */}
-              <button
-                onClick={skipFwd}
-                className="relative flex h-9 w-9 items-center justify-center text-white opacity-80 transition hover:scale-110 hover:opacity-100"
-                title="Adelantar 10s (→)"
-              >
-                <RotateCw className="h-6 w-6" />
-                <span className="absolute text-[8px] font-bold">10</span>
-              </button>
+                  {/* Skip forward 10s */}
+                  <button
+                    onClick={skipFwd}
+                    className="relative flex h-9 w-9 items-center justify-center text-white opacity-80 transition hover:scale-110 hover:opacity-100"
+                    title="Adelantar 10s (→)"
+                  >
+                    <RotateCw className="h-6 w-6" />
+                    <span className="absolute text-[8px] font-bold">10</span>
+                  </button>
+                </>
+              )}
 
               {/* Volume */}
               <div

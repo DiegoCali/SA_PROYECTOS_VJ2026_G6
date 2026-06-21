@@ -33,9 +33,19 @@ export interface ConvertAmountResponse {
 }
 
 interface FXServiceGrpc {
-  getExchangeRate(request: { fromCurrency: string; toCurrency: string }): Observable<ExchangeRateResponse>;
-  getMultipleRates(request: { baseCurrency: string; targetCurrencies: string[] }): Observable<MultipleRatesResponse>;
-  convertAmount(request: { fromCurrency: string; toCurrency: string; amount: number }): Observable<ConvertAmountResponse>;
+  getExchangeRate(request: {
+    fromCurrency: string;
+    toCurrency: string;
+  }): Observable<ExchangeRateResponse>;
+  getMultipleRates(request: {
+    baseCurrency: string;
+    targetCurrencies: string[];
+  }): Observable<MultipleRatesResponse>;
+  convertAmount(request: {
+    fromCurrency: string;
+    toCurrency: string;
+    amount: number;
+  }): Observable<ConvertAmountResponse>;
 }
 
 @Injectable()
@@ -48,7 +58,10 @@ export class FxClientService implements OnModuleInit {
     this.fxServiceGrpc = this.client.getService<FXServiceGrpc>('FXService');
   }
 
-  async getExchangeRate(from: string, to: string): Promise<ExchangeRateResponse> {
+  async getExchangeRate(
+    from: string,
+    to: string,
+  ): Promise<ExchangeRateResponse> {
     return firstValueFrom(
       this.fxServiceGrpc.getExchangeRate({
         fromCurrency: from.toUpperCase(),
@@ -57,7 +70,10 @@ export class FxClientService implements OnModuleInit {
     );
   }
 
-  async getMultipleRates(base: string, targets: string[]): Promise<MultipleRatesResponse> {
+  async getMultipleRates(
+    base: string,
+    targets: string[],
+  ): Promise<MultipleRatesResponse> {
     return firstValueFrom(
       this.fxServiceGrpc.getMultipleRates({
         baseCurrency: base.toUpperCase(),
@@ -66,7 +82,11 @@ export class FxClientService implements OnModuleInit {
     );
   }
 
-  async convertAmount(from: string, to: string, amount: number): Promise<ConvertAmountResponse> {
+  async convertAmount(
+    from: string,
+    to: string,
+    amount: number,
+  ): Promise<ConvertAmountResponse> {
     return firstValueFrom(
       this.fxServiceGrpc.convertAmount({
         fromCurrency: from.toUpperCase(),

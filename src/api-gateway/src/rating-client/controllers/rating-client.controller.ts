@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Headers, HttpException, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpException,
+  HttpStatus,
+  Param,
+  Post,
+  Req,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { RatingClientService } from '../services/rating-client.service';
 
@@ -18,7 +29,12 @@ export class RatingClientController {
     const payload = this.extractAuthPayload(request, authorization);
     const profileId = this.requireActiveProfileId(payload);
     const stars = body.stars ?? body.value;
-    const response = await this.ratingClientService.upsertRating(profileId, contentId, stars, body.recommended);
+    const response = await this.ratingClientService.upsertRating(
+      profileId,
+      contentId,
+      stars,
+      body.recommended,
+    );
     return this.unwrap(response, HttpStatus.BAD_REQUEST);
   }
 
@@ -30,19 +46,26 @@ export class RatingClientController {
   ) {
     const payload = this.extractAuthPayload(request, authorization);
     const profileId = this.requireActiveProfileId(payload);
-    const response = await this.ratingClientService.getProfileRating(profileId, contentId);
+    const response = await this.ratingClientService.getProfileRating(
+      profileId,
+      contentId,
+    );
     return this.unwrap(response, HttpStatus.BAD_REQUEST);
   }
 
   @Get('ratings/:contentId/summary')
   async getSummary(@Param('contentId') contentId: string) {
-    const response = await this.ratingClientService.getContentSummary(contentId);
+    const response =
+      await this.ratingClientService.getContentSummary(contentId);
     return this.unwrap(response, HttpStatus.BAD_REQUEST);
   }
 
   @Get('ratings/:contentId/average')
   async getAverage(@Param('contentId') contentId: string) {
-    const response = this.unwrap(await this.ratingClientService.getContentSummary(contentId), HttpStatus.BAD_REQUEST);
+    const response = this.unwrap(
+      await this.ratingClientService.getContentSummary(contentId),
+      HttpStatus.BAD_REQUEST,
+    );
     return {
       contentId: response.summary?.contentId || contentId,
       average: response.summary?.averageStars || 0,
@@ -52,7 +75,10 @@ export class RatingClientController {
 
   @Get('ratings/:contentId/count')
   async getCount(@Param('contentId') contentId: string) {
-    const response = this.unwrap(await this.ratingClientService.getContentSummary(contentId), HttpStatus.BAD_REQUEST);
+    const response = this.unwrap(
+      await this.ratingClientService.getContentSummary(contentId),
+      HttpStatus.BAD_REQUEST,
+    );
     return {
       contentId: response.summary?.contentId || contentId,
       count: response.summary?.ratingsCount || 0,
@@ -68,13 +94,22 @@ export class RatingClientController {
   ) {
     const payload = this.extractAuthPayload(request, authorization);
     const profileId = this.requireActiveProfileId(payload);
-    const response = await this.ratingClientService.deleteRating(profileId, contentId);
+    const response = await this.ratingClientService.deleteRating(
+      profileId,
+      contentId,
+    );
     return this.unwrap(response, HttpStatus.BAD_REQUEST);
   }
 
-  private unwrap<T extends { success?: boolean; errorMessage?: string }>(response: T, failureStatus: HttpStatus): T {
+  private unwrap<T extends { success?: boolean; errorMessage?: string }>(
+    response: T,
+    failureStatus: HttpStatus,
+  ): T {
     if (response.success === false) {
-      throw new HttpException(response.errorMessage || 'Operación rechazada', failureStatus);
+      throw new HttpException(
+        response.errorMessage || 'Operación rechazada',
+        failureStatus,
+      );
     }
 
     return response;
@@ -82,22 +117,33 @@ export class RatingClientController {
 
   private requireActiveProfileId(payload: { activeProfileId?: string }) {
     if (!payload.activeProfileId) {
-      throw new HttpException('Debes seleccionar un perfil activo', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'Debes seleccionar un perfil activo',
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     return payload.activeProfileId;
   }
 
-  private extractAuthPayload(request: Request, authorization = ''): { sub?: string; activeProfileId?: string } {
+  private extractAuthPayload(
+    request: Request,
+    authorization = '',
+  ): { sub?: string; activeProfileId?: string } {
     const token = this.extractToken(request, authorization);
 
     try {
-      return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as {
+      return JSON.parse(
+        Buffer.from(token.split('.')[1], 'base64url').toString(),
+      ) as {
         sub?: string;
         activeProfileId?: string;
       };
     } catch {
-      throw new HttpException('Token inválido o expirado', HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        'Token inválido o expirado',
+        HttpStatus.UNAUTHORIZED,
+      );
     }
   }
 
@@ -110,7 +156,10 @@ export class RatingClientController {
     const cookies = this.parseCookies(request.headers.cookie || '');
     const cookieToken = cookies[SESSION_COOKIE_NAME];
     if (!cookieToken) {
-      throw new HttpException('Se requiere token de sesión', HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        'Se requiere token de sesión',
+        HttpStatus.UNAUTHORIZED,
+      );
     }
 
     return cookieToken;
@@ -137,7 +186,9 @@ export class RatingClientController {
         }
 
         const key = entry.slice(0, separatorIndex).trim();
-        const value = decodeURIComponent(entry.slice(separatorIndex + 1).trim());
+        const value = decodeURIComponent(
+          entry.slice(separatorIndex + 1).trim(),
+        );
         cookies[key] = value;
         return cookies;
       }, {});

@@ -57,10 +57,20 @@ interface RatingServiceGrpc {
     stars?: number;
     recommended?: boolean;
   }): Observable<RatingResponse>;
-  getProfileRating(request: { profileId: string; contentId: string }): Observable<RatingResponse>;
-  getContentSummary(request: { contentId: string }): Observable<ContentSummaryResponse>;
-  getContentSummaries(request: { contentIds: string[] }): Observable<ContentSummariesResponse>;
-  deleteRating(request: { profileId: string; contentId: string }): Observable<OperationResponse>;
+  getProfileRating(request: {
+    profileId: string;
+    contentId: string;
+  }): Observable<RatingResponse>;
+  getContentSummary(request: {
+    contentId: string;
+  }): Observable<ContentSummaryResponse>;
+  getContentSummaries(request: {
+    contentIds: string[];
+  }): Observable<ContentSummariesResponse>;
+  deleteRating(request: {
+    profileId: string;
+    contentId: string;
+  }): Observable<OperationResponse>;
 }
 
 @Injectable()
@@ -70,11 +80,22 @@ export class RatingClientService implements OnModuleInit {
   constructor(@Inject('RATING_SERVICE') private readonly client: ClientGrpc) {}
 
   onModuleInit() {
-    this.ratingGrpc = this.client.getService<RatingServiceGrpc>('RatingService');
+    this.ratingGrpc =
+      this.client.getService<RatingServiceGrpc>('RatingService');
   }
 
-  upsertRating(profileId: string, contentId: string, stars?: number, recommended?: boolean): Promise<RatingResponse> {
-    const payload: { profileId: string; contentId: string; stars?: number; recommended?: boolean } = {
+  upsertRating(
+    profileId: string,
+    contentId: string,
+    stars?: number,
+    recommended?: boolean,
+  ): Promise<RatingResponse> {
+    const payload: {
+      profileId: string;
+      contentId: string;
+      stars?: number;
+      recommended?: boolean;
+    } = {
       profileId,
       contentId,
     };
@@ -89,8 +110,13 @@ export class RatingClientService implements OnModuleInit {
     return firstValueFrom(this.ratingGrpc.upsertRating(payload));
   }
 
-  getProfileRating(profileId: string, contentId: string): Promise<RatingResponse> {
-    return firstValueFrom(this.ratingGrpc.getProfileRating({ profileId, contentId }));
+  getProfileRating(
+    profileId: string,
+    contentId: string,
+  ): Promise<RatingResponse> {
+    return firstValueFrom(
+      this.ratingGrpc.getProfileRating({ profileId, contentId }),
+    );
   }
 
   getContentSummary(contentId: string): Promise<ContentSummaryResponse> {
@@ -101,7 +127,12 @@ export class RatingClientService implements OnModuleInit {
     return firstValueFrom(this.ratingGrpc.getContentSummaries({ contentIds }));
   }
 
-  deleteRating(profileId: string, contentId: string): Promise<OperationResponse> {
-    return firstValueFrom(this.ratingGrpc.deleteRating({ profileId, contentId }));
+  deleteRating(
+    profileId: string,
+    contentId: string,
+  ): Promise<OperationResponse> {
+    return firstValueFrom(
+      this.ratingGrpc.deleteRating({ profileId, contentId }),
+    );
   }
 }

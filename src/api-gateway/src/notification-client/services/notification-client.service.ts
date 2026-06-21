@@ -27,7 +27,9 @@ interface BulkNotificationResponse {
 }
 
 interface NotificationServiceGrpc {
-  sendNewContentAlert(request: NewContentAlertRequest): Observable<BulkNotificationResponse>;
+  sendNewContentAlert(
+    request: NewContentAlertRequest,
+  ): Observable<BulkNotificationResponse>;
 }
 
 @Injectable()
@@ -35,10 +37,14 @@ export class NotificationClientService implements OnModuleInit {
   private readonly logger = new Logger(NotificationClientService.name);
   private notificationGrpc?: NotificationServiceGrpc;
 
-  constructor(@Inject('NOTIFICATION_SERVICE') private readonly client: ClientGrpc) {}
+  constructor(
+    @Inject('NOTIFICATION_SERVICE') private readonly client: ClientGrpc,
+  ) {}
 
   onModuleInit() {
-    this.notificationGrpc = this.client.getService<NotificationServiceGrpc>('NotificationService');
+    this.notificationGrpc = this.client.getService<NotificationServiceGrpc>(
+      'NotificationService',
+    );
   }
 
   async sendNewContentAlert(
@@ -51,12 +57,26 @@ export class NotificationClientService implements OnModuleInit {
     try {
       return await firstValueFrom(
         this.notificationGrpc
-          .sendNewContentAlert({ recipients, title, contentType, releaseYear, description })
+          .sendNewContentAlert({
+            recipients,
+            title,
+            contentType,
+            releaseYear,
+            description,
+          })
           .pipe(timeout(10000)),
       );
     } catch (error) {
-      this.logger.error(`sendNewContentAlert error: ${(error as Error).message}`);
-      return { success: false, sentCount: 0, failedCount: 0, notificationIds: [], errorMessage: (error as Error).message };
+      this.logger.error(
+        `sendNewContentAlert error: ${(error as Error).message}`,
+      );
+      return {
+        success: false,
+        sentCount: 0,
+        failedCount: 0,
+        notificationIds: [],
+        errorMessage: (error as Error).message,
+      };
     }
   }
 }
