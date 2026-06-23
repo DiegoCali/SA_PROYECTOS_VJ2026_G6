@@ -7,6 +7,41 @@ Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red priva
             IP pública                        gRPC expuesto                   Solo TCP
 ```
 
+### Pipeline CI/CD
+
+```
+Push a rama
+    │
+    ├── develop ──────────────────────────────────────────┐
+    │       │                                             │
+    │   CI Pipeline                                       │
+    │   ├── Tests unitarios (75% coverage)                │
+    │   ├── Build Docker images                           │
+    │   ├── Push a Artifact Registry (tag: develop-sha7)  │
+    │   └── Deploy Staging (solo push a develop)          │
+    │       ├── SSH → VM3 (Data: PostgreSQL + DDL)        │
+    │       ├── SSH → VM2 (Business: microservicios)      │
+    │       └── SSH → VM1 (Presentation: client+gateway)  │
+    │                                                     │
+    ├── release / tags v* ────────────────────────────┐   │
+    │       │                                         │   │
+    │   CD Release                                    │   │
+    │   ├── Auth GCP via WIF (OIDC, sin JSON keys)    │   │
+    │   ├── Backup DBs (si existen pods PostgreSQL)   │   │
+    │   ├── Build + Push (tag: vX.Y.Z semver)         │   │
+    │   ├── Helm upgrade --atomic (rollback auto)     │   │
+    │   └── Namespace: quetxal-tv-prod                │   │
+    │       │                                         │   │
+    │   GKE Cluster: sa-proyectos (us-central1-a)     │   │
+    │   ├── NGINX Ingress Controller                  │   │
+    │   ├── 9 Deployments (microservicios + client)   │   │
+    │   ├── 6 PostgreSQL StatefulSets                 │   │
+    │   ├── HPA + PDB por servicio                    │   │
+    │   └── Ingress: / → client, /api → api-gateway   │   │
+    │                                                 │   │
+    └── feature/* ──── CI only (tests + build)        │   │
+```
+
 ### Distribución de servicios
 
 | Capa | VM | Servicios | Puertos expuestos |
@@ -14,6 +49,45 @@ Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red priva
 | Presentación | VM1 | client, api-gateway | 80, 3000 |
 | Negocio | VM2 | auth, subscription, catalog, rating, fx, notification, history, redis | 50051-50057, 3001, 3002, 3004, 6379 |
 | Datos | VM3 | 6× PostgreSQL | 5432-5437 |
+
+---
+
+## GitHub Secrets Requeridos
+
+### GCP (WIF - Workload Identity Federation)
+| Secret | Descripcion |
+|---|---|
+| `GCP_PROJECT_ID` | ID proyecto GCP |
+| `GCP_CLUSTER` | Nombre cluster GKE (`sa-proyectos`) |
+| `GCP_ZONE` | Zona del cluster (`us-central1-a`) |
+| `GCP_WIF_PROVIDER` | URL del Workload Identity Provider (OIDC) |
+| `GCP_SERVICE_ACCOUNT` | Email del Service Account para WIF |
+
+### VMs (develop - GCE)
+| Secret | Descripcion |
+|---|---|
+| `VM1_HOST` | IP publica VM1 (Presentation) |
+| `VM2_HOST` | IP privada VM2 (Business) |
+| `VM3_HOST` | IP privada VM3 (Data) |
+| `VM2_PRIVATE_IP` | IP privada VM2 (para compose) |
+| `VM3_PRIVATE_IP` | IP privada VM3 (para compose) |
+| `SSH_KEY_HOSTS` | SSH private key para acceder a VMs |
+| `VM_USERNAME` | Usuario SSH (default: ubuntu) |
+
+### Aplicacion
+| Secret | Descripcion |
+|---|---|
+| `DB_PASSWORD` | Password PostgreSQL |
+| `JWT_SECRET` | Secret para firma JWT |
+| `SMTP_USER` | Usuario SMTP (Gmail) |
+| `SMTP_PASSWORD` | App password SMTP |
+
+### GitHub Variables (Settings > Variables)
+| Variable | Descripcion | Default |
+|---|---|---|
+| `IMAGE_REPOSITORY` | Registry de imagenes GAR | `us-central1-docker.pkg.dev/PROJECT/quetxal` |
+| `VITE_API_GATEWAY_URL` | URL del API Gateway para frontend | `http://localhost:3000` |
+| `CORS_ALLOWED_ORIGINS` | Origenes CORS permitidos | `*` |
 
 ---
 
@@ -124,6 +198,21 @@ gcloud compute firewall-rules create quetxal-http \
   --target-tags=http-server \
   --source-ranges=0.0.0.0/0
 ```
+
+### Jobs de CI/CD
+
+1. **test-node** (matrix): api-gateway, catalog-service, fx-service, notification-service, subscription-service
+2. **test-python**: rating-service (pytest + coverage)
+3. **test-go**: history-service (go test -cover)
+4. **build-push** (requiere todos los tests): Build + push 9 imagenes a Artifact Registry
+5. **deploy-staging** (requiere build-push, solo push a develop): Deploy a 3 VMs
+
+### Secuencia de deploy (steps dentro del job)
+
+1. **VM3 (Data):** Create .env + Upload compose + Upload DDL scripts + Pull & restart
+2. **VM2 (Business):** Create .env + Upload compose + Pull & restart
+3. **VM1 (Presentation):** Create .env + Upload compose + Pull & restart
+4. **Health check:** Verifica API Gateway y Frontend en VM1
 
 ---
 
