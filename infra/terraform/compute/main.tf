@@ -36,7 +36,7 @@ resource "google_compute_instance" "db_vm" {
   }
 
   network_interface {
-    subnetwork = google_compute_subnetwork.compute.self_link
+    subnetwork = var.subnet_compute_self_link
 
     # Sin IP pública; sale a internet por Cloud NAT.
     access_config {}
@@ -56,8 +56,6 @@ resource "google_compute_instance" "db_vm" {
     enable_vtpm                 = true
     enable_integrity_monitoring = true
   }
-
-  depends_on = [google_compute_router_nat.main]
 }
 
 resource "google_compute_instance" "bastion" {
@@ -76,7 +74,7 @@ resource "google_compute_instance" "bastion" {
   }
 
   network_interface {
-    subnetwork = google_compute_subnetwork.compute.self_link
+    subnetwork = var.subnet_compute_self_link
 
     access_config {
       nat_ip = google_compute_address.bastion_static.address

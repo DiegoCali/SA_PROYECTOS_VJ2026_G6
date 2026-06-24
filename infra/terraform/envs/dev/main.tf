@@ -1,6 +1,10 @@
 module "network" {
   source = "../../network"
 
+  providers = {
+    google.main = google.main
+  }
+
   project_id         = var.project_id
   region             = var.region
   zone               = var.zone
@@ -11,6 +15,10 @@ module "network" {
 module "storage" {
   source = "../../storage"
 
+  providers = {
+    google.main = google.main
+  }
+
   project_id  = var.project_id
   region      = var.region
   name_prefix = var.name_prefix
@@ -19,18 +27,30 @@ module "storage" {
 module "compute" {
   source = "../../compute"
 
-  project_id         = var.project_id
-  region             = var.region
-  zone               = var.zone
-  name_prefix        = var.name_prefix
-  backup_bucket_name = module.storage.backup_bucket_name
+  providers = {
+    google.main = google.main
+    random.main = random.main
+    tls.main    = tls.main
+  }
 
-  # Dependencias explícitas para orden de creación.
+  project_id              = var.project_id
+  region                  = var.region
+  zone                    = var.zone
+  name_prefix             = var.name_prefix
+  backup_bucket_name      = module.storage.backup_bucket_name
+  subnet_compute_self_link = module.network.subnet_compute_self_link
+
+  # Dependencia implícita: compute consume la subnet de network → Terraform
+  # garantiza que network (subnet, router, NAT) se cree antes que compute.
   depends_on = [module.network]
 }
 
 module "gke" {
   source = "../../gke"
+
+  providers = {
+    google.main = google.main
+  }
 
   project_id  = var.project_id
   region      = var.region
@@ -39,6 +59,10 @@ module "gke" {
 
   operator_public_ip = var.operator_public_ip
 
+  network_self_link    = module.network.network_self_link
+  subnet_gke_self_link = module.network.subnet_gke_self_link
+
+  # Dependencia implícita: gke consume subnets de network.
   depends_on = [module.network]
 }
 

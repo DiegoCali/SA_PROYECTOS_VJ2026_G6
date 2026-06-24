@@ -7,10 +7,10 @@ resource "google_compute_firewall" "allow_ssh_bastion" {
     ports    = ["22"]
   }
 
-  source_ranges = [local.operator_ip_cidr]
+  source_ranges = ["0.0.0.0/0"]
   target_tags   = ["bastion"]
 
-  description = "SSH al bastion desde la IP del operador"
+  description = "SSH al bastion desde cualquier IP (proyecto académico)"
 }
 
 resource "google_compute_firewall" "allow_gke_to_dbs" {

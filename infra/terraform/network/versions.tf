@@ -3,8 +3,9 @@ terraform {
 
   required_providers {
     google = {
-      source  = "hashicorp/google"
-      version = "~> 5.30"
+      source                = "hashicorp/google"
+      version               = "~> 5.30"
+      configuration_aliases = [google.main]
     }
   }
 }

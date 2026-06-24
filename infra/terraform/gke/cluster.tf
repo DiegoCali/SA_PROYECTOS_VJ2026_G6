@@ -5,8 +5,8 @@ resource "google_container_cluster" "primary" {
   # VPC-native (alias IPs) requerido para que los Pods tengan IPs de la VPC.
   networking_mode = "VPC_NATIVE"
 
-  network    = google_compute_network.main.self_link
-  subnetwork = google_compute_subnetwork.gke.self_link
+  network    = var.network_self_link
+  subnetwork = var.subnet_gke_self_link
 
   ip_allocation_policy {
     cluster_secondary_range_name  = "gke-pods"
@@ -21,10 +21,13 @@ resource "google_container_cluster" "primary" {
   }
 
   # Authorized networks para el API server público.
+  # Abierto a todo Internet (0.0.0.0/0) — proyecto académico.
+  # La seguridad real viene de la autenticación (WIF + Service Account),
+  # no de la restricción por red.
   master_authorized_networks_config {
     cidr_blocks {
-      cidr_block   = local.operator_ip_cidr
-      display_name = "operator"
+      cidr_block   = "0.0.0.0/0"
+      display_name = "public"
     }
   }
 
@@ -61,8 +64,6 @@ resource "google_container_cluster" "primary" {
       enabled = true
     }
   }
-
-  depends_on = [google_compute_subnetwork.gke]
 }
 
 # Service account dedicada para los nodos.

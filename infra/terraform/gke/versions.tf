@@ -3,16 +3,9 @@ terraform {
 
   required_providers {
     google = {
-      source  = "hashicorp/google"
-      version = "~> 5.30"
-    }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
-    }
-    tls = {
-      source  = "hashicorp/tls"
-      version = "~> 4.0"
+      source                = "hashicorp/google"
+      version               = "~> 5.30"
+      configuration_aliases = [google.main]
     }
   }
 }

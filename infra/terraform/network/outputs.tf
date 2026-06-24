@@ -29,3 +29,19 @@ output "subnet_compute_id" {
 output "subnet_compute_name" {
   value = google_compute_subnetwork.compute.name
 }
+
+output "subnet_compute_self_link" {
+  value = google_compute_subnetwork.compute.self_link
+}
+
+output "network_self_link" {
+  value = google_compute_network.main.self_link
+}
+
+output "subnet_gke_self_link" {
+  value = google_compute_subnetwork.gke.self_link
+}
+
+output "router_self_link" {
+  value = google_compute_router.main.self_link
+}
