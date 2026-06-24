@@ -848,11 +848,15 @@ La vista de desarrollo (o de implementación) describe la organización del cód
 
 ![Vista de Desarrollo - Componentes](./diagramas/diagrama_componentes.svg)
 
+El mantenimiento de cuentas se implementa como script dentro de `auth-service` y delega la selección/eliminación a la función PostgreSQL `purgar_usuarios_inactivos()`.
+
 ### 4.5 Vista Física
 
 La vista física describe el mapeo de los componentes de software hacia la infraestructura de hardware, incluyendo la topología de red, nodos de despliegue y comunicación.
 
 ![Vista Física](./diagramas/vistaFisica.svg)
+
+En GKE, la purga se despliega como `CronJob` de Kubernetes que reutiliza la imagen de `auth-service`, recibe configuración por `ConfigMap`/`Secret` y opera sobre `auth-service-db`.
 
 ---
 
@@ -1057,7 +1061,7 @@ Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red priva
 | Datos | VM3 | 6x PostgreSQL | 5432-5437 |
 
 > Ver guía completa de despliegue: [docs/DEPLOY.md](./DEPLOY.md)
-> 
+>
 > Ver diagrama de flujo CI/CD y arquitectura de bloques: [docs/flujo_y_bloques.md](./flujo_y_bloques.md)
 
 ---

@@ -24,9 +24,15 @@ Para documentarlo con mayor claridad, el CDU expandido quedó separado en dos di
 
 ![secuencias multiperfil](./secuencias_multiperfil.svg)
 
-Los diagramas de secuencia separan el flujo de **auth/sesiones** del flujo de **multiperfil**. En `auth/sesiones` se documentan registro, confirmación, referencia externa a **CDU02 - Gestión de planes y suscripciones**, inicio de sesión, creación de sesión segura, cierre de sesión y actualización de credenciales.
+### Mantenimiento programado
+
+![secuencia mantenimiento cronjob](./secuencia_mantenimiento_cronjob.svg)
+
+Los diagramas de secuencia separan el flujo de **auth/sesiones**, **multiperfil** y **mantenimiento programado**. En `auth/sesiones` se documentan registro, confirmación, referencia externa a **CDU02 - Gestión de planes y suscripciones**, inicio de sesión, creación de sesión segura, cierre de sesión y actualización de credenciales.
 
 En `multiperfil` se documentan consulta de perfiles, creación de perfil y selección del perfil activo, conectando explícitamente la validación de sesión con **Autenticación y sesiones service** y las operaciones de perfiles con **Multiperfil service**.
+
+En `mantenimiento programado`, el `CronJob` crea el `Job Pod`, ejecuta el script de limpieza y este delega la eliminación permanente a `purgar_usuarios_inactivos()`, evitando consultas directas de depuración desde el código de aplicación.
 
 ## Diagrama de Actividades
 
@@ -38,15 +44,21 @@ En `multiperfil` se documentan consulta de perfiles, creación de perfil y selec
 
 ![actividades multiperfil](./actividades_multiperfil.svg)
 
-Los diagramas de actividades separan las decisiones de **auth/sesiones** y **multiperfil** por carril responsable. En `auth/sesiones` se cubren registro, confirmación, referencia a suscripción, inicio/cierre de sesión y actualización de credenciales.
+### Mantenimiento programado
+
+![actividad mantenimiento cronjob](./actividad_mantenimiento_cronjob.svg)
+
+Los diagramas de actividades separan las decisiones de **auth/sesiones**, **multiperfil** y **mantenimiento programado** por carril responsable. En `auth/sesiones` se cubren registro, confirmación, referencia a suscripción, inicio/cierre de sesión y actualización de credenciales.
 
 En `multiperfil` se cubren consulta de perfiles, creación de perfil y selección del perfil activo, con validación de sesión, validación de límite y validación de pertenencia del perfil antes de activarlo en la sesión.
+
+En `mantenimiento programado`, la actividad inicia con Kubernetes, carga configuración segura desde `ConfigMap` y `Secret`, invoca la función de base de datos, elimina permanentemente las cuentas candidatas por lote y registra el resultado del proceso.
 
 ## Diagrama de Entidades y Relaciones
 
 ![entidad relacion](./entidad-relacion.svg)
 
-El ER del microservicio se limita a las entidades propias de **CDU01 - Autenticación, sesiones y multiperfil**: `usuarios`, `sesiones_usuario` y `perfiles`. La suscripción se mantiene como dependencia externa de **CDU02 - Gestión de planes y suscripciones**, por lo que no se modela como tabla interna de este microservicio.
+El ER del microservicio se limita a las entidades propias de **CDU01 - Autenticación, sesiones y multiperfil**: `usuarios`, `sesiones_usuario` y `perfiles`. La suscripción se mantiene como dependencia externa de **CDU02 - Gestión de planes y suscripciones**, por lo que no se modela como tabla interna de este microservicio. La depuración no agrega tablas; se apoya en la función `purgar_usuarios_inactivos()` documentada en los diagramas de mantenimiento.
 
 ## Alcance del CDU expandido
 
