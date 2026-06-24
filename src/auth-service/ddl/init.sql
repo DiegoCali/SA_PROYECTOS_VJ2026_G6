@@ -291,3 +291,74 @@ BEGIN
     RETURNING id INTO p_perfil_id;
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION purgar_usuarios_inactivos(
+    p_inactive_days INTEGER DEFAULT 7,
+    p_batch_size INTEGER DEFAULT 100,
+    p_dry_run BOOLEAN DEFAULT FALSE
+)
+RETURNS TABLE (
+    candidates INTEGER,
+    deleted INTEGER,
+    sessions_found INTEGER
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_candidate_ids UUID[];
+    v_candidates INTEGER;
+    v_deleted INTEGER := 0;
+    v_sessions_found INTEGER := 0;
+BEGIN
+    IF p_inactive_days <= 0 THEN
+        RAISE EXCEPTION 'p_inactive_days debe ser mayor a 0';
+    END IF;
+
+    IF p_batch_size <= 0 THEN
+        RAISE EXCEPTION 'p_batch_size debe ser mayor a 0';
+    END IF;
+
+    SELECT COALESCE(array_agg(id), ARRAY[]::UUID[])
+    INTO v_candidate_ids
+    FROM (
+        WITH actividad_usuario AS (
+            SELECT
+                u.id,
+                COALESCE(MAX(s.create_at), u.create_at) AS last_activity
+            FROM usuarios u
+            LEFT JOIN sesiones_usuario s ON s.usuario_id = u.id
+            WHERE u.rol <> 'ADMIN'
+              AND u.estado IN ('ACTIVO', 'INACTIVO')
+            GROUP BY u.id, u.create_at
+        )
+        SELECT id
+        FROM actividad_usuario
+        WHERE last_activity < NOW() - (p_inactive_days * INTERVAL '1 day')
+        ORDER BY last_activity ASC
+        LIMIT p_batch_size
+    ) candidatos;
+
+    v_candidates := COALESCE(array_length(v_candidate_ids, 1), 0);
+
+    IF v_candidates = 0 THEN
+        RETURN QUERY SELECT 0, 0, 0;
+        RETURN;
+    END IF;
+
+    SELECT COUNT(*)::INTEGER
+    INTO v_sessions_found
+    FROM sesiones_usuario
+    WHERE usuario_id = ANY(v_candidate_ids);
+
+    IF NOT p_dry_run THEN
+        DELETE FROM usuarios
+        WHERE id = ANY(v_candidate_ids);
+
+        GET DIAGNOSTICS v_deleted = ROW_COUNT;
+    END IF;
+
+    RETURN QUERY SELECT v_candidates, v_deleted, v_sessions_found;
+END;
+$$;
