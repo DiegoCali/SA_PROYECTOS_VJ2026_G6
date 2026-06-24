@@ -111,6 +111,23 @@ auth-service:
     SESSION_COOKIE_NAME: qtv_session
     SESSION_COOKIE_SECURE: "true"
     SESSION_COOKIE_SAMESITE: Strict
+  maintenance:
+    cleanup:
+      enabled: true
+      schedule: "*/5 * * * *"
+      inactiveDays: "7"
+      batchSize: "100"
+      dryRun: "false"
+      backoffLimit: 1
+      successfulJobsHistoryLimit: 3
+      failedJobsHistoryLimit: 3
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi
   hpa:
     enabled: true
     minReplicas: 2
