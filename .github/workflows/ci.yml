@@ -8,12 +8,8 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
-  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  GAR_LOCATION: us-central1
-  GAR_REPOSITORY: quetxal
   IMAGE_TAG: ${{ github.sha }}
 
 jobs:
@@ -128,18 +124,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Auth GCP WIF
-        uses: google-github-actions/auth@v2
+      - name: Login to DockerHub
+        uses: docker/login-action@v3
         with:
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Setup gcloud
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Configure Docker
-        run: |
-          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Build and push
         uses: docker/build-push-action@v5
@@ -147,144 +139,53 @@ jobs:
           context: .
           file: src/${{ matrix.service }}/Dockerfile
           push: true
-          tags: us-central1-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
+          tags: |
+            docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
+            docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}:develop
 
-  deploy-staging:
-    name: Deploy Staging
+  deploy-local:
+    name: Deploy to self-hosted runner
     needs: build-push
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    runs-on: ubuntu-latest
-    env:
-      IMAGE_REPOSITORY: us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/quetxal
+    runs-on: self-hosted
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy VM3 (Data)
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            mkdir -p ~/quetxal/data/ddl
-            printf 'DB_USER=postgres\nDB_PASSWORD=%s\n' '${{ secrets.DB_PASSWORD }}' > ~/quetxal/data/.env
+      - name: Write .env
+        working-directory: deployment/local
+        run: |
+          printf 'IMAGE_REPOSITORY=docker.io/%s\nIMAGE_TAG=%s\nDB_PASSWORD=%s\nJWT_SECRET=%s\nSMTP_USER=%s\nSMTP_PASSWORD=%s\n' \
+            '${{ secrets.DOCKERHUB_USERNAME }}' \
+            '${{ env.IMAGE_TAG }}' \
+            '${{ secrets.DB_PASSWORD }}' \
+            '${{ secrets.JWT_SECRET }}' \
+            '${{ secrets.SMTP_USER }}' \
+            '${{ secrets.SMTP_PASSWORD }}' > .env
 
-      - name: Upload compose VM3
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm3-data/docker-compose.yml
-          target: /home/diego-cali/quetxal/data/
-          strip_components: 3
-          debug: true
+      - name: Pull images
+        working-directory: deployment/local
+        run: docker compose pull
 
-      - name: Upload DDL scripts VM3
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm3-data/ddl/
-          target: /home/diego-cali/quetxal/data/ddl/
-          strip_components: 4
-          debug: true
+      - name: Up stack
+        working-directory: deployment/local
+        run: docker compose up -d
 
-      - name: Pull and restart VM3
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            cd ~/quetxal/data
-            docker compose pull
-            docker compose up -d
-            sleep 10
-            docker compose ps
-
-      - name: Deploy VM2 (Business)
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM2_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            mkdir -p ~/quetxal/business
-            printf 'IMAGE_REPOSITORY=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nDB_PASSWORD=%s\nJWT_SECRET=%s\nSMTP_USER=%s\nSMTP_PASSWORD=%s\n' \
-              '${{ env.IMAGE_REPOSITORY }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' \
-              '${{ secrets.DB_PASSWORD }}' '${{ secrets.JWT_SECRET }}' '${{ secrets.SMTP_USER }}' '${{ secrets.SMTP_PASSWORD }}' \
-              > ~/quetxal/business/.env
-
-      - name: Upload compose VM2
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM2_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm2-business/docker-compose.yml
-          target: /home/diego-cali/quetxal/business/
-          strip_components: 3
-          debug: true
-
-      - name: Pull and restart VM2
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM2_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            cd ~/quetxal/business
-            docker compose pull
-            docker compose up -d
-            sleep 10
-            docker compose ps
-
-      - name: Deploy VM1 (Presentation)
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            mkdir -p ~/quetxal/presentation
-            printf 'IMAGE_REPOSITORY=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nVM3_PUBLIC_IP=%s\n' \
-              '${{ env.IMAGE_REPOSITORY }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' '${{ secrets.VM3_HOST }}' \
-              > ~/quetxal/presentation/.env
-
-      - name: Upload compose VM1
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm1-presentation/docker-compose.yml
-          target: /home/diego-cali/quetxal/presentation/
-          strip_components: 3
-          debug: true
-
-      - name: Pull and restart VM1
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            cd ~/quetxal/presentation
-            docker compose pull
-            docker compose up -d
-            sleep 5
-            docker compose ps
+      - name: Wait & status
+        working-directory: deployment/local
+        run: |
+          sleep 30
+          docker compose ps
 
       - name: Health check
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            echo "Checking API Gateway..."
-            curl -sf http://localhost:3000/health || echo "WARN: API Gateway not responding yet"
-            echo "Checking Frontend..."
-            curl -sf -o /dev/null -w "%{http_code}" http://localhost:80 || echo "WARN: Frontend not responding yet"
+        working-directory: deployment/local
+        run: |
+          for i in {1..30}; do
+            curl -sf http://localhost:3000/health && break || sleep 2
+          done
+          curl -sf -o /dev/null -w "client:%{http_code}\n" http://localhost:80
+
+      - name: Dump logs on failure
+        if: failure()
+        working-directory: deployment/local
+        run: docker compose logs --tail=200
