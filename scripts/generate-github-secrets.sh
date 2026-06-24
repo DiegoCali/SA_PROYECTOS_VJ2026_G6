@@ -43,7 +43,7 @@ set_secret() {
 }
 
 # Outputs de Terraform (todos vienen del apply de envs/dev).
-DB_VM_HOST=$(terraform output -raw db_vm_private_ip)
+DB_VM_HOST=$(terraform output -raw db_vm_public_ip)
 DB_VM_SSH_KEY=$(terraform output -raw db_vm_ssh_private_key)
 DB_PASSWORD=$(terraform output -raw db_password)
 GCP_CLUSTER=$(terraform output -raw gke_cluster_name)

@@ -1,0 +1,82 @@
+{
+  "backup_bucket_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "quetxal-db-backups"
+  },
+  "db_password": {
+    "sensitive": true,
+    "type": "string",
+    "value": "aYWpkzCb2hzhsGB1b9YtQZrZ"
+  },
+  "db_vm_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "quetxal-db-vm"
+  },
+  "db_vm_private_ip": {
+    "sensitive": false,
+    "type": "string",
+    "value": "10.30.0.2"
+  },
+  "db_vm_public_ip": {
+    "sensitive": false,
+    "type": "string",
+    "value": "34.10.47.238"
+  },
+  "db_vm_sa_email": {
+    "sensitive": false,
+    "type": "string",
+    "value": "quetxal-db-vm-sa@sa-proyecto-498704.iam.gserviceaccount.com"
+  },
+  "db_vm_ssh_private_key": {
+    "sensitive": true,
+    "type": "string",
+    "value": "-----BEGIN RSA PRIVATE KEY-----\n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\n-----END RSA PRIVATE KEY-----\n"
+  },
+  "gke_ca_cert": {
+    "sensitive": true,
+    "type": "string",
+    "value": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVMVENDQXBXZ0F3SUJBZ0lSQU16Tk1XaHk2TnRGMnFKUzZweHE2VVV3RFFZSktvWklodmNOQVFFTEJRQXcKTHpFdE1Dc0dBMVVFQXhNa01qTmtOalUyWm1ZdFlUSmtOeTAwTkRJeUxUaGlNell0WmpKa056UmpORGRoWmpnMgpNQ0FYRFRJMk1EWXlOREl5TXpReU5Gb1lEekl3TlRZd05qRTJNak16TkRJMFdqQXZNUzB3S3dZRFZRUURFeVF5Ck0yUTJOVFptWmkxaE1tUTNMVFEwTWpJdE9HSXpOaTFtTW1RM05HTTBOMkZtT0RZd2dnR2lNQTBHQ1NxR1NJYjMKRFFFQkFRVUFBNElCandBd2dnR0tBb0lCZ1FDdHR4Wk1GcXJZSGhBT2pxSWphNzZkRWxldHZQRG5OclhMN25xUgp0K29PaVEwWjdZdERSdzNZVFJwU0dJbVNuRzdpTWQrRXRlck5JdFB3MGlwWFFETmZJdUJGVmtnL3Z2cjFDOGpTCnU0SU5sZUNqRHVPVTNoZlhqaUNKWE1HckttYWlIa29xaWZhTlFXcGxZWmpPWWdsYjlMbEsxNE50end6ckV4ekMKdHlsa1JzWmJONW1IY0RFTExwWHN1T2xjZlEyM2hPaHlOZDBWbUtLdVI5cStNOXM1R292Q1BjbGJYZlhWRVB1ZwpTZVF4Z3FRaHErcnBQRlFPRWRkN2FvU3lmaFp3Q1FWUFF3TFRFelN0cXgrY3FmendXYVJBUGlJV29NcEVjbmpaCnlMUzJBSkU4cVBNdXBRcVNrcTJEOVNDaGFseXV4TFpCWkZ5M2NpNUZIaUlJcXNzd1ZTWnAyRTdDQWNFei9QdVoKWEVmOW9zbktzZ1lDL081R2tkSCtiMWczcHIwbkFIOGZPaFR3MkFYQmpIcEFIN0YzWHVUWk81b2xMbU9XVVUzOQowVmR5cjJTMFRXUk00YngwbXd2RHdXTmtsWUZIL2JuSDRrWlRYN285QnhrNmlQT0ZmbEd5VE5WUWVMNGNHeTd0CmtqOStmL01DeXB0KzgxNjNqMlp2M0tna3hoVUNBd0VBQWFOQ01FQXdEZ1lEVlIwUEFRSC9CQVFEQWdJRU1BOEcKQTFVZEV3RUIvd1FGTUFNQkFmOHdIUVlEVlIwT0JCWUVGRHhjZW43WVdHU0Z1N0hVZWNzbWEzOHhzN2RYTUEwRwpDU3FHU0liM0RRRUJDd1VBQTRJQmdRQnNPWmZ6ZGI0eXNWQ0pNblFvLzZadVNiNUVsWkE5ZGJTbUVGb2xCV3R6ClowNUMxQXRXcnFEb2o1cjU2cVFjdDZpTjRUMk9rbVF5akEremNqQ0ZTcG1LT3Zabksza3RSajZ0OEkzWnZhc1gKbXM1VStvTGlQWkQwY01KYjFuYU82RlRMUHpCWFNUWU9NUjFmRGhxUDErZFBqbUwwcm5jNTNYb09LZU00d1RucQpHMUZEN2wyeHEzRHVSL1NrOTIzWTVzUzBZb09aQXZIQlFUMjR4MTA2TDA1eWJMZG82WVR6cmVabXJCVkkxMmdMCk1Fc0ZnMWRSMXlVeXBzV3VQMzhYNElqbVNVeDFzUzhmN0pmL2FtZXUwSjRlL0tWZ3dEZWJVUVE3SEhSWFJPYmYKemYzdHF5RzZtM2R3NXp1WlgydmQ5aHdYenZzUGFDWlY0dlhKNEJwZTM1UUxtZEx2Z0kyZHpsd09rUmV2Nnd5OAptY2dObTcwREFJZjdOTG9tWlpadXRkUE9RMXhTdTRxY2tya2h2ZDlWQkxlVk5mK0lGa3lYTkdGT1NkS3hVM3IvCjFybWxHN0FSK1hsZEl3MkY0dmhXNFBUM2NFYjlFNXllb2dka0xlVDFhQlhTV29rTW5tcm9jVXBFUms4NnNPOHIKUGJVMG1JblpxUXk3TDFUUHpvUWVpTzA9Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K"
+  },
+  "gke_cluster_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "quetxal-gke"
+  },
+  "gke_endpoint": {
+    "sensitive": true,
+    "type": "string",
+    "value": "35.255.126.23"
+  },
+  "gke_location": {
+    "sensitive": false,
+    "type": "string",
+    "value": "us-central1-a"
+  },
+  "ingress_static_ip": {
+    "sensitive": false,
+    "type": "string",
+    "value": "136.119.182.149"
+  },
+  "subnet_compute_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "projects/sa-proyecto-498704/regions/us-central1/subnetworks/quetxal-subnet-compute"
+  },
+  "subnet_gke_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "projects/sa-proyecto-498704/regions/us-central1/subnetworks/quetxal-subnet-gke"
+  },
+  "tfstate_bucket_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "quetxal-tfstate"
+  },
+  "vpc_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "projects/sa-proyecto-498704/global/networks/quetxal-vpc"
+  }
+}

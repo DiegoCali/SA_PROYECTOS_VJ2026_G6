@@ -26,12 +26,9 @@ if ! terraform output -json >/dev/null 2>&1; then
   exit 1
 fi
 
-DB_VM_IP=$(terraform output -raw db_vm_private_ip)
-BASTION_IP=$(terraform output -raw bastion_public_ip)
+DB_VM_IP=$(terraform output -raw db_vm_public_ip)
 
-# Renderizar plantilla.
 sed -e "s|PLACEHOLDER_DB_VM_IP|${DB_VM_IP}|g" \
-    -e "s|PLACEHOLDER_BASTION_IP|${BASTION_IP}|g" \
     "${TEMPLATE}" > "${OUTPUT}"
 
 echo "Inventario generado en: ${OUTPUT}"

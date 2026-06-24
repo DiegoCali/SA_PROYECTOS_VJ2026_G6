@@ -79,7 +79,7 @@ terraform/
 ├── locals.tf               # Valores derivados
 ├── data.tf                 # Data sources (WIF, SA, project)
 ├── network/                # VPC, subredes, firewall, NAT
-├── compute/                # db-vm, bastion-vm, llaves SSH
+├── compute/                # db-vm, llaves SSH
 ├── gke/                    # Clúster GKE VPC-native
 ├── storage/                # Buckets (tfstate, backups)
 ├── envs/
@@ -170,8 +170,8 @@ Una vez finalizado el `apply`, validar cada recurso en la consola web.
 | `gke_endpoint` | API server del clúster | sí |
 | `gke_ca_cert` | Certificado del API server | sí |
 | `db_vm_private_ip` | IP privada de la VM de bases de datos | no |
+| `db_vm_public_ip` | IP pública de la db-vm (proyecto académico, sin bastion) | no |
 | `db_vm_ssh_private_key` | Llave SSH para Ansible (descargar y guardar en `~/.ssh/quetxal_gcp`) | **sí** |
-| `bastion_public_ip` | IP pública del bastion | no |
 | `db_password` | Password de las BDs PostgreSQL | **sí** |
 | `db_vm_sa_email` | Service account de la db-vm | no |
 | `backup_bucket_name` | Nombre del bucket de backups | no |

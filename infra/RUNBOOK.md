@@ -115,7 +115,7 @@ terraform output -raw db_password
 terraform output -raw gke_cluster_name
 terraform output -raw gke_endpoint
 terraform output -raw gke_ca_cert
-terraform output -raw bastion_public_ip
+terraform output -raw db_vm_public_ip
 terraform output -raw ingress_static_ip
 terraform output -raw backup_bucket_name
 ```
@@ -186,10 +186,7 @@ Output esperado:
 
 ```ini
 [db_servers]
-db-vm ansible_host=10.30.0.X
-
-[bastion]
-bastion-vm ansible_host=34.x.x.x
+db-vm ansible_host=34.x.x.x
 
 [db_servers:vars]
 ansible_user=ansible

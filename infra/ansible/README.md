@@ -113,8 +113,6 @@ ansible/
 
 ## Configuración paso a paso
 
-> A continuación se documenta el flujo completo. **Las capturas de pantalla se insertan en los bloques `<!-- CAPTURA -->` que el operador completará manualmente.**
-
 ### 1. Instalar dependencias locales
 
 ```bash
@@ -130,7 +128,7 @@ ansible-galaxy collection install -r requirements.yml
 cat inventories/production/hosts.ini
 ```
 
-El script lee `db_vm_private_ip` y `bastion_public_ip` desde el state de Terraform y genera `hosts.ini`.
+El script lee `db_vm_public_ip` desde el state de Terraform y genera `hosts.ini`.
 
 ### 3. Probar conectividad
 
@@ -139,7 +137,7 @@ ansible -i inventories/production/hosts.ini all -m ping
 ```
 
 <!-- CAPTURA: 01-ansible-ping.png -->
-> **Descripción:** terminal mostrando `ansible all -m ping` con respuesta `SUCCESS` y `"ping": "pong"` para `db-vm` y `bastion-vm`.
+![Ansible ping](./imgs/01-ansible-ping.png) 
 
 ### 4. Preparar la db-vm (paquetes base + Docker)
 

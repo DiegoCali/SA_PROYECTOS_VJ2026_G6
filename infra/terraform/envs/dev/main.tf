@@ -87,6 +87,10 @@ output "db_vm_private_ip" {
   value = module.compute.db_vm_private_ip
 }
 
+output "db_vm_public_ip" {
+  value = module.compute.db_vm_public_ip
+}
+
 output "db_vm_name" {
   value = module.compute.db_vm_name
 }
@@ -98,10 +102,6 @@ output "db_vm_sa_email" {
 output "db_vm_ssh_private_key" {
   value     = module.compute.db_vm_ssh_private_key
   sensitive = true
-}
-
-output "bastion_public_ip" {
-  value = module.compute.bastion_public_ip
 }
 
 output "db_password" {

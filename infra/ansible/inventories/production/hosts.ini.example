@@ -1,14 +1,7 @@
 [db_servers]
 db-vm ansible_host=PLACEHOLDER_DB_VM_IP
 
-[bastion]
-bastion-vm ansible_host=PLACEHOLDER_BASTION_IP
-
 [db_servers:vars]
 ansible_user=ansible
 ansible_ssh_private_key_file=~/.ssh/quetxal_gcp
 ansible_python_interpreter=/usr/bin/python3
-
-[all:vars]
-# Permitir SSH a través del bastion si no hay ruta directa a la IP privada de db-vm.
-# ansible_ssh_common_args=-o ProxyCommand="ssh -W %h:%p -i ~/.ssh/quetxal_gcp ansible@PLACEHOLDER_BASTION_IP"

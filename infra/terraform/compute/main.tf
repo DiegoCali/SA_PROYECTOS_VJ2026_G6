@@ -3,12 +3,6 @@ resource "tls_private_key" "db_vm" {
   rsa_bits  = 4096
 }
 
-resource "google_compute_address" "bastion_static" {
-  name         = "${var.name_prefix}-bastion-ip"
-  region       = var.region
-  address_type = "EXTERNAL"
-}
-
 resource "google_compute_address" "ingress_static" {
   name         = "${var.name_prefix}-ingress-ip"
   region       = var.region
@@ -38,7 +32,7 @@ resource "google_compute_instance" "db_vm" {
   network_interface {
     subnetwork = var.subnet_compute_self_link
 
-    # Sin IP pública; sale a internet por Cloud NAT.
+    # IP pública efímera — proyecto académico, sin bastion.
     access_config {}
   }
 
@@ -49,40 +43,6 @@ resource "google_compute_instance" "db_vm" {
   service_account {
     email  = google_service_account.db_vm.email
     scopes = ["https://www.googleapis.com/auth/cloud-platform"]
-  }
-
-  shielded_instance_config {
-    enable_secure_boot          = true
-    enable_vtpm                 = true
-    enable_integrity_monitoring = true
-  }
-}
-
-resource "google_compute_instance" "bastion" {
-  name         = "${var.name_prefix}-bastion"
-  machine_type = "e2-micro"
-  zone         = var.zone
-
-  tags = ["bastion", "ssh"]
-
-  boot_disk {
-    initialize_params {
-      image = "debian-cloud/debian-12"
-      size  = 20
-      type  = "pd-standard"
-    }
-  }
-
-  network_interface {
-    subnetwork = var.subnet_compute_self_link
-
-    access_config {
-      nat_ip = google_compute_address.bastion_static.address
-    }
-  }
-
-  metadata = {
-    ssh-keys = "ansible:${tls_private_key.db_vm.public_key_openssh}"
   }
 
   shielded_instance_config {

@@ -1,6 +1,7 @@
 resource "google_container_cluster" "primary" {
   name     = "${var.name_prefix}-gke"
   location = var.zone
+  deletion_protection = false
 
   # VPC-native (alias IPs) requerido para que los Pods tengan IPs de la VPC.
   networking_mode = "VPC_NATIVE"

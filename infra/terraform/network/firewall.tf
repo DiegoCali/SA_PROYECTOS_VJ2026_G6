@@ -1,5 +1,5 @@
-resource "google_compute_firewall" "allow_ssh_bastion" {
-  name    = "${var.name_prefix}-allow-ssh-bastion"
+resource "google_compute_firewall" "allow_ssh_db" {
+  name    = "${var.name_prefix}-allow-ssh-db"
   network = google_compute_network.main.name
 
   allow {
@@ -8,9 +8,9 @@ resource "google_compute_firewall" "allow_ssh_bastion" {
   }
 
   source_ranges = ["0.0.0.0/0"]
-  target_tags   = ["bastion"]
+  target_tags   = ["db-server"]
 
-  description = "SSH al bastion desde cualquier IP (proyecto académico)"
+  description = "SSH público a db-vm (proyecto académico, sin bastion)"
 }
 
 resource "google_compute_firewall" "allow_gke_to_dbs" {
@@ -27,21 +27,6 @@ resource "google_compute_firewall" "allow_gke_to_dbs" {
   target_tags   = ["db-server"]
 
   description = "PostgreSQL desde pods de GKE hacia db-vm"
-}
-
-resource "google_compute_firewall" "allow_intra_vpc_ssh" {
-  name    = "${var.name_prefix}-allow-intra-vpc-ssh"
-  network = google_compute_network.main.name
-
-  allow {
-    protocol = "tcp"
-    ports    = ["22"]
-  }
-
-  source_ranges = ["10.30.0.0/24", "10.10.0.0/20"]
-  target_tags   = ["db-server"]
-
-  description = "SSH intra-VPC a db-vm (desde bastion y subred GKE)"
 }
 
 resource "google_compute_firewall" "allow_health_checks" {
