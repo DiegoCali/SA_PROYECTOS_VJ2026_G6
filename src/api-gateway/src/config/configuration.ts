@@ -1,4 +1,4 @@
-eexport default () => ({
+export default () => ({
   authService: {
     host: process.env.AUTH_SERVICE_HOST || 'localhost',
     port: parseInt(process.env.AUTH_SERVICE_PORT, 10) || 50051,
