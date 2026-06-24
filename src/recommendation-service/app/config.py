@@ -12,7 +12,7 @@ class Settings:
     db_password: str = os.getenv("DB_PASSWORD", "password")
     db_name: str = os.getenv("DB_NAME", "recommendation_service_db")
     grpc_host: str = os.getenv("GRPC_HOST", "0.0.0.0")
-    grpc_port: int = int(os.getenv("GRPC_PORT", os.getenv("PORT", "50058")))
+    grpc_port: int = int(os.getenv("GRPC_PORT", os.getenv("PORT", "50059")))
 
     history_service_host: str = os.getenv("HISTORY_SERVICE_HOST", "history-service")
     history_service_port: int = int(os.getenv("HISTORY_SERVICE_PORT", "50057"))

@@ -133,7 +133,7 @@ Donde `U` contiene los pesos acumulados por genero y `C` es un vector binario (1
 ### Comunicacion entre Servicios
 
 ```
-Frontend (React) ──REST──> API Gateway (NestJS :3000) ──gRPC──> recommendation-service (Python :50058)
+Frontend (React) ──REST──> API Gateway (NestJS :3000) ──gRPC──> recommendation-service (Python :50059)
                                                                       │
                                       ┌─────────────────────────────────┼─────────────────────────────────┐
                                       │                                 │                                 │
@@ -187,7 +187,7 @@ message GetRecommendationsResponse {
 | recommendation-service | rating-service:50055 | `ListProfileRatings` | Obtener todas las calificaciones del perfil |
 | recommendation-service | catalog-service:50053 | `GetContentDetail` | Obtener generos de un contenido |
 | recommendation-service | catalog-service:50053 | `SearchContent` | Buscar contenidos por genero |
-| API Gateway | recommendation-service:50058 | `GetRecommendations` | Solicitar recomendaciones |
+| API Gateway | recommendation-service:50059 | `GetRecommendations` | Solicitar recomendaciones |
 
 ---
 

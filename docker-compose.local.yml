@@ -20,7 +20,7 @@ services:
       - HISTORY_SERVICE_HOST=history-service
       - HISTORY_SERVICE_PORT=50057
       - RECOMMENDATION_SERVICE_HOST=recommendation-service
-      - RECOMMENDATION_SERVICE_PORT=50058
+      - RECOMMENDATION_SERVICE_PORT=50059
     depends_on:
       - auth-service
       - subscription-service
@@ -178,13 +178,13 @@ services:
       context: .
       dockerfile: src/recommendation-service/Dockerfile
     ports:
-      - "50058:50058"
+      - "50059:50059"
     env_file: ./src/recommendation-service/.env.example
     environment:
       - DB_HOST=recommendation-service-db
       - DB_PORT=5432
       - GRPC_HOST=0.0.0.0
-      - GRPC_PORT=50058
+      - GRPC_PORT=50059
       - HISTORY_SERVICE_HOST=history-service
       - HISTORY_SERVICE_PORT=50057
       - RATING_SERVICE_HOST=rating-service

@@ -25,7 +25,7 @@ export default () => ({
   },
   recommendationService: {
     host: process.env.RECOMMENDATION_SERVICE_HOST || 'localhost',
-    port: parseInt(process.env.RECOMMENDATION_SERVICE_PORT, 10) || 50058,
+    port: parseInt(process.env.RECOMMENDATION_SERVICE_PORT, 10) || 50059,
   },
   http: {
     port: parseInt(process.env.HTTP_PORT, 10) || 3000,
