@@ -49,6 +49,9 @@ export const API_ROUTES = {
     multipleRates: "/api/fx-service/multiple-rates",
     convert: "/api/fx-service/convert",
   },
+  download: {
+    proxy: (url: string) => `/api/download/proxy?url=${encodeURIComponent(url)}`,
+  },
 } as const
 
 export function buildApiUrl(path: string) {
