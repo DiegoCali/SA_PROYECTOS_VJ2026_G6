@@ -14,6 +14,7 @@ COPY src/protobufs/catalog_service.proto src/proto/catalog_service.proto
 COPY src/protobufs/history_service.proto src/proto/history_service.proto
 COPY src/protobufs/recommendation.proto src/proto/recommendation.proto
 COPY src/protobufs/auth-service-notification-service/notification.proto src/proto/notification.proto
+COPY src/protobufs/watch-party.proto src/proto/watch-party.proto
 
 RUN npm run build
 
