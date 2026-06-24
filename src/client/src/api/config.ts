@@ -43,6 +43,7 @@ export const API_ROUTES = {
     progress: (contentId: string) => `/api/history/progress/${contentId}`,
     recent: "/api/history/recent",
   },
+  recommendations: "/api/recommendations",
   fx: {
     exchangeRate: (from: string, to: string) =>
       `/api/fx-service/exchange-rate/${from}/${to}`,

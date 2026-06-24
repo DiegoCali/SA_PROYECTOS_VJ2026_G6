@@ -1,4 +1,4 @@
-export default () => ({
+eexport default () => ({
   authService: {
     host: process.env.AUTH_SERVICE_HOST || 'localhost',
     port: parseInt(process.env.AUTH_SERVICE_PORT, 10) || 50051,
@@ -22,6 +22,10 @@ export default () => ({
   fxService: {
     host: process.env.FX_SERVICE_HOST || 'localhost',
     port: parseInt(process.env.FX_SERVICE_PORT, 10) || 50056,
+  },
+  recommendationService: {
+    host: process.env.RECOMMENDATION_SERVICE_HOST || 'localhost',
+    port: parseInt(process.env.RECOMMENDATION_SERVICE_PORT, 10) || 50059,
   },
   notificationService: {
     host: process.env.NOTIFICATION_SERVICE_HOST || 'localhost',

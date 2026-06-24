@@ -44,6 +44,17 @@ class RatingGrpcService(rating_pb2_grpc.RatingServiceServicer):
         except ValueError as error:
             return rating_pb2.RatingResponse(success=False, error_message=str(error))
 
+    def ListProfileRatings(self, request, context):  # noqa: N802
+        try:
+            ratings = self._service.list_profile_ratings(request.profile_id)
+            return rating_pb2.ListProfileRatingsResponse(
+                success=True,
+                ratings=[self._build_rating_record(r) for r in ratings],
+                error_message="",
+            )
+        except ValueError as error:
+            return rating_pb2.ListProfileRatingsResponse(success=False, error_message=str(error))
+
     def GetContentSummary(self, request, context):  # noqa: N802
         try:
             summary = self._service.get_content_summary(request.content_id)

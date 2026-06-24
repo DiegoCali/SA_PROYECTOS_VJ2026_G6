@@ -5,6 +5,7 @@ package rating;
 service RatingService {
   rpc UpsertRating (UpsertRatingRequest) returns (RatingResponse);
   rpc GetProfileRating (GetProfileRatingRequest) returns (RatingResponse);
+  rpc ListProfileRatings (ListProfileRatingsRequest) returns (ListProfileRatingsResponse);
   rpc GetContentSummary (GetContentSummaryRequest) returns (ContentSummaryResponse);
   rpc GetContentSummaries (GetContentSummariesRequest) returns (ContentSummariesResponse);
   rpc DeleteRating (DeleteRatingRequest) returns (OperationResponse);
@@ -33,6 +34,16 @@ message UpsertRatingRequest {
 message GetProfileRatingRequest {
   string profile_id = 1;
   string content_id = 2;
+}
+
+message ListProfileRatingsRequest {
+  string profile_id = 1;
+}
+
+message ListProfileRatingsResponse {
+  bool success = 1;
+  repeated RatingRecord ratings = 2;
+  string error_message = 3;
 }
 
 message GetContentSummaryRequest {

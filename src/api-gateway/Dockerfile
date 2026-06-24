@@ -12,6 +12,7 @@ COPY src/protobufs/auth-service-subscription-service/subscription.proto src/prot
 COPY src/protobufs/rating.proto src/proto/rating.proto
 COPY src/protobufs/catalog_service.proto src/proto/catalog_service.proto
 COPY src/protobufs/history_service.proto src/proto/history_service.proto
+COPY src/protobufs/recommendation.proto src/proto/recommendation.proto
 COPY src/protobufs/auth-service-notification-service/notification.proto src/proto/notification.proto
 
 RUN npm run build
