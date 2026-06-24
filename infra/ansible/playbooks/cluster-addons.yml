@@ -1,0 +1,7 @@
+---
+- name: Instalar NGINX Ingress Controller y cert-manager en GKE
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - role: gke_addons

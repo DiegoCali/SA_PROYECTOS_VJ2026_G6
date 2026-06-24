@@ -1,0 +1,8 @@
+---
+- name: Reiniciar stack PostgreSQL
+  community.docker.docker_compose_v2:
+    project_src: "{{ postgres.data_root }}"
+    state: present
+    pull: missing
+    remove_orphans: true
+  become: true

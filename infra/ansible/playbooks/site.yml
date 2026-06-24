@@ -1,0 +1,17 @@
+---
+# Orquestador: ejecuta todos los playbooks en orden.
+# Para un run completo: ansible-playbook -i inventories/production/hosts.ini playbooks/site.yml
+- name: "00 - Bootstrap: paquetes base + Docker"
+  ansible.builtin.import_playbook: bootstrap.yml
+
+- name: "01 - Levantar stack de PostgreSQL"
+  ansible.builtin.import_playbook: db-stack.yml
+
+- name: "02 - Asegurar la pila: usuarios, DDL, triggers, backups"
+  ansible.builtin.import_playbook: db-secure.yml
+
+- name: "03 - Instalar addons del clúster (NGINX, cert-manager)"
+  ansible.builtin.import_playbook: cluster-addons.yml
+
+- name: "04 - Verificación final"
+  ansible.builtin.import_playbook: verify.yml

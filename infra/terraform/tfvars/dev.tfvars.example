@@ -1,0 +1,9 @@
+project_id        = "sa-proyecto-498704"
+region            = "us-central1"
+zone              = "us-central1-a"
+name_prefix       = "quetxal"
+operator_public_ip = "0.0.0.0"  # REEMPLAZAR con tu IP real (curl ifconfig.me)
+
+# WIF y SA existentes — provistos por el equipo, NO crear.
+wif_provider = "projects/sa-proyecto-498704/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
+wif_sa_email = "github-actions@sa-proyecto-498704.iam.gserviceaccount.com"

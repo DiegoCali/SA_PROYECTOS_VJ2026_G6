@@ -36,6 +36,3 @@ dependencies:
   - name: nginx-ingress
     version: 2.0.0
     condition: nginx-ingress.enabled
-  - name: postgresql
-    version: 2.0.0
-    condition: postgresql.enabled

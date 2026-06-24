@@ -1,6 +1,0 @@
-apiVersion: v2
-name: postgresql
-description: PostgreSQL databases for Quetxal TV
-type: application
-version: 2.0.0
-appVersion: "2.0.0"

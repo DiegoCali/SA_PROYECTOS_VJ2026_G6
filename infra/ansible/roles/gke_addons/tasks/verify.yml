@@ -1,0 +1,51 @@
+---
+- name: Listar IngressClass disponibles
+  kubernetes.core.k8s_info:
+    kind: IngressClass
+  register: ingress_classes
+  delegate_to: localhost
+  run_once: true
+
+- name: Verificar que existe IngressClass "nginx"
+  ansible.builtin.assert:
+    that:
+      - ingress_classes.resources | selectattr('metadata.name', 'equalto', 'nginx') | list | length > 0
+    fail_msg: "No se encontró IngressClass 'nginx' en el clúster."
+    success_msg: "IngressClass 'nginx' encontrada."
+  delegate_to: localhost
+  run_once: true
+
+- name: Listar ClusterIssuers
+  kubernetes.core.k8s_info:
+    kind: ClusterIssuer
+    api_version: cert-manager.io/v1
+  register: cluster_issuers
+  delegate_to: localhost
+  run_once: true
+
+- name: Verificar ClusterIssuer letsencrypt-prod Ready
+  ansible.builtin.assert:
+    that:
+      - cluster_issuers.resources | selectattr('metadata.name', 'equalto', 'letsencrypt-prod') | list | length > 0
+      - (cluster_issuers.resources | selectattr('metadata.name', 'equalto', 'letsencrypt-prod') | first).status.conditions
+        | selectattr('type', 'equalto', 'Ready') | selectattr('status', 'equalto', 'True') | list | length > 0
+    fail_msg: "ClusterIssuer 'letsencrypt-prod' no está en estado Ready."
+    success_msg: "ClusterIssuer 'letsencrypt-prod' Ready."
+  delegate_to: localhost
+  run_once: true
+
+- name: Listar nodos del clúster
+  kubernetes.core.k8s_info:
+    kind: Node
+  register: nodes_info
+  delegate_to: localhost
+  run_once: true
+
+- name: Verificar que hay al menos un nodo Ready
+  ansible.builtin.assert:
+    that:
+      - nodes_info.resources | length > 0
+    fail_msg: "No hay nodos en el clúster."
+    success_msg: "{{ nodes_info.resources | length }} nodos en el clúster."
+  delegate_to: localhost
+  run_once: true

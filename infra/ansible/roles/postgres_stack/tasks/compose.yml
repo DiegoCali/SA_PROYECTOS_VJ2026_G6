@@ -1,0 +1,47 @@
+---
+- name: Crear directorio para datos de PostgreSQL
+  ansible.builtin.file:
+    path: "{{ postgres.data_root }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Crear subdirectorios para cada BD
+  ansible.builtin.file:
+    path: "{{ postgres.data_root }}/{{ item.name }}"
+    state: directory
+    mode: "0700"
+    owner: "999"
+    group: "999"
+  loop: "{{ postgres.services }}"
+  become: true
+
+- name: Renderizar docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ postgres.data_root }}/docker-compose.yml"
+    mode: "0600"
+  become: true
+  notify: Reiniciar stack PostgreSQL
+
+- name: Renderizar .env con secrets
+  ansible.builtin.template:
+    src: .env.j2
+    dest: "{{ postgres.data_root }}/.env"
+    mode: "0600"
+  become: true
+  notify: Reiniciar stack PostgreSQL
+
+- name: Renderizar pg_hba.conf adicional para CIDR de GKE
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "{{ postgres.data_root }}/pg_hba.conf"
+    mode: "0644"
+  become: true
+
+- name: Levantar stack de PostgreSQL
+  community.docker.docker_compose_v2:
+    project_src: "{{ postgres.data_root }}"
+    state: present
+    pull: missing
+  become: true
