@@ -7,6 +7,7 @@ import { SubscriptionClientModule } from './subscription-client/subscription-cli
 import { RatingClientModule } from './rating-client/rating-client.module';
 import { CatalogClientModule } from './catalog-client/catalog-client.module.js';
 import { HistoryClientModule } from './history-client/history-client.module.js';
+import { RecommendationClientModule } from './recommendation-client/recommendation-client.module';
 import { HealthModule } from './health/health.module';
 
 @Module({
@@ -21,6 +22,7 @@ import { HealthModule } from './health/health.module';
     RatingClientModule,
     CatalogClientModule,
     HistoryClientModule,
+    RecommendationClientModule,
     HealthModule,
   ],
 })

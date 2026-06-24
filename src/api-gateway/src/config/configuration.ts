@@ -23,6 +23,10 @@ export default () => ({
     host: process.env.FX_SERVICE_HOST || 'localhost',
     port: parseInt(process.env.FX_SERVICE_PORT, 10) || 50056,
   },
+  recommendationService: {
+    host: process.env.RECOMMENDATION_SERVICE_HOST || 'localhost',
+    port: parseInt(process.env.RECOMMENDATION_SERVICE_PORT, 10) || 50058,
+  },
   http: {
     port: parseInt(process.env.HTTP_PORT, 10) || 3000,
   },

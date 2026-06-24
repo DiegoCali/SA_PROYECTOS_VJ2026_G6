@@ -19,12 +19,15 @@ services:
       - CATALOG_SERVICE_PORT=50053
       - HISTORY_SERVICE_HOST=history-service
       - HISTORY_SERVICE_PORT=50057
+      - RECOMMENDATION_SERVICE_HOST=recommendation-service
+      - RECOMMENDATION_SERVICE_PORT=50058
     depends_on:
       - auth-service
       - subscription-service
       - rating-service
       - catalog-service
       - history-service
+      - recommendation-service
 
   auth-service:
     build:
@@ -164,6 +167,47 @@ services:
       POSTGRES_DB: history_service_db
     volumes:
       - ./src/history-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  recommendation-service:
+    build:
+      context: .
+      dockerfile: src/recommendation-service/Dockerfile
+    ports:
+      - "50058:50058"
+    env_file: ./src/recommendation-service/.env.example
+    environment:
+      - DB_HOST=recommendation-service-db
+      - DB_PORT=5432
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50058
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
+      - RATING_SERVICE_HOST=rating-service
+      - RATING_SERVICE_PORT=50055
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
+    depends_on:
+      recommendation-service-db:
+        condition: service_healthy
+      history-service:
+        condition: service_started
+      rating-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+  recommendation-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: recommendation_service_db
+    volumes:
+      - ./src/recommendation-service/ddl:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
