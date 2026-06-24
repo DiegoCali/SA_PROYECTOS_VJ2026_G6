@@ -101,7 +101,7 @@ gcloud config set project sa-proyecto-498704
 ```
 
 <!-- CAPTURA: 00-gcloud-auth.png -->
-> **Descripción de la captura:** terminal mostrando `gcloud auth application-default login` y la URL de autorización, o la confirmación de credenciales configuradas.
+![Autenticación con gcloud](./imgs/00-gcloud-auth.png)
 
 ### 2. Bootstrap: crear el bucket para el tfstate
 
@@ -112,9 +112,6 @@ cd infra/terraform/envs/bootstrap
 terraform init
 terraform apply
 ```
-
-<!-- CAPTURA: 01-bootstrap-tfstate.png -->
-> **Descripción:** terminal con `terraform apply` mostrando `Apply complete! Resources: 1 added, 0 changed, 0 destroyed.` y el bucket `quetxal-tfstate` listado en la consola GCP.
 
 ### 3. Migración a remote state y apply del entorno dev
 
@@ -128,57 +125,39 @@ terraform apply -var-file=../../tfvars/dev.tfvars
 ```
 
 <!-- CAPTURA: 02-terraform-init-backend-gcs.png -->
-> **Descripción:** terminal con `terraform init` mostrando la inicialización del backend GCS y el mensaje de migración de state.
+![Terminal mostrando `terraform init` con backend GCS](./imgs/02-terraform-init-backend-gcs.png)
 
 <!-- CAPTURA: 03-terraform-plan.png -->
-> **Descripción:** terminal con `terraform plan` mostrando el diff completo: VPC, subredes, firewall, NAT, db-vm, bastion-vm, GKE, buckets, IAM.
+![Terminal mostrando `terraform plan`](./imgs/03-terraform-plan.png)
 
 <!-- CAPTURA: 04-terraform-apply.png -->
-> **Descripción:** terminal con `terraform apply` mostrando `Apply complete!` con todos los recursos creados (N added).
+![Terminal mostrando `terraform apply`](./imgs/04-terraform-apply.png)
 
 ### 4. Verificación en consola GCP
 
 Una vez finalizado el `apply`, validar cada recurso en la consola web.
 
 <!-- CAPTURA: 05-gcp-vpc.png -->
-> **Descripción:** consola GCP → VPC network → lista de redes, mostrando `quetxal-vpc` en modo custom.
+![Consola GCP → VPC network → VPCs, mostrando `vpc-quetxal`](./imgs/05-gcp-vpc.png)
 
 <!-- CAPTURA: 06-gcp-subnets.png -->
-> **Descripción:** consola GCP → VPC network → Subnets, mostrando `subnet-gke` con su secondary range para pods (`gke-pods`) y services (`gke-services`), y `subnet-compute`.
-
+![Consola GCP → VPC network → Subnets, mostrando `subnet-gke` y `subnet-compute`](./imgs/06-gcp-subnets.png)
+      
 <!-- CAPTURA: 07-gcp-firewall.png -->
-> **Descripción:** consola GCP → VPC network → Firewall, mostrando las reglas `allow-ssh-bastion`, `allow-gke-to-dbs`, `allow-intra-vpc`, `allow-health-checks`.
+![Consola GCP → VPC network → Firewall, mostrando reglas de acceso a `subnet-compute`](./imgs/07-gcp-firewall.png)
 
 <!-- CAPTURA: 08-gcp-nat.png -->
-> **Descripción:** consola GCP → Network services → Cloud NAT, mostrando el router y NAT configurados para `subnet-compute`.
+![Consola GCP → VPC network → Cloud NAT, mostrando `nat-quetxal`](./imgs/08-gcp-nat.png)
 
 <!-- CAPTURA: 09-gcp-gke.png -->
-> **Descripción:** consola GCP → Kubernetes Engine → Clusters, mostrando el nuevo clúster con VPC-native, Workload Identity habilitado, private nodes.
+![Consola GCP → Kubernetes Engine → Clusters, mostrando el nuevo clúster con VPC-native, Workload Identity habilitado, private nodes.](./imgs/09-gcp-gke.png)
 
 <!-- CAPTURA: 10-gcp-vm-db.png -->
-> **Descripción:** consola GCP → Compute Engine → VM instances, mostrando `db-vm` (e2-medium) con IP privada, sin IP pública externa.
+![Consola GCP → Compute Engine → VM instances, mostrando `db-vm` (e2-medium) con IP privada, sin IP pública externa.](./imgs/10-gcp-vm-db.png)
 
-<!-- CAPTURA: 11-gcp-vm-bastion.png -->
-> **Descripción:** consola GCP → Compute Engine → VM instances, mostrando `bastion-vm` (e2-micro) con IP pública estática.
 
-<!-- CAPTURA: 12-gcp-buckets.png -->
-> **Descripción:** consola GCP → Cloud Storage → Buckets, mostrando `quetxal-tfstate` y `quetxal-db-backups`.
-
-### 5. Disaster recovery (prueba de remote state)
-
-Para demostrar que el state remoto permite operar desde otra PC:
-
-```bash
-# En una segunda PC con gcloud + terraform + acceso al bucket:
-gcloud auth application-default login
-cd infra/terraform/envs/dev
-terraform init -backend-config="bucket=quetxal-tfstate"
-terraform plan
-# El plan debe mostrar "No changes" si nada ha cambiado desde el último apply.
-```
-
-<!-- CAPTURA: 13-disaster-recovery-test.png -->
-> **Descripción:** terminal de una segunda PC mostrando `terraform plan` con "No changes. Infrastructure is up-to-date." — evidencia de que el state remoto funciona y no depende de la PC original.
+<!-- CAPTURA: 11-gcp-buckets.png -->
+![Consola GCP → Cloud Storage → Buckets, mostrando `quetxal-tfstate` y `quetxal-backups`](./imgs/11-gcp-buckets.png)
 
 ## Outputs
 
@@ -206,13 +185,3 @@ terraform output db_vm_private_ip
 terraform output -raw db_vm_ssh_private_key > ~/.ssh/quetxal_gcp
 chmod 600 ~/.ssh/quetxal_gcp
 ```
-
-## Buenas prácticas aplicadas
-
-- **Remote state** con versioning y locking (GCS).
-- **Variables sensibles** marcadas con `sensitive = true`.
-- **Outputs sensibles** solo accesibles con `terraform output -raw`.
-- **Sin secretos en tfvars** — `dbPassword` se genera con `random_password` y se persiste en el state (cifrado en el bucket).
-- **Separación por entornos** (`bootstrap/`, `dev/`, futura `prod/`).
-- **Nomenclatura consistente** vía `local.name_prefix`.
-- **Etiquetas (`labels`)** en todos los recursos para costeo y organización.

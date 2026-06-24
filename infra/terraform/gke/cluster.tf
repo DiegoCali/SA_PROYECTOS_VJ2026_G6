@@ -54,6 +54,11 @@ resource "google_container_cluster" "primary" {
     }
   }
 
+  # initial_node_count es requerido por la API cuando los node pools se
+  # administran por separado (google_container_node_pool). El pool real
+  # se crea abajo; este valor solo satisface la API.
+  initial_node_count = 1
+
   logging_config {
     enable_components = ["SYSTEM_COMPONENTS", "WORKLOADS"]
   }
