@@ -29,6 +29,34 @@ Tablas internas:
 
 La suscripción de la cuenta pertenece al servicio de planes y suscripciones. Auth la consulta por gRPC para validar que la cuenta pueda crear perfiles, pero no guarda tablas de suscripción propias.
 
+## Mantenimiento programado de cuentas inactivas
+
+El servicio incluye un proceso de mantenimiento para purgar permanentemente cuentas de usuario inactivas. La tarea se ejecuta en Kubernetes como `CronJob` usando la misma imagen de `auth-service` y el comando:
+
+```bash
+node dist/maintenance/run-inactive-user-cleanup.js
+```
+
+La depuración llama la función PostgreSQL `purgar_usuarios_inactivos(p_inactive_days, p_batch_size, p_dry_run)`. La función elimina cuentas con `rol <> 'ADMIN'`, estado `ACTIVO` o `INACTIVO`, y última actividad mayor al umbral configurado. La última actividad se calcula con `MAX(sesiones_usuario.create_at)`; si la cuenta nunca inició sesión, se usa `usuarios.create_at`. Al ejecutar `DELETE FROM usuarios`, PostgreSQL elimina por cascada las sesiones, perfiles y auditorías locales relacionadas.
+
+Variables:
+
+| Variable | Valor base | Uso |
+|---|---:|---|
+| `AUTH_CLEANUP_INACTIVE_DAYS` | `7` | Días sin actividad requeridos para purgar la cuenta. |
+| `AUTH_CLEANUP_BATCH_SIZE` | `100` | Máximo de cuentas eliminadas por ejecución. |
+| `AUTH_CLEANUP_DRY_RUN` | `false` | Si es `true`, reporta candidatos sin eliminar. |
+
+Verificación rápida:
+
+```sql
+SELECT id, correo, estado, create_at
+FROM usuarios
+WHERE correo = 'usuario-inactivo@example.com';
+```
+
+Si el cronjob purgó la cuenta, la consulta no debe retornar filas.
+
 ## Ejecución
 ```bash
 docker-compose up -d

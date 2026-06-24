@@ -195,6 +195,7 @@ La suscripción se maneja a nivel de cuenta, no por perfil. Por eso el diagrama 
 | CDU01.14 | Validar límite de perfiles | CDU01.6 |
 | CDU01.15 | Validar pertenencia de perfil | CDU01.7, CDU01.8 |
 | CDU01.16 | Activar perfil en sesión | CDU01.8 |
+| CDU01.17 | Depurar cuentas inactivas | CronJob de mantenimiento |
 
 ## Subcasos: tablas individuales
 
@@ -301,6 +302,19 @@ La suscripción se maneja a nivel de cuenta, no por perfil. Por eso el diagrama 
 | Flujos alternos | Perfil inválido → 400/404; error de persistencia → 5xx. |
 | Reglas de negocio | Historial, preferencias y calificaciones se aíslan por `profile_id`. |
 | Seguridad | Propagar `profile_id` en claims firmados o headers internos; validar ownership en backend por cada request si procede. |
+
+### CDU01.17 — Depurar cuentas inactivas
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Eliminar permanentemente cuentas de usuario sin actividad reciente mediante una tarea programada. |
+| Actores | `CronJob` de Kubernetes; `auth-service`; PostgreSQL. |
+| Precondiciones | La cuenta no es `ADMIN` y su última sesión, o su fecha de creación si nunca inició sesión, supera el umbral configurado. |
+| Postcondiciones | La cuenta se elimina de `usuarios`; las sesiones, perfiles y auditorías locales asociadas se eliminan por cascada. |
+| Flujo principal | 1. Kubernetes ejecuta el `CronJob` de mantenimiento.<br>2. El script llama la función `purgar_usuarios_inactivos` en la base de datos de `auth-service`.<br>3. PostgreSQL selecciona y elimina permanentemente los candidatos por lote.<br>4. El job escribe en logs el umbral, candidatos y eliminados. |
+| Flujos alternos | Sin candidatos → termina sin cambios; `AUTH_CLEANUP_DRY_RUN=true` → reporta candidatos sin eliminar; error de BD → rollback y job fallido. |
+| Reglas de negocio | Los usuarios `ADMIN` nunca se purgan. La ventana por defecto es de 7 días y se configura con `AUTH_CLEANUP_INACTIVE_DAYS`. |
+| Seguridad | La tarea no expone endpoints públicos, usa los mismos `ConfigMap`/`Secret` del `auth-service` y encapsula la consulta/eliminación en función de base de datos. |
 
 ## Caso externo incluido
 
