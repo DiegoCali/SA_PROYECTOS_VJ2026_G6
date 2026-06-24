@@ -1,4 +1,11 @@
-import { Controller, Get, Param, Query, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { FxClientService } from '../services/fx-client.service';
 
 @Controller('fx-service')
@@ -6,10 +13,7 @@ export class FxClientController {
   constructor(private readonly fxClientService: FxClientService) {}
 
   @Get('exchange-rate/:from/:to')
-  async getExchangeRate(
-    @Param('from') from: string,
-    @Param('to') to: string,
-  ) {
+  async getExchangeRate(@Param('from') from: string, @Param('to') to: string) {
     try {
       return await this.fxClientService.getExchangeRate(from, to);
     } catch (err: any) {
@@ -32,7 +36,10 @@ export class FxClientController {
       );
     }
 
-    const targetList = targets.split(',').map((t) => t.trim()).filter(Boolean);
+    const targetList = targets
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
 
     if (targetList.length === 0) {
       throw new HttpException(

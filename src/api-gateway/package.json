@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../protobufs/fx_service.proto','src/proto/fx_service.proto');fs.copyFileSync('../protobufs/auth.proto','src/proto/auth.proto');fs.copyFileSync('../protobufs/auth-service-subscription-service/subscription.proto','src/proto/subscription.proto');fs.copyFileSync('../protobufs/rating.proto','src/proto/rating.proto');fs.copyFileSync('../protobufs/catalog_service.proto','src/proto/catalog_service.proto');fs.copyFileSync('../protobufs/history_service.proto','src/proto/history_service.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
+    "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../protobufs/fx_service.proto','src/proto/fx_service.proto');fs.copyFileSync('../protobufs/auth.proto','src/proto/auth.proto');fs.copyFileSync('../protobufs/auth-service-subscription-service/subscription.proto','src/proto/subscription.proto');fs.copyFileSync('../protobufs/rating.proto','src/proto/rating.proto');fs.copyFileSync('../protobufs/catalog_service.proto','src/proto/catalog_service.proto');fs.copyFileSync('../protobufs/history_service.proto','src/proto/history_service.proto');fs.copyFileSync('../protobufs/auth-service-notification-service/notification.proto','src/proto/notification.proto');fs.copyFileSync('../protobufs/watch-party.proto','src/proto/watch-party.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
     "prebuild": "npm run sync:proto",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -24,6 +24,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1068.0",
+    "@aws-sdk/lib-storage": "^3.1068.0",
     "@grpc/grpc-js": "^1.14.4",
     "@grpc/proto-loader": "^0.8.1",
     "@nestjs/common": "^11.0.1",
@@ -31,8 +33,13 @@
     "@nestjs/core": "^11.0.1",
     "@nestjs/microservices": "^11.1.24",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/platform-socket.io": "^11.0.1",
+    "@nestjs/schedule": "^6.1.3",
+    "@nestjs/websockets": "^11.0.1",
+    "multer": "^2.1.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "socket.io": "^4.8.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -42,6 +49,7 @@
     "@nestjs/testing": "^11.0.1",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
+    "@types/multer": "^2.1.0",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "eslint": "^9.18.0",

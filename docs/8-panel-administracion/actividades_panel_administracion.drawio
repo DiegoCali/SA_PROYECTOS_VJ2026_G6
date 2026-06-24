@@ -1,0 +1,234 @@
+<mxfile host="65bd71144e">
+    <diagram id="cdu08-panel-admin-actividad" name="Diagrama de Actividad">
+        <mxGraphModel dx="1035" dy="606" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2220" pageHeight="1600" background="#ffffff" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="Diagrama de actividad - CDU08 Panel de Administracion" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontStyle=1;fontSize=20;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                    <mxGeometry x="460" y="20" width="1300" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-admin" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="90" width="300" height="1450" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-front" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="90" width="300" height="1450" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-gateway" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="640" y="90" width="300" height="1450" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-auth" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="940" y="90" width="260" height="1450" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-storage" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1200" y="90" width="340" height="1450" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-catalog" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1540" y="90" width="360" height="1450" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-reports" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1900" y="90" width="280" height="1450" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-admin" value="Administrador" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="90" width="300" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-front" value="Frontend Admin" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="90" width="300" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-gateway" value="API Gateway&lt;br&gt;AdminController / UploadController" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="640" y="90" width="300" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-auth" value="Auth Service&lt;br&gt;ValidateToken" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="940" y="90" width="260" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-storage" value="StorageService / GCS-MinIO" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1200" y="90" width="340" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-catalog" value="Catalog Service / PostgreSQL" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1540" y="90" width="360" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-reports" value="Reportes&lt;br&gt;CSV / PDF" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1900" y="90" width="280" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="start" value="" style="ellipse;html=1;shape=ellipse;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="175" y="180" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-login" value="Acceder al panel&lt;br&gt;de administracion" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="245" width="220" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-select" value="Seleccionar operacion&lt;br&gt;contenido, estreno o reportes" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="70" y="355" width="240" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="front-build" value="Preparar formulario&lt;br&gt;filtros y archivos adjuntos" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="380" y="370" width="220" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="gateway-receive" value="Recibir solicitud HTTP&lt;br&gt;/api/admin/*" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="372.5" width="220" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth-validate" value="Validar token&lt;br&gt;y obtener rol de usuario" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="970" y="372.5" width="200" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="dec-admin" value="¿Rol ADMIN valido?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="995" y="505" width="150" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="gateway-deny" value="Retornar 401 / 403&lt;br&gt;sin ejecutar operacion" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="680" y="522.5" width="220" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="front-error" value="Mostrar error&lt;br&gt;de autorizacion" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="390" y="522.5" width="200" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="dec-report" value="¿Operacion de reportes?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="715" y="650" width="150" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="catalog-audit-query" value="Consultar auditoria&lt;br&gt;auditoria_contenido" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1595" y="665" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="reports-filter" value="Aplicar filtros&lt;br&gt;fecha, accion, usuario, tabla" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1930" y="665" width="220" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="reports-export" value="Exportar CSV o PDF&lt;br&gt;desde el frontend" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1930" y="800" width="220" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="dec-files" value="¿Incluye archivos multimedia?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="715" y="820" width="150" height="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage-upload" value="Subir poster, backdrop o video&lt;br&gt;al bucket configurado" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1245" y="940" width="250" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="dec-upload" value="¿Upload exitoso?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1295" y="1190" width="150" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="front-upload-error" value="Mostrar error de subida&lt;br&gt;sin guardar contenido" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="390" y="1270" width="220" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="gateway-url" value="Adjuntar URL publica&lt;br&gt;al payload administrativo" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="660" y="1030" width="230" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="catalog-persist" value="Persistir CRUD o estreno&lt;br&gt;create, update, delete, schedule, publish" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1585" y="840" width="270" height="85" as="geometry"/>
+                </mxCell>
+                <mxCell id="catalog-triggers" value="Ejecutar triggers&lt;br&gt;auditoria_contenido&lt;br&gt;auditoria_transaccional_catalogo" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1585" y="1260" width="270" height="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="front-success" value="Actualizar vista admin&lt;br&gt;con resultado de operacion" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="390" y="1380" width="220" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="merge-end" value="" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="175" y="1410" width="30" height="32.5" as="geometry"/>
+                </mxCell>
+                <mxCell id="final" value="" style="ellipse;html=1;shape=ellipse;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="175" y="1490" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="final-inner" value="" style="ellipse;html=1;shape=ellipse;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="182" y="1497" width="16" height="16" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="start" target="admin-login" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="admin-login" target="admin-select" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="admin-select" target="front-build" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" value="HTTP" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="front-build" target="gateway-receive" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" value="token" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="gateway-receive" target="auth-validate" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="auth-validate" target="dec-admin" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-admin" target="gateway-deny" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="gateway-deny" target="front-error" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dec-admin" target="dec-report" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1070" y="670"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e10" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-report" target="catalog-audit-query" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e11" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="catalog-audit-query" target="reports-filter" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e12" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="reports-filter" target="reports-export" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e13" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-report" target="dec-files" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e14" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dec-files" target="storage-upload" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="790" y="980"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e15" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="storage-upload" target="dec-upload" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e16" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dec-upload" target="front-upload-error" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1370" y="1308"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e17" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dec-upload" target="gateway-url" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e18" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-files" target="catalog-persist" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e19" value="payload + app.user_id" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="gateway-url" target="catalog-persist" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e20" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="catalog-persist" target="catalog-triggers" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1760" y="1090"/>
+                            <mxPoint x="1760" y="1090"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e21" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="catalog-triggers" target="front-success" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1720" y="1400"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e22" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="reports-export" target="front-success" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="2040" y="1440"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e23" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="front-error" target="merge-end" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e24" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="front-upload-error" target="merge-end" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="200" y="1308"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e25" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="front-success" target="merge-end" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e26" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="merge-end" target="final" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

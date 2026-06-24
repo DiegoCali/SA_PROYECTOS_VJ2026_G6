@@ -1,0 +1,41 @@
+apiVersion: v2
+name: quetxal-tv
+description: Quetxal TV - Microservices Platform
+type: application
+version: 2.0.0
+appVersion: "2.0.0"
+
+dependencies:
+  - name: api-gateway
+    version: 2.0.0
+    condition: api-gateway.enabled
+  - name: auth-service
+    version: 2.0.0
+    condition: auth-service.enabled
+  - name: catalog-service
+    version: 2.0.0
+    condition: catalog-service.enabled
+  - name: subscription-service
+    version: 2.0.0
+    condition: subscription-service.enabled
+  - name: fx-service
+    version: 2.0.0
+    condition: fx-service.enabled
+  - name: history-service
+    version: 2.0.0
+    condition: history-service.enabled
+  - name: notification-service
+    version: 2.0.0
+    condition: notification-service.enabled
+  - name: rating-service
+    version: 2.0.0
+    condition: rating-service.enabled
+  - name: client
+    version: 2.0.0
+    condition: client.enabled
+  - name: nginx-ingress
+    version: 2.0.0
+    condition: nginx-ingress.enabled
+  - name: postgresql
+    version: 2.0.0
+    condition: postgresql.enabled

@@ -9,7 +9,10 @@
     "build": "tsc && npm run copy:proto:dist",
     "start": "node dist/server.js",
     "prestart:dev": "npm run sync:proto",
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",
@@ -21,6 +24,41 @@
     "@types/node": "^20.10.0",
     "@types/pg": "^8.10.9",
     "typescript": "^5.3.2",
-    "tsx": "^4.6.0"
+    "tsx": "^4.6.0",
+    "@types/jest": "^30.0.0",
+    "jest": "^30.4.2",
+    "ts-jest": "^29.4.11",
+    "ts-node": "^10.9.2"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": ".",
+    "testMatch": [
+      "<rootDir>/tests/**/*.spec.ts"
+    ],
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "collectCoverageFrom": [
+      "src/services/catalog.service.ts",
+      "src/controllers/grpc.controller.ts"
+    ],
+    "coverageDirectory": "coverage",
+    "coverageThreshold": {
+      "global": {
+        "branches": 70,
+        "functions": 70,
+        "lines": 70,
+        "statements": 70
+      }
+    },
+    "testEnvironment": "node"
   }
 }

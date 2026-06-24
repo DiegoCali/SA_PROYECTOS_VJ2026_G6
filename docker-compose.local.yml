@@ -21,6 +21,10 @@ services:
       - HISTORY_SERVICE_PORT=50057
       - RECOMMENDATION_SERVICE_HOST=recommendation-service
       - RECOMMENDATION_SERVICE_PORT=50059
+      - WATCH_PARTY_SERVICE_HOST=watch-party-service
+      - WATCH_PARTY_SERVICE_PORT=50058
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
     depends_on:
       - auth-service
       - subscription-service
@@ -28,6 +32,8 @@ services:
       - catalog-service
       - history-service
       - recommendation-service
+      - minio
+      - watch-party-service
 
   auth-service:
     build:
@@ -39,6 +45,8 @@ services:
       - GRPC_HOST=0.0.0.0
       - NOTIFICATION_SERVICE_HOST=notification-service
       - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
     depends_on:
       - auth-service-db
   auth-service-db:
@@ -172,6 +180,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
 
   recommendation-service:
     build:
@@ -244,6 +253,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 30s
 
   redis:
     image: redis:7-alpine
@@ -258,15 +268,81 @@ services:
       timeout: 5s
       retries: 5
 
+  watch-party-service:
+    build:
+      context: .
+      dockerfile: src/watch-party-service/Dockerfile
+    ports:
+      - "3005:3005"
+      - "50058:50058"
+    env_file:
+      - ./src/watch-party-service/.env.example
+    environment:
+      - REDIS_HOST=watch-party-redis
+      - GRPC_HOST=0.0.0.0
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
+    depends_on:
+      watch-party-redis:
+        condition: service_healthy
+      subscription-service:
+        condition: service_started
+
+  watch-party-redis:
+    image: redis:7-alpine
+    container_name: watch-party-redis
+    volumes:
+      - watch_party_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   client:
     build:
       context: .
       dockerfile: src/client/Dockerfile
+      args:
+        VITE_API_GATEWAY_URL: http://localhost:3000
     env_file: ./src/client/.env.example
     ports:
       - "5173:80"
     depends_on:
       - api-gateway
 
+  minio:
+    image: minio/minio
+    container_name: minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"   # API S3
+      - "9001:9001"   # consola web
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: crea el bucket y lo deja con lectura pública (anónima).
+  minio-setup:
+    image: minio/mc
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin; do echo 'esperando minio...'; sleep 2; done;
+      mc mb -p local/quetxal-media || true;
+      mc anonymous set download local/quetxal-media;
+      echo 'bucket quetxal-media listo (público para lectura)';
+      exit 0;"
+
 volumes:
   redis_data:
+  minio_data:
+  watch_party_redis_data:

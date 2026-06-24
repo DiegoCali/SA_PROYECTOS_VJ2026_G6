@@ -14,7 +14,8 @@ export class HealthController {
       description: 'API Gateway REST para microservicios',
       endpoints: {
         exchangeRate: 'GET /api/fx-service/exchange-rate/:from/:to',
-        multipleRates: 'GET /api/fx-service/multiple-rates/:base?targets=EUR,MXN,GTQ',
+        multipleRates:
+          'GET /api/fx-service/multiple-rates/:base?targets=EUR,MXN,GTQ',
         convert: 'GET /api/fx-service/convert?from=USD&to=GTQ&amount=1500',
       },
     };

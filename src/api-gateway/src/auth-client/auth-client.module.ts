@@ -25,5 +25,6 @@ import { AuthClientService } from './services/auth-client.service';
   ],
   controllers: [AuthClientController],
   providers: [AuthClientService],
+  exports: [AuthClientService],
 })
 export class AuthClientModule {}

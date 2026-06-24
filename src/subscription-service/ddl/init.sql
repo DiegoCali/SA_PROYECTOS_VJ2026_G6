@@ -48,6 +48,47 @@ CREATE TABLE
     estado VARCHAR(20) NOT NULL DEFAULT 'exitoso' CHECK (estado IN ('exitoso', 'fallido', 'reembolsado'))
   );
 
+CREATE TABLE
+  IF NOT EXISTS auditoria_suscripciones (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid (),
+    suscripcion_id UUID NOT NULL REFERENCES suscripciones (id) ON DELETE CASCADE,
+    usuario_id UUID NOT NULL,
+    usuario_admin_id UUID NULL,
+    accion VARCHAR(30) NOT NULL CHECK (
+      accion IN ('CREATE', 'CHANGE_PLAN', 'CANCEL', 'EXPIRE', 'REACTIVATE')
+    ),
+    estado_anterior VARCHAR(30) NULL,
+    estado_nuevo VARCHAR(30) NULL,
+    detalle JSONB NULL,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW ()
+  );
+
+CREATE TABLE
+  IF NOT EXISTS auditoria_transaccional_suscripciones (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid (),
+    tabla_afectada VARCHAR(100) NOT NULL,
+    usuario_responsable_id UUID NULL,
+    accion VARCHAR(10) NOT NULL CHECK (accion IN ('INSERT', 'UPDATE')),
+    estado_anterior JSONB NULL,
+    estado_nuevo JSONB NULL,
+    auditado_en TIMESTAMPTZ NOT NULL DEFAULT NOW ()
+  );
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_suscripciones_suscripcion_id
+  ON auditoria_suscripciones (suscripcion_id);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_suscripciones_usuario_id
+  ON auditoria_suscripciones (usuario_id);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_suscripciones_creado_en
+  ON auditoria_suscripciones (creado_en DESC);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_suscripciones_tabla
+  ON auditoria_transaccional_suscripciones (tabla_afectada, auditado_en DESC);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_transaccional_suscripciones_usuario
+  ON auditoria_transaccional_suscripciones (usuario_responsable_id, auditado_en DESC);
+
 INSERT INTO
   planes (
     nombre,
@@ -141,11 +182,184 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION trg_registrar_auditoria_suscripcion()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_usuario_admin_id UUID;
+    v_accion VARCHAR(30);
+BEGIN
+    BEGIN
+        v_usuario_admin_id := NULLIF(current_setting('app.user_id', true), '')::UUID;
+    EXCEPTION WHEN others THEN
+        v_usuario_admin_id := NULL;
+    END;
+
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO auditoria_suscripciones (
+            suscripcion_id,
+            usuario_id,
+            usuario_admin_id,
+            accion,
+            estado_anterior,
+            estado_nuevo,
+            detalle
+        ) VALUES (
+            NEW.id,
+            NEW.usuario_id,
+            v_usuario_admin_id,
+            'CREATE',
+            NULL,
+            NEW.estado,
+            jsonb_build_object(
+                'plan_id', NEW.plan_id,
+                'plan_nombre', (SELECT nombre FROM planes WHERE id = NEW.plan_id),
+                'plan_pendiente_id', NEW.plan_pendiente_id,
+                'plan_pendiente_nombre', (SELECT nombre FROM planes WHERE id = NEW.plan_pendiente_id),
+                'proximo_cobro_en', NEW.proximo_cobro_en
+            )
+        );
+
+        RETURN NEW;
+    END IF;
+
+    v_accion := CASE
+        WHEN OLD.plan_id IS DISTINCT FROM NEW.plan_id OR OLD.plan_pendiente_id IS DISTINCT FROM NEW.plan_pendiente_id THEN 'CHANGE_PLAN'
+        WHEN OLD.estado IS DISTINCT FROM NEW.estado AND NEW.estado = 'cancelada' THEN 'CANCEL'
+        WHEN OLD.estado IS DISTINCT FROM NEW.estado AND NEW.estado = 'vencida' THEN 'EXPIRE'
+        WHEN OLD.estado IS DISTINCT FROM NEW.estado AND NEW.estado = 'activa' AND OLD.estado <> 'activa' THEN 'REACTIVATE'
+        ELSE NULL
+    END;
+
+    IF v_accion IS NOT NULL THEN
+        INSERT INTO auditoria_suscripciones (
+            suscripcion_id,
+            usuario_id,
+            usuario_admin_id,
+            accion,
+            estado_anterior,
+            estado_nuevo,
+            detalle
+        ) VALUES (
+            NEW.id,
+            NEW.usuario_id,
+            v_usuario_admin_id,
+            v_accion,
+            OLD.estado,
+            NEW.estado,
+            jsonb_build_object(
+                'plan_id_anterior', OLD.plan_id,
+                'plan_nombre_anterior', (SELECT nombre FROM planes WHERE id = OLD.plan_id),
+                'plan_id_nuevo', NEW.plan_id,
+                'plan_nombre_nuevo', (SELECT nombre FROM planes WHERE id = NEW.plan_id),
+                'plan_pendiente_id_anterior', OLD.plan_pendiente_id,
+                'plan_pendiente_id_nuevo', NEW.plan_pendiente_id,
+                'proximo_cobro_en', NEW.proximo_cobro_en,
+                'finalizado_en', NEW.finalizado_en
+            )
+        );
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION trg_registrar_auditoria_transaccional_suscripciones()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_usuario_responsable_text TEXT;
+    v_estado_anterior JSONB;
+    v_estado_nuevo JSONB;
+    v_suscripcion_id UUID;
+BEGIN
+    v_estado_anterior := CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ELSE NULL END;
+    v_estado_nuevo := to_jsonb(NEW);
+
+    BEGIN
+        v_usuario_responsable_text := NULLIF(current_setting('app.user_id', true), '');
+    EXCEPTION WHEN others THEN
+        v_usuario_responsable_text := NULL;
+    END;
+
+    IF v_usuario_responsable_text IS NULL THEN
+        v_usuario_responsable_text := COALESCE(
+            v_estado_nuevo ->> 'usuario_id',
+            v_estado_anterior ->> 'usuario_id'
+        );
+    END IF;
+
+    IF v_usuario_responsable_text IS NULL THEN
+        BEGIN
+            v_suscripcion_id := COALESCE(
+                NULLIF(v_estado_nuevo ->> 'suscripcion_id', '')::UUID,
+                NULLIF(v_estado_anterior ->> 'suscripcion_id', '')::UUID
+            );
+        EXCEPTION WHEN others THEN
+            v_suscripcion_id := NULL;
+        END;
+
+        IF v_suscripcion_id IS NOT NULL THEN
+            SELECT usuario_id::TEXT
+            INTO v_usuario_responsable_text
+            FROM suscripciones
+            WHERE id = v_suscripcion_id;
+        END IF;
+    END IF;
+
+    INSERT INTO auditoria_transaccional_suscripciones (
+        tabla_afectada,
+        usuario_responsable_id,
+        accion,
+        estado_anterior,
+        estado_nuevo
+    ) VALUES (
+        TG_TABLE_NAME,
+        CASE
+            WHEN v_usuario_responsable_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+                THEN v_usuario_responsable_text::UUID
+            ELSE NULL
+        END,
+        TG_OP,
+        v_estado_anterior,
+        v_estado_nuevo
+    );
+
+    RETURN NEW;
+END;
+$$;
+
 DROP TRIGGER IF EXISTS trg_auditar_cambio_estado_suscripcion ON suscripciones;
 CREATE TRIGGER trg_auditar_cambio_estado_suscripcion
 BEFORE UPDATE OF estado ON suscripciones
 FOR EACH ROW
 EXECUTE FUNCTION trg_auditar_cambio_estado_suscripcion();
+
+DROP TRIGGER IF EXISTS trg_registrar_auditoria_suscripcion ON suscripciones;
+CREATE TRIGGER trg_registrar_auditoria_suscripcion
+AFTER INSERT OR UPDATE OF estado, plan_id, plan_pendiente_id ON suscripciones
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_suscripcion();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_planes ON planes;
+CREATE TRIGGER trg_auditoria_transaccional_planes
+AFTER INSERT OR UPDATE ON planes
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_suscripciones();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_suscripciones ON suscripciones;
+CREATE TRIGGER trg_auditoria_transaccional_suscripciones
+AFTER INSERT OR UPDATE ON suscripciones
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_suscripciones();
+
+DROP TRIGGER IF EXISTS trg_auditoria_transaccional_pagos_suscripcion ON pagos_suscripcion;
+CREATE TRIGGER trg_auditoria_transaccional_pagos_suscripcion
+AFTER INSERT OR UPDATE ON pagos_suscripcion
+FOR EACH ROW
+EXECUTE FUNCTION trg_registrar_auditoria_transaccional_suscripciones();
 
 -- ============================================================
 -- PROCEDIMIENTOS

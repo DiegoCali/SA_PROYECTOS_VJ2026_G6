@@ -24,6 +24,32 @@ export class SubscriptionService {
     private readonly notificationClient: NotificationClientService,
   ) {}
 
+  private formatAuditDetalle(accion: string, detalleRaw: string): string {
+    if (!detalleRaw) return '';
+
+    let detalle: Record<string, unknown>;
+    try {
+      detalle = JSON.parse(detalleRaw);
+    } catch {
+      return detalleRaw;
+    }
+
+    switch (accion) {
+      case 'CREATE':
+        return `Plan asignado: ${detalle.plan_nombre || detalle.plan_id || 'desconocido'}`;
+      case 'CHANGE_PLAN':
+        return `Cambio de plan: ${detalle.plan_nombre_anterior || detalle.plan_id_anterior || 'desconocido'} → ${detalle.plan_nombre_nuevo || detalle.plan_id_nuevo || 'desconocido'}`;
+      case 'CANCEL':
+        return 'Suscripción cancelada';
+      case 'EXPIRE':
+        return 'Suscripción vencida';
+      case 'REACTIVATE':
+        return 'Suscripción reactivada';
+      default:
+        return detalleRaw;
+    }
+  }
+
   // ── Existentes ───────────────────────────────────────────────────────────
 
   async ensureAccountSubscription(data: { userId: string }) {
@@ -309,6 +335,75 @@ export class SubscriptionService {
       proximoCobroEn: row.proximo_cobro_en ? new Date(row.proximo_cobro_en).getTime() : 0,
       planPendienteId: row.plan_pendiente_id ?? '',
       planPendienteNombre: row.plan_pendiente_nombre ?? '',
+      errorMessage: '',
+    };
+  }
+
+  async getSubscriptionAuditLog(filters: { accion?: string; desde?: string; hasta?: string; page?: number; limit?: number }) {
+    const { accion, desde, hasta, page = 1, limit = 20 } = filters;
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+    let paramIdx = 1;
+
+    if (accion) {
+      conditions.push(`accion = $${paramIdx}`);
+      params.push(accion);
+      paramIdx++;
+    }
+    if (desde) {
+      conditions.push(`creado_en >= $${paramIdx}`);
+      params.push(desde);
+      paramIdx++;
+    }
+    if (hasta) {
+      conditions.push(`creado_en <= $${paramIdx}`);
+      params.push(hasta + ' 23:59:59.999');
+      paramIdx++;
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const offset = (page - 1) * limit;
+
+    const countResult = await this.db.query<{ total: string }>(
+      `SELECT COUNT(*)::int AS total FROM auditoria_suscripciones ${where}`,
+      params,
+    );
+    const total = Number(countResult.rows[0]?.total ?? 0);
+
+    const dataResult = await this.db.query<{
+      id: string;
+      creado_en: Date;
+      accion: string;
+      suscripcion_id: string;
+      usuario_id: string;
+      estado_anterior: string;
+      estado_nuevo: string;
+      detalle: string;
+    }>(
+      `SELECT id, creado_en, accion, suscripcion_id, usuario_id,
+              COALESCE(estado_anterior, '') AS estado_anterior,
+              COALESCE(estado_nuevo, '') AS estado_nuevo,
+              COALESCE(detalle::text, '') AS detalle
+       FROM auditoria_suscripciones ${where}
+       ORDER BY creado_en DESC
+       LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+      [...params, limit, offset],
+    );
+
+    return {
+      success: true,
+      data: dataResult.rows.map((r) => ({
+        id: r.id,
+        timestamp: r.creado_en instanceof Date ? r.creado_en.toISOString() : String(r.creado_en),
+        accion: r.accion,
+        suscripcionId: r.suscripcion_id || '',
+        usuarioId: r.usuario_id || '',
+        usuarioNombre: '',
+        estadoAnterior: r.estado_anterior || '',
+        estadoNuevo: r.estado_nuevo || '',
+        detalle: this.formatAuditDetalle(r.accion, r.detalle),
+      })),
+      total,
       errorMessage: '',
     };
   }

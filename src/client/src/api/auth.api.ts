@@ -14,6 +14,7 @@ export interface AuthValidationResponse {
   userId: string
   sessionId: string
   activeProfileId: string
+  rol?: string
   errorMessage: string
 }
 

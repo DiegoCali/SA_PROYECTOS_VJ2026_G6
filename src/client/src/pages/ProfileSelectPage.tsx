@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Navigate } from "react-router-dom"
 import { Plus, Pencil, Trash2, Play } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -17,8 +17,13 @@ export default function ProfileSelectPage() {
     editProfile,
     deleteProfile,
     logout,
+    isAdmin,
   } = useAuth()
   const navigate = useNavigate()
+
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />
+  }
 
   const [isAdding, setIsAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)

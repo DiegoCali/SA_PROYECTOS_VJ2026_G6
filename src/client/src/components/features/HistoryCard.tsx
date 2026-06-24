@@ -6,6 +6,15 @@ import { cn } from "@/lib/utils"
 import type { Movie } from "@/types/movie"
 import type { WatchProgress } from "@/types/history"
 
+function formatWatchTime(secs: number): string {
+  if (!secs) return "0s"
+  const m = Math.floor(secs / 60)
+  const s = secs % 60
+  if (m > 0 && s > 0) return `${m}min ${s}s`
+  if (m > 0) return `${m}min`
+  return `${s}s`
+}
+
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const days = Math.floor(diff / 86_400_000)
@@ -91,13 +100,18 @@ export default function HistoryCard({ wp, movie }: HistoryCardProps) {
         <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {wp.season
-              ? `S${wp.season}:E${wp.episode} · ${wp.currentTimeMin}min`
+              ? `S${wp.season}:E${wp.episode} · ${formatWatchTime(wp.currentTimeSec)}`
               : wp.completed
                 ? "Completado"
-                : `${wp.currentTimeMin}min visto`}
+                : formatWatchTime(wp.currentTimeSec)}
           </span>
           <span>{timeAgo(wp.lastWatched)}</span>
         </div>
+        {!wp.completed && (
+          <p className="mt-0.5 text-xs text-primary">
+            {Math.round(wp.progress)}% completado
+          </p>
+        )}
       </div>
     </motion.div>
   )

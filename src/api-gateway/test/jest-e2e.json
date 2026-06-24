@@ -1,9 +1,9 @@
-{
-  "moduleFileExtensions": ["js", "json", "ts"],
-  "rootDir": ".",
-  "testEnvironment": "node",
-  "testRegex": ".e2e-spec.ts$",
-  "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
-  }
-}
+it('/ (GET)', () => {
+    return request(app.getHttpServer())
+        .get('/')
+        .expect(200)
+        .expect((res) => {
+            expect(res.body).toHaveProperty('service', 'api-gateway');
+            expect(res.body).toHaveProperty('description');
+        });
+});

@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: quetxal-ingress
+  annotations:
+    {{- if and .Values.tls.enabled .Values.tls.host }}
+    cert-manager.io/cluster-issuer: {{ .Values.certManager.issuerName | default "letsencrypt-prod" }}
+    acme.cert-manager.io/http01-edit-inplace: "true"
+    {{- end }}
+spec:
+  ingressClassName: nginx
+  {{- if and .Values.tls.enabled .Values.tls.host }}
+  tls:
+    - hosts:
+        - {{ .Values.tls.host }}
+      secretName: {{ .Values.tls.secretName }}
+  {{- end }}
+  rules:
+    {{- if and .Values.tls.enabled .Values.tls.host }}
+    - host: {{ .Values.tls.host }}
+      http:
+    {{- else }}
+    - http:
+    {{- end }}
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 3000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: client
+                port:
+                  number: 80
