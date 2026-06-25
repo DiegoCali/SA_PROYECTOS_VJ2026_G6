@@ -1,0 +1,58 @@
+---
+- name: Instalar psycopg2 (driver PostgreSQL para Python) en el host
+  ansible.builtin.apt:
+    name:
+      - python3-psycopg2
+    state: present
+  become: true
+
+- name: Esperar a que cada BD esté healthy
+  ansible.builtin.uri:
+    url: "http://{{ hostvars[inventory_hostname]['ansible_host'] | default(inventory_hostname) }}:{{ item.port }}"
+  register: result
+  until: result is succeeded
+  retries: 30
+  delay: 5
+  loop: "{{ postgres.services }}"
+  changed_when: false
+  failed_when: false  # Solo health-check del docker; el check real es con pg_isready.
+
+- name: Esperar a que cada PostgreSQL acepte conexiones
+  ansible.builtin.command: >
+    docker exec quetxal-{{ item.name }} pg_isready -U postgres
+  register: pg_ready
+  until: pg_ready.rc == 0
+  retries: 30
+  delay: 5
+  loop: "{{ postgres.services }}"
+  changed_when: false
+
+- name: Crear usuario de aplicación por BD
+  community.postgresql.postgresql_user:
+    name: "{{ postgres.app_user }}"
+    password: "{{ vault_db_password }}"
+    login: true
+    state: present
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+  loop: "{{ postgres.services }}"
+
+- name: Verificar que las BDs existen y son accesibles
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: "{{ postgres.app_user }}"
+    login_password: "{{ vault_db_password }}"
+    query: "SELECT current_database(), current_user, version();"
+  register: db_check
+  loop: "{{ postgres.services }}"
+
+- name: Mostrar resumen de conexión
+  ansible.builtin.debug:
+    msg: "{{ item.item.name }}: {{ item.query_result[0].current_database }} as {{ item.query_result[0].current_user }}"
+  loop: "{{ db_check.results }}"
+  when: db_check.results is defined

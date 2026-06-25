@@ -1,0 +1,10 @@
+# Reglas de autenticación para PostgreSQL.
+# Aceptamos conexiones md5 desde el rango de pods de GKE (VPC-native / alias IPs).
+# Las conexiones locales usan peer/ident.
+
+# TYPE  DATABASE        USER            ADDRESS                 METHOD
+local   all             postgres                                peer
+local   all             all                                     md5
+host    all             all             127.0.0.1/32            md5
+host    all             all             ::1/128                 md5
+host    all             all             {{ postgres.allowed_cidr }}  md5

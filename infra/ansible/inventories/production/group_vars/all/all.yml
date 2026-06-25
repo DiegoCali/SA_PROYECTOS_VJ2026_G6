@@ -1,0 +1,46 @@
+---
+ansible_user: ansible
+ansible_ssh_private_key_file: ~/.ssh/quetxal_gcp
+ansible_python_interpreter: /usr/bin/python3
+
+# Configuración del cluster PostgreSQL
+postgres:
+  image: postgres:15-alpine
+  data_root: /var/lib/quetxal/postgres
+  services:
+    - name: auth-db
+      port: 5432
+      database: auth_service_db
+    - name: subscription-db
+      port: 5433
+      database: subscription_service_db
+    - name: catalog-db
+      port: 5434
+      database: catalog_service_db
+    - name: rating-db
+      port: 5435
+      database: rating_service_db
+    - name: history-db
+      port: 5436
+      database: history_service_db
+    - name: notification-db
+      port: 5437
+      database: notification_service_db
+  # Rango de pods del GKE (VPC-native alias IPs) que puede acceder a las BDs.
+  allowed_cidr: "10.20.0.0/14"
+  # usuario de aplicación (no root)
+  app_user: app_user
+
+# Configuración del cluster GKE
+gke:
+  project_id: sa-proyecto-498704
+  region: us-central1
+  cluster_name: quetxal-gke
+  ingress_static_ip: ""
+  cert_manager_email: ""
+
+# Backup
+backup:
+  bucket_name: quetxal-db-backups
+  cron_schedule: "0 */6 * * *"
+  retention_days: 30

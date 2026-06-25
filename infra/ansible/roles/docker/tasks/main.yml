@@ -1,0 +1,60 @@
+---
+- name: Crear directorio para clave GPG de Docker
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Descargar clave GPG oficial de Docker
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/debian/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+  become: true
+
+- name: Detectar arquitectura y codename
+  ansible.builtin.set_fact:
+    docker_arch: "{{ 'amd64' if ansible_architecture == 'x86_64' else ansible_architecture }}"
+    docker_codename: "{{ ansible_distribution_release }}"
+
+- name: Añadir repositorio de Docker
+  ansible.builtin.apt_repository:
+    repo: "deb [arch={{ docker_arch }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian {{ docker_codename }} stable"
+    state: present
+    update_cache: true
+  become: true
+
+- name: Instalar Docker CE y plugins
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+  become: true
+
+- name: Asegurar que el servicio Docker está corriendo
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true
+  become: true
+
+- name: Agregar usuario ansible al grupo docker
+  ansible.builtin.user:
+    name: ansible
+    groups: docker
+    append: true
+  become: true
+
+- name: Verificar versión de Docker
+  ansible.builtin.command: docker --version
+  register: docker_version
+  changed_when: false
+
+- name: Mostrar versión de Docker
+  ansible.builtin.debug:
+    var: docker_version.stdout

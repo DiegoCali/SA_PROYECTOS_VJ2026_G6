@@ -3,7 +3,12 @@ global:
     repository: us-central1-docker.pkg.dev/sa-proyecto-498704/quetxal
     tag: "2.0.0"
     pullPolicy: IfNotPresent
-  
+
+  # BDs externas: viven en la db-vm aprovisionada con Terraform.
+  # Estos valores se sobreescriben desde el workflow de release con --set.
+  dbVmHost: "10.30.0.10"
+  dbVmPort: "5432"
+
   secrets:
     dbPassword: ""
     jwtSecret: ""
@@ -413,12 +418,6 @@ nginx-ingress:
 certManager:
   email: ""
   issuerName: letsencrypt-prod
-
-postgresql:
-  enabled: true
-  persistence:
-    size: 10Gi
-    storageClass: "standard"
 
 redis:
   enabled: true

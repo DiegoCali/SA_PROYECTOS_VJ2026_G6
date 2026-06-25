@@ -1,0 +1,3 @@
+---
+- name: Listar compose de postgres_stack
+  ansible.builtin.include_tasks: compose.yml

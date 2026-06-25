@@ -1,0 +1,46 @@
+---
+- name: Actualizar cache de apt
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: Upgrade de paquetes base
+  ansible.builtin.apt:
+    upgrade: dist
+  become: true
+
+- name: Instalar paquetes base
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - python3-docker
+      - curl
+      - wget
+      - git
+      - htop
+      - vim
+      - unattended-upgrades
+      - apt-transport-https
+      - ca-certificates
+      - gnupg
+      - lsb-release
+      - jq
+    state: present
+  become: true
+
+- name: Configurar zona horaria
+  community.general.timezone:
+    name: America/Guatemala
+  become: true
+
+- name: Habilitar actualizaciones automáticas
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: "0644"
+  become: true

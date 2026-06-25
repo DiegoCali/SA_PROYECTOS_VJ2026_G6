@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#
+# Backup de las 6 BDs PostgreSQL → bucket GCS.
+# Se ejecuta vía cron (ver roles/backup/tasks/main.yml).
+#
+set -euo pipefail
+
+BUCKET="{{ backup.bucket_name }}"
+TS=$(date -u +%Y%m%d-%H%M%S)
+BACKUP_DIR="/tmp/quetxal-backup-${TS}"
+mkdir -p "${BACKUP_DIR}"
+
+{% for svc in postgres.services %}
+docker exec quetxal-{{ svc.name }} pg_dump -U postgres {{ svc.database }} \
+  | gzip > "${BACKUP_DIR}/{{ svc.name }}.sql.gz"
+{% endfor %}
+
+# Subir al bucket.
+gsutil -m cp -r "${BACKUP_DIR}" "gs://${BUCKET}/${TS}/"
+
+# Limpieza local.
+rm -rf "${BACKUP_DIR}"
+
+# Retention local.
+find /tmp -maxdepth 1 -name "quetxal-backup-*" -mtime +7 -exec rm -rf {} \;

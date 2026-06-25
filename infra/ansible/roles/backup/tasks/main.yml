@@ -1,0 +1,23 @@
+---
+- name: Instalar cliente de gcloud (gsutil) si no existe
+  ansible.builtin.stat:
+    path: /usr/bin/gsutil
+  register: gsutil_bin
+  delegate_to: localhost
+  run_once: true
+
+- name: Crear script de backup en el host
+  ansible.builtin.template:
+    src: backup.sh.j2
+    dest: "{{ postgres.data_root }}/backup.sh"
+    mode: "0700"
+  become: true
+
+- name: Programar cron de backups cada {{ backup.cron_schedule }}
+  ansible.builtin.cron:
+    name: "quetxal-postgres-backup"
+    minute: "{{ backup.cron_schedule.split()[0] }}"
+    hour: "{{ backup.cron_schedule.split()[1] }}"
+    job: "{{ postgres.data_root }}/backup.sh >> /var/log/quetxal-backup.log 2>&1"
+    user: ansible
+  become: true
