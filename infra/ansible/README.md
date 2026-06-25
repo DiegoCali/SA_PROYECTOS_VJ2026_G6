@@ -146,7 +146,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/bootstrap.yml
 ```
 
 <!-- CAPTURA: 02-bootstrap.png -->
-> **Descripción:** log de Ansible mostrando `ok` y `changed` en tareas de `apt update`, instalación de Docker, y verificación con `docker --version`.
+![Ansible bootstrap](./imgs/02-bootstrap.png)
 
 ### 5. Levantar la pila de bases de datos
 
@@ -155,7 +155,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/db-stack.yml
 ```
 
 <!-- CAPTURA: 03-db-stack-up.png -->
-> **Descripción:** log de Ansible mostrando tareas del rol `postgres_stack`: copiar `docker-compose.yml`, `docker compose up -d`, y verificación con `docker compose ps` mostrando los 6 servicios `*-db` en estado `running`.
+
 
 ### 6. Asegurar la pila: roles, bases, DDL, triggers
 
