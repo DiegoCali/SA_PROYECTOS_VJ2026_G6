@@ -130,6 +130,7 @@ kubernetes/
 |---|---|---|---|
 | api-gateway | Deployment | 2-3 | API Gateway (HTTP/REST) |
 | auth-service | Deployment | 2-3 | Autenticacion y sesiones |
+| auth-service-cleanup | CronJob | Bajo demanda programada | Purga permanente de cuentas inactivas |
 | catalog-service | Deployment | 2-3 | Catalogo de contenido |
 | subscription-service | Deployment | 2-3 | Suscripciones de usuarios |
 | fx-service | Deployment | 2-3 | Tasas de cambio (usa Redis) |
@@ -160,6 +161,16 @@ Todos los servicios tienen HPA configurado:
 - **Min:** 2 replicas
 - **Max:** 3 replicas (limitado para caber en 3 nodos)
 - **Target CPU:** 70%
+
+### CronJob de mantenimiento
+
+El chart de `auth-service` incluye un `CronJob` llamado `auth-service-cleanup`. Ejecuta la misma imagen del microservicio con `node dist/maintenance/run-inactive-user-cleanup.js`, usa el `ConfigMap` y `Secret` del servicio, y llama la función PostgreSQL `purgar_usuarios_inactivos` para purgar cuentas no administradoras cuya última actividad excede `AUTH_CLEANUP_INACTIVE_DAYS`.
+
+Valores base:
+- Schedule: `*/5 * * * *`
+- Ventana de inactividad: `7` días
+- Batch: `100` cuentas por ejecución
+- Concurrencia: `Forbid`
 
 ## Secrets Requeridos
 

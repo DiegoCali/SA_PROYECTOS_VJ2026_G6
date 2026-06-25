@@ -104,7 +104,8 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
     - [6.1 Resumen de Objetos de Base de Datos](#61-resumen-de-objetos-de-base-de-datos)
       - [Triggers destacados](#triggers-destacados)
       - [Stored Procedures](#stored-procedures)
-    - [6.2 Diagramas ER por Servicio](#62-diagramas-er-por-servicio)
+    - [6.2 Mantenimiento programado de cuentas](#62-mantenimiento-programado-de-cuentas)
+    - [6.3 Diagramas ER por Servicio](#63-diagramas-er-por-servicio)
   - [7. Mockups](#7-mockups)
   - [8. Despliegue](#8-despliegue)
   - [9. Toma y Justificación de Decisiones](#9-toma-y-justificación-de-decisiones)
@@ -847,11 +848,15 @@ La vista de desarrollo (o de implementación) describe la organización del cód
 
 ![Vista de Desarrollo - Componentes](./diagramas/diagrama_componentes.svg)
 
+El mantenimiento de cuentas se implementa como script dentro de `auth-service` y delega la selección/eliminación a la función PostgreSQL `purgar_usuarios_inactivos()`.
+
 ### 4.5 Vista Física
 
 La vista física describe el mapeo de los componentes de software hacia la infraestructura de hardware, incluyendo la topología de red, nodos de despliegue y comunicación.
 
 ![Vista Física](./diagramas/vistaFisica.svg)
+
+En GKE, la purga se despliega como `CronJob` de Kubernetes que reutiliza la imagen de `auth-service`, recibe configuración por `ConfigMap`/`Secret` y opera sobre `auth-service-db`.
 
 ---
 
@@ -947,14 +952,14 @@ La plataforma consta de 6 bases de datos PostgreSQL independientes (una por micr
 
 | Servicio | Tablas | Triggers | Vistas | Funciones/Procedures |
 |---|---|---|---|---|
-| auth-service | `usuarios`, `sesiones_usuario`, `perfiles`, `auditoria_credenciales` | `trg_validar_limite_perfiles`, `trg_auditar_cambio_credenciales` | `vw_cuentas_perfiles` | `contar_perfiles_usuario()`, `registrar_usuario_con_perfil_inicial()` |
+| auth-service | `usuarios`, `sesiones_usuario`, `perfiles`, `auditoria_credenciales` | `trg_validar_limite_perfiles`, `trg_auditar_cambio_credenciales` | `vw_cuentas_perfiles` | `contar_perfiles_usuario()`, `registrar_usuario_con_perfil_inicial()`, `purgar_usuarios_inactivos()` |
 | subscription-service | `planes`, `suscripciones`, `pagos_suscripcion` | `trg_validar_plan_activo`, `trg_calcular_proximo_cobro`, `trg_auditar_cambio_estado_suscripcion` | `vw_suscripciones_activas`, `vw_resumen_pagos`, `vw_planes_estadisticas` | `activar_suscripcion()`, `cancelar_suscripcion()`, `registrar_pago_suscripcion()`, `obtener_suscripcion_activa_usuario()` |
 | catalog-service | `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas`, `episodios` | `trg_validar_generos_contenido`, `trg_validar_temporada_episodios` | `vw_catalogo_contenido`, `vw_series_con_episodios`, `vw_generos_populares` | `obtener_contenido_con_generos()`, `buscar_contenido_por_genero()`, `obtener_reparto_contenido()`, `obtener_serie_completa()` |
 | rating-service | `calificaciones` | `trg_calificaciones_set_metadata` | `vw_resumen_calificaciones` | `calcular_promedio_estrellas()`, `calcular_porcentaje_recomendacion()`, `upsertCalificacion()` |
 | history-service | `historial_reproduccion` | `trg_historial_created_at`, `trg_historial_updated_at` | `vw_historial_por_perfil`, `vw_contenido_mas_reproducido`, `vw_progreso_global_contenido` | `upsert_historial_reproduccion()`, `consultar_progreso()`, `listar_historial_reciente()`, `marcar_como_completado()` |
 | notification-service | `notificaciones_correo` | `trg_set_enviado_en_notificacion_correo` | `vw_notificaciones_correo_resumen` | `fn_registrar_notificacion_correo()`, `fn_actualizar_estado_notificacion_correo()`, `fn_normalizar_uuid_notificacion()` |
 
-**Totales:** 14 tablas, 10 triggers, 13 vistas, 18 funciones/procedimientos almacenados.
+**Totales:** 14 tablas, 10 triggers, 13 vistas, 19 funciones/procedimientos almacenados.
 
 #### Triggers destacados
 
@@ -975,12 +980,19 @@ La plataforma consta de 6 bases de datos PostgreSQL independientes (una por micr
 | Procedimiento | Servicio | Propósito |
 |---|---|---|
 | `registrar_usuario_con_perfil_inicial()` | auth-service | Crea usuario y perfil inicial en una transacción atómica. |
+| `purgar_usuarios_inactivos()` | auth-service | Purga permanentemente cuentas no administradoras sin actividad reciente. |
 | `activar_suscripcion()` | subscription-service | Crea suscripción activa y registra primer pago. |
 | `cancelar_suscripcion()` | subscription-service | Cancela suscripción si está activa o pendiente de cancelación. |
 | `upsert_historial_reproduccion()` | history-service | INSERT-or-UPDATE del progreso de reproducción. |
 | `upsertCalificacion()` | rating-service | INSERT-or-UPDATE de calificación por perfil/contenido. |
 
-### 6.2 Diagramas ER por Servicio
+### 6.2 Mantenimiento programado de cuentas
+
+El `auth-service` incluye un `CronJob` de Kubernetes para depurar cuentas de usuario inactivas. La tarea ejecuta `node dist/maintenance/run-inactive-user-cleanup.js` y llama la función PostgreSQL `purgar_usuarios_inactivos`, que calcula la última actividad con `MAX(sesiones_usuario.create_at)` o `usuarios.create_at` cuando no existen sesiones, y elimina permanentemente cuentas `USER` que superan el umbral configurado.
+
+La ventana por defecto es de 7 días (`AUTH_CLEANUP_INACTIVE_DAYS=7`) y el job se agenda cada 5 minutos para facilitar la calificación. Los usuarios `ADMIN` quedan excluidos de la purga.
+
+### 6.3 Diagramas ER por Servicio
 
 **Auth Service:**
 
@@ -1049,7 +1061,7 @@ Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red priva
 | Datos | VM3 | 6x PostgreSQL | 5432-5437 |
 
 > Ver guía completa de despliegue: [docs/DEPLOY.md](./DEPLOY.md)
-> 
+>
 > Ver diagrama de flujo CI/CD y arquitectura de bloques: [docs/flujo_y_bloques.md](./flujo_y_bloques.md)
 
 ---
@@ -1290,7 +1302,7 @@ La seguridad de Quetxal TV se implementa en varias capas: autenticación con **J
 | Servicio | Lenguaje / Framework | Base de datos / Almacén | Justificación breve |
 |---|---|---|---|
 | api-gateway | NestJS 11 / TypeScript | (sin BD) | Único entrypoint REST; traduce REST a gRPC al resto de servicios. |
-| auth-service | NestJS 11 / TypeScript | PostgreSQL 15 | Datos relacionales de usuarios/perfiles; JWT + bcrypt para auth segura. |
+| auth-service | NestJS 11 / TypeScript | PostgreSQL 15 | Datos relacionales de usuarios/perfiles; JWT + bcrypt para auth segura; CronJob de purga de cuentas inactivas. |
 | subscription-service | NestJS 11 / TypeScript | PostgreSQL 15 | Planes y suscripciones; orquesta fx y notificaciones por gRPC. |
 | notification-service | NestJS 11 / TypeScript (pnpm) | PostgreSQL 15 | Envío de correos con nodemailer; pnpm para instalaciones rápidas. |
 | fx-service | NestJS 11 / TypeScript | Redis 7 | Cachea tasas de cambio externas con TTL + fallback; datos volátiles. |
@@ -1308,7 +1320,7 @@ La arquitectura de microservicios de Quetxal TV cumple con todos los principios 
 1. **Backend políglota:** Se utilizan TypeScript (6 servicios), Go (history-service) y Python (rating-service), comunicándose todos mediante gRPC y Protocol Buffers.
 2. **Comunicación desacoplada:** El API Gateway actúa como único punto de entrada (RNF-06), y toda comunicación interna es síncrona vía gRPC (RNF-04).
 3. **Seguridad multinivel:** JWT para propagación de identidad, cookies seguras (`HttpOnly`, `Secure`, `SameSite`) y auditoría automática de credenciales mediante triggers de base de datos (RNF-19).
-4. **Persistencia robusta:** 14 tablas, 10 triggers, 13 vistas y 18 funciones/procedimientos almacenados distribuidos en 6 bases de datos PostgreSQL independientes, con procedimientos para transacciones, vistas para consultas optimizadas, funciones para cálculos y triggers para auditoría (RNF-18).
+4. **Persistencia robusta:** 14 tablas, 10 triggers, 13 vistas y 19 funciones/procedimientos almacenados distribuidos en 6 bases de datos PostgreSQL independientes, con procedimientos para transacciones, vistas para consultas optimizadas, funciones para cálculos y triggers para auditoría (RNF-18).
 5. **Portabilidad:** Despliegue automatizado mediante Docker Compose, con entornos diferenciados para desarrollo local (`docker-compose.local.yml`) y cloud (`docker-compose.cloud.*.yml`) (RNF-22, RNF-23).
 6. **Tolerancia a fallos:** FX-Service implementa caché de 3 niveles (Redis + API externa + Redis backup) para garantizar disponibilidad incluso ante fallos de la API externa de divisas (RNF-17).
 7. **Trazabilidad:** El notification-service registra cada intento de envío con estado, y el auth-service audita todo cambio de credenciales, cumpliendo con los requisitos de observabilidad y cumplimiento.
