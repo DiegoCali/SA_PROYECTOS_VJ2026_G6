@@ -10,6 +10,7 @@ import RegisterPage from "@/pages/RegisterPage"
 import ProfileSelectPage from "@/pages/ProfileSelectPage"
 import AccountPage from "@/pages/AccountPage"
 import HistoryPage from "@/pages/HistoryPage"
+import DownloadsPage from "@/pages/DownloadsPage"
 import LandingPage from "@/pages/LandingPage"
 import PlansPage from "@/pages/PlansPage"
 import PaymentPage from "@/pages/PaymentPage"
@@ -56,6 +57,12 @@ export const clientRouter = createBrowserRouter([
     element: <App />,
     errorElement: <ErrorPage />,
     children: [{ index: true, element: <HistoryPage /> }],
+  },
+  {
+    path: "/descargas",
+    element: <App />,
+    errorElement: <ErrorPage />,
+    children: [{ index: true, element: <DownloadsPage /> }],
   },
   {
     path: "/buscar",

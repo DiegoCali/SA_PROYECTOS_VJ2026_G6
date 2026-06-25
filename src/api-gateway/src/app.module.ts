@@ -14,6 +14,7 @@ import { HealthModule } from './health/health.module';
 import { AdminModule } from './admin/admin.module';
 import { SchedulerModule } from './admin/scheduler/scheduler.module';
 import { WatchPartyModule } from './watch-party/watch-party.module';
+import { DownloadModule } from './download/download.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { WatchPartyModule } from './watch-party/watch-party.module';
     AdminModule,
     SchedulerModule,
     WatchPartyModule,
+    DownloadModule,
   ],
 })
 export class AppModule {}

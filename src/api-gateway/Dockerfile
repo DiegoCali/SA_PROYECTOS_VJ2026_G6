@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY src/api-gateway/package*.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 COPY src/api-gateway/ .
 COPY src/protobufs/fx_service.proto src/proto/fx_service.proto
@@ -25,7 +25,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
 
 COPY src/api-gateway/package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
+RUN npm install --omit=dev --legacy-peer-deps && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 
