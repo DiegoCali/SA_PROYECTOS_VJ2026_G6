@@ -38,9 +38,13 @@ CREATE TABLE IF NOT EXISTS perfiles (
     nombre_visible VARCHAR(80) NOT NULL,
     url_avatar VARCHAR(500) NULL,
     nivel_madurez VARCHAR(30) NOT NULL DEFAULT 'GENERAL',
+    pin_parental_hash VARCHAR(255) NULL,
     create_at TIMESTAMP NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_perfiles_nivel_madurez CHECK (nivel_madurez IN ('GENERAL', 'ADOLESCENTE', 'ADULTO'))
 );
+
+ALTER TABLE perfiles
+    ADD COLUMN IF NOT EXISTS pin_parental_hash VARCHAR(255) NULL;
 
 ALTER TABLE sesiones_usuario
     DROP CONSTRAINT IF EXISTS fk_sesiones_active_profile;
@@ -193,6 +197,11 @@ DECLARE
 BEGIN
     v_estado_anterior := CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ELSE NULL END;
     v_estado_nuevo := to_jsonb(NEW);
+
+    IF TG_TABLE_NAME = 'perfiles' THEN
+        v_estado_anterior := CASE WHEN v_estado_anterior IS NULL THEN NULL ELSE v_estado_anterior - 'pin_parental_hash' END;
+        v_estado_nuevo := v_estado_nuevo - 'pin_parental_hash';
+    END IF;
 
     BEGIN
         v_usuario_responsable_text := NULLIF(current_setting('app.user_id', true), '');
