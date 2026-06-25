@@ -30,7 +30,7 @@ Para documentarlo con mayor claridad, el CDU expandido quedó separado en dos di
 
 Los diagramas de secuencia separan el flujo de **auth/sesiones**, **multiperfil** y **mantenimiento programado**. En `auth/sesiones` se documentan registro, confirmación, referencia externa a **CDU02 - Gestión de planes y suscripciones**, inicio de sesión, creación de sesión segura, cierre de sesión y actualización de credenciales.
 
-En `multiperfil` se documentan consulta de perfiles, creación de perfil y selección del perfil activo, conectando explícitamente la validación de sesión con **Autenticación y sesiones service** y las operaciones de perfiles con **Multiperfil service**.
+En `multiperfil` se documentan consulta de perfiles, creación de perfil, selección del perfil activo y configuración de PIN parental, conectando explícitamente la validación de sesión con **Autenticación y sesiones service** y las operaciones de perfiles con **Multiperfil service**.
 
 En `mantenimiento programado`, el `CronJob` crea el `Job Pod`, ejecuta el script de limpieza y este delega la eliminación permanente a `purgar_usuarios_inactivos()`, evitando consultas directas de depuración desde el código de aplicación.
 
@@ -58,7 +58,7 @@ En `mantenimiento programado`, la actividad inicia con Kubernetes, carga configu
 
 ![entidad relacion](./entidad-relacion.svg)
 
-El ER del microservicio se limita a las entidades propias de **CDU01 - Autenticación, sesiones y multiperfil**: `usuarios`, `sesiones_usuario` y `perfiles`. La suscripción se mantiene como dependencia externa de **CDU02 - Gestión de planes y suscripciones**, por lo que no se modela como tabla interna de este microservicio. La depuración no agrega tablas; se apoya en la función `purgar_usuarios_inactivos()` documentada en los diagramas de mantenimiento.
+El ER del microservicio se limita a las entidades propias de **CDU01 - Autenticación, sesiones y multiperfil**: `usuarios`, `sesiones_usuario` y `perfiles`. La tabla `perfiles` almacena `pin_parental_hash` como valor opcional para control parental; el PIN de 4 dígitos se guarda únicamente como hash y nunca se expone al cliente. La suscripción se mantiene como dependencia externa de **CDU02 - Gestión de planes y suscripciones**, por lo que no se modela como tabla interna de este microservicio. La depuración no agrega tablas; se apoya en la función `purgar_usuarios_inactivos()` documentada en los diagramas de mantenimiento.
 
 ## Alcance del CDU expandido
 
@@ -195,6 +195,21 @@ La suscripción se maneja a nivel de cuenta, no por perfil. Por eso el diagrama 
 | **Reglas de negocio** | RN01: Historial, preferencias y calificaciones se aíslan por perfil. |
 | **Reglas de calidad** | RC01: Ningún perfil debe acceder a información privada de otro perfil, según RNF-11. |
 
+### CDU01.18: Configurar PIN parental
+
+| Campo | Detalle |
+| ----- | ------- |
+| **Nombre** | Configurar PIN parental |
+| **Código** | CDU01.18 |
+| **Actores** | Usuario |
+| **Descripción** | El usuario configura o elimina un PIN parental restrictivo para un perfil específico, especialmente perfiles infantiles. |
+| **Precondiciones** | El usuario tiene sesión activa y el perfil pertenece a su cuenta. |
+| **PostCondiciones** | El perfil queda con PIN parental hasheado o sin PIN parental, según la operación solicitada. |
+| **Flujo principal** | 1. El usuario abre la administración del perfil.<br>2. Se ejecuta **CDU01.13 Validar sesión activa**.<br>3. Se ejecuta **CDU01.15 Validar pertenencia de perfil**.<br>4. El usuario ingresa un PIN de 4 dígitos o solicita eliminarlo.<br>5. El sistema valida el formato del PIN.<br>6. El sistema guarda el hash del PIN o limpia `pin_parental_hash`. |
+| **Flujo alterno** | **A1 - PIN inválido**: El sistema rechaza valores que no tengan exactamente 4 dígitos.<br>**A2 - Perfil no pertenece a la cuenta**: El sistema rechaza la operación. |
+| **Reglas de negocio** | RN01: El PIN parental es opcional por perfil.<br>RN02: El PIN debe contener exactamente 4 dígitos.<br>RN03: El PIN nunca se almacena ni se devuelve en texto plano. |
+| **Reglas de calidad** | RC01: El hash del PIN debe generarse en backend y la respuesta nunca debe incluir `pin_parental_hash`. |
+
 ## Subcasos incluidos
 
 | Código | Nombre | Invocado por |
@@ -203,11 +218,12 @@ La suscripción se maneja a nivel de cuenta, no por perfil. Por eso el diagrama 
 | CDU01.10 | Validar credenciales | CDU01.2, CDU01.4 |
 | CDU01.11 | Crear sesión segura | CDU01.2 |
 | CDU01.12 | Auditar cambio de credenciales | CDU01.4 |
-| CDU01.13 | Validar sesión activa | CDU01.5, CDU01.6, CDU01.7 |
+| CDU01.13 | Validar sesión activa | CDU01.5, CDU01.6, CDU01.7, CDU01.18, CDU01.19 |
 | CDU01.14 | Validar límite de perfiles | CDU01.6 |
-| CDU01.15 | Validar pertenencia de perfil | CDU01.7, CDU01.8 |
+| CDU01.15 | Validar pertenencia de perfil | CDU01.7, CDU01.8, CDU01.18, CDU01.19 |
 | CDU01.16 | Activar perfil en sesión | CDU01.8 |
 | CDU01.17 | Depurar cuentas inactivas | CronJob de mantenimiento |
+| CDU01.19 | Validar acceso parental | Reproducción de contenido restringido |
 
 ## Subcasos: tablas individuales
 
@@ -327,6 +343,19 @@ La suscripción se maneja a nivel de cuenta, no por perfil. Por eso el diagrama 
 | Flujos alternos | Sin candidatos → termina sin cambios; `AUTH_CLEANUP_DRY_RUN=true` → reporta candidatos sin eliminar; error de BD → rollback y job fallido. |
 | Reglas de negocio | Los usuarios `ADMIN` nunca se purgan. La ventana por defecto es de 7 días y se configura con `AUTH_CLEANUP_INACTIVE_DAYS`. |
 | Seguridad | La tarea no expone endpoints públicos, usa los mismos `ConfigMap`/`Secret` del `auth-service` y encapsula la consulta/eliminación en función de base de datos. |
+
+### CDU01.19 — Validar acceso parental
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Validar si el perfil activo puede reproducir contenido restringido o si debe introducir PIN parental. |
+| Actores | Usuario; API Gateway; `auth-service`; servicio consumidor de reproducción. |
+| Precondiciones | Usuario autenticado, perfil activo y clasificación de contenido conocida. |
+| Postcondiciones | Acceso permitido si el contenido es apto o el PIN coincide; acceso bloqueado si el PIN falta o es incorrecto. |
+| Flujo principal | 1. El servicio consumidor solicita validar acceso parental para el contenido.<br>2. Se ejecuta **CDU01.13 Validar sesión activa**.<br>3. Se ejecuta **CDU01.15 Validar pertenencia de perfil**.<br>4. El sistema revisa si el perfil requiere PIN para la clasificación solicitada.<br>5. Si corresponde, compara el PIN ingresado contra `pin_parental_hash`.<br>6. Devuelve decisión de acceso sin exponer el hash. |
+| Flujos alternos | Perfil sin PIN parental → acceso según política de madurez; PIN incorrecto → bloqueo de reproducción; perfil inválido → 403/404. |
+| Reglas de negocio | La reproducción de contenido no apto para perfiles infantiles requiere PIN parental correcto. |
+| Seguridad | Comparación de PIN en backend; hash nunca viaja al cliente ni a servicios no autorizados. |
 
 ## Caso externo incluido
 

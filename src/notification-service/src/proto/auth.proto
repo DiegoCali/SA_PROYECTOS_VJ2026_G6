@@ -11,6 +11,9 @@ service AuthService {
   rpc ListProfiles (AuthenticatedRequest) returns (ListProfilesResponse);
   rpc CreateProfile (CreateProfileRequest) returns (ProfileResponse);
   rpc UpdateProfile (UpdateProfileRequest) returns (ProfileResponse);
+  rpc SetProfileParentalPin (SetProfileParentalPinRequest) returns (OperationResponse);
+  rpc ClearProfileParentalPin (ProfileRequest) returns (OperationResponse);
+  rpc CheckParentalAccess (ParentalAccessRequest) returns (ParentalAccessResponse);
   rpc DeleteProfile (ProfileRequest) returns (OperationResponse);
   rpc SelectProfile (ProfileRequest) returns (SelectProfileResponse);
   rpc GetUser (UserRequest) returns (UserResponse);
@@ -85,6 +88,25 @@ message ProfileRequest {
   string profile_id = 2;
 }
 
+message SetProfileParentalPinRequest {
+  string token = 1;
+  string profile_id = 2;
+  string pin = 3;
+}
+
+message ParentalAccessRequest {
+  string token = 1;
+  string content_rating = 2;
+  string pin = 3;
+}
+
+message ParentalAccessResponse {
+  bool success = 1;
+  bool allowed = 2;
+  bool requires_pin = 3;
+  string error_message = 4;
+}
+
 message AuthSessionResponse {
   bool success = 1;
   string user_id = 2;
@@ -108,6 +130,7 @@ message Profile {
   string avatar_url = 4;
   string maturity_level = 5;
   int64 created_at = 6;
+  bool has_parental_pin = 7;
 }
 
 message ProfileResponse {

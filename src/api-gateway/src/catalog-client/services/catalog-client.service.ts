@@ -63,9 +63,14 @@ interface TemporadaResponse {
   episodios: EpisodioResponse[];
 }
 
-interface GetContentDetailResponse extends ContentResponse {
+interface ContentDetailResponse extends ContentResponse {
   reparto: RepartoResponse[];
   temporadas: TemporadaResponse[];
+}
+
+interface GetContentDetailResponse {
+  success: boolean;
+  data?: ContentDetailResponse;
 }
 
 interface CatalogServiceGrpc {

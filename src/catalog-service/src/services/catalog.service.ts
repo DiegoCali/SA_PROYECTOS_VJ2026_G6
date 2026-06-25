@@ -8,6 +8,24 @@ async function setAuditUserId(client: { query: (text: string, params?: unknown[]
   await client.query(`SELECT set_config('app.user_id', $1, true)`, [adminUserId]);
 }
 
+function normalizeContentRating(value?: string): string {
+  const normalized = (value || 'PG').trim().toUpperCase();
+  if (['G', 'GENERAL', 'APTA PARA TODO PUBLICO', 'APTA PARA TODO PÚBLICO', 'TODO PUBLICO', 'TODO PÚBLICO'].includes(normalized)) {
+    return 'G';
+  }
+  if (normalized === 'PG') {
+    return 'PG';
+  }
+  if (['PG-13', '13+'].includes(normalized)) {
+    return 'PG-13';
+  }
+  if (['R', '16+', '18+', 'ADULTO'].includes(normalized)) {
+    return 'R';
+  }
+
+  throw new Error('Clasificación de edad inválida');
+}
+
 export async function getGenres() {
   const result = await pool.query('SELECT id, nombre FROM generos ORDER BY nombre');
   return {
@@ -223,7 +241,7 @@ export async function createContent(data: {
         data.tipo_contenido,
         data.anio_estreno,
         data.duracion_minutos,
-        data.clasificacion_edad,
+        normalizeContentRating(data.clasificacion_edad),
         data.url_poster,
         data.url_backdrop || null,
         data.url_video || null,
@@ -301,7 +319,7 @@ export async function updateContent(id: string, data: {
       ['tipo_contenido', data.tipo_contenido],
       ['anio_estreno', data.anio_estreno !== undefined ? String(data.anio_estreno) : undefined],
       ['duracion_minutos', data.duracion_minutos !== undefined ? String(data.duracion_minutos) : undefined],
-      ['clasificacion_edad', data.clasificacion_edad],
+      ['clasificacion_edad', data.clasificacion_edad ? normalizeContentRating(data.clasificacion_edad) : undefined],
       ['url_poster', data.url_poster],
       ['url_backdrop', data.url_backdrop],
       ['url_video', data.url_video],

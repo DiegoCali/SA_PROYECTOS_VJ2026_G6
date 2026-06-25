@@ -69,6 +69,25 @@ export class AuthController {
     );
   }
 
+  @GrpcMethod('AuthService', 'SetProfileParentalPin')
+  async setProfileParentalPin(request: { token: string; profileId: string; pin: string }) {
+    return this.handleOperation(() => this.authService.setProfileParentalPin(request.token, request.profileId, request.pin));
+  }
+
+  @GrpcMethod('AuthService', 'ClearProfileParentalPin')
+  async clearProfileParentalPin(request: { token: string; profileId: string }) {
+    return this.handleOperation(() => this.authService.clearProfileParentalPin(request.token, request.profileId));
+  }
+
+  @GrpcMethod('AuthService', 'CheckParentalAccess')
+  async checkParentalAccess(request: { token: string; contentRating: string; pin: string }) {
+    try {
+      return await this.authService.checkParentalAccess(request.token, request.contentRating, request.pin);
+    } catch (error) {
+      return { success: false, allowed: false, requiresPin: false, errorMessage: (error as Error).message };
+    }
+  }
+
   @GrpcMethod('AuthService', 'DeleteProfile')
   async deleteProfile(request: { token: string; profileId: string }) {
     return this.handleOperation(() => this.authService.deleteProfile(request.token, request.profileId));

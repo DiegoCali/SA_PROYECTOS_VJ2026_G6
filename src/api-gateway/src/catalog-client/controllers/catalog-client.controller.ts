@@ -6,17 +6,22 @@ import {
   HttpException,
   HttpStatus,
   Param,
+  Post,
   Query,
   Req,
 } from '@nestjs/common';
 import { CatalogClientService } from '../services/catalog-client.service.js';
+import { AuthClientService } from '../../auth-client/services/auth-client.service';
 import type { Request } from 'express';
 
 const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || 'qtv_session';
 
 @Controller()
 export class CatalogClientController {
-  constructor(private readonly catalogClientService: CatalogClientService) {}
+  constructor(
+    private readonly catalogClientService: CatalogClientService,
+    private readonly authClientService: AuthClientService,
+  ) {}
 
   @Get('search/genres')
   async getGenres(
@@ -59,6 +64,36 @@ export class CatalogClientController {
   @Get('content/:id')
   async getContentDetail(@Param('id') id: string): Promise<object> {
     return this.catalogClientService.getContentDetail(id);
+  }
+
+  @Post('content/:id/parental-check')
+  async checkParentalAccess(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+    @Param('id') id: string,
+    @Body() body: { pin?: string },
+  ): Promise<object> {
+    const token = this.extractToken(request, authorization);
+    const content = await this.catalogClientService.getContentDetail(id);
+
+    if (!content?.success || !content.data) {
+      throw new HttpException('Contenido no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    const response = await this.authClientService.checkParentalAccess(
+      token,
+      content.data.clasificacion_edad || '',
+      body.pin || '',
+    );
+
+    if (!response.success) {
+      throw new HttpException(
+        response.errorMessage || 'Control parental rechazado',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return response;
   }
 
   private extractBearerToken(authorization = ''): string {
