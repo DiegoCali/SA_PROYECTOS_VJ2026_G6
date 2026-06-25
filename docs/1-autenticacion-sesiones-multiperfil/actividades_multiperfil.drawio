@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram name="Actividades Multiperfil" id="act-multiperfil-clean">
-        <mxGraphModel dx="1012" dy="563" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="1400" background="#ffffff" math="0" shadow="0">
+        <mxGraphModel dx="1165" dy="662" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="1950" background="#ffffff" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -22,19 +22,19 @@
                 <mxCell id="sep1" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=1;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="348" y="60" as="sourcePoint"/>
-                        <mxPoint x="348" y="1320" as="targetPoint"/>
+                        <mxPoint x="348" y="1880" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="sep2" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=1;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="619" y="60" as="sourcePoint"/>
-                        <mxPoint x="619" y="1320" as="targetPoint"/>
+                        <mxPoint x="619" y="1880" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="sep3" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=1;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="1049" y="60" as="sourcePoint"/>
-                        <mxPoint x="1049" y="1320" as="targetPoint"/>
+                        <mxPoint x="1049" y="1880" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="start" style="ellipse;fillColor=strokeColor;html=1;" parent="1" vertex="1">
@@ -219,6 +219,99 @@
                 </mxCell>
                 <mxCell id="7" style="ellipse;shape=endState;fillColor=strokeColor;html=1;" parent="1" vertex="1">
                     <mxGeometry x="170" y="680" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-start" style="ellipse;fillColor=strokeColor;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="165" y="1330" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin1" value="CDU01.18 - Configurar/eliminar PIN parental" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="90" y="1400" width="210" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="gw-pin" value="Reenviar PATCH/DELETE /api/profiles/:id/parental-pin + token" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="358" y="1400" width="240" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin2" value="CDU01.13 - Validar sesión activa" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="739" y="1400" width="210" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin3" value="CDU01.15 - Validar pertenencia de perfil" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="1084" y="1400" width="240" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-owner" value="¿Perfil pertenece a la cuenta?" style="rhombus;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="1134" y="1485" width="140" height="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-op" value="¿Configurar o eliminar PIN?" style="rhombus;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="1129" y="1590" width="150" height="85" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-invalid-owner" value="Rechazar operación" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="100" y="1690" width="170" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-validate" value="Validar PIN de 4 dígitos" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="739" y="1690" width="210" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-save" value="Guardar hash en pin_parental_hash" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="1084" y="1780" width="240" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-clear" value="Limpiar pin_parental_hash" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="1084" y="1690" width="240" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-success" value="Responder operación exitosa" style="html=1;rounded=1;whiteSpace=wrap;arcSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="368" y="1780" width="230" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-end" style="ellipse;shape=endState;fillColor=strokeColor;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="170" y="1800" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-start" target="pin1" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin1" target="gw-pin" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="gw-pin" target="pin2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin2" target="pin3" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin3" target="pin-owner" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e6" value="NO" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-owner" target="pin-invalid-owner" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e7" value="SI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-owner" target="pin-op" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e8" value="Configurar" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-op" target="pin-validate" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e9" value="Eliminar" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-op" target="pin-clear" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e10" value="PIN válido" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-validate" target="pin-save" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="844" y="1790"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="pin-e11" value="PIN inválido" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-validate" target="pin-invalid-owner" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-save" target="pin-success" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-clear" target="pin-success" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1150" y="1770"/>
+                            <mxPoint x="483" y="1770"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="pin-e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-success" target="pin-end" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="pin-e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" parent="1" source="pin-invalid-owner" target="pin-end" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
             </root>
         </mxGraphModel>
