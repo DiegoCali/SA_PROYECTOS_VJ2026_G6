@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   api-gateway:
     build:
@@ -34,6 +32,12 @@ services:
       - recommendation-service
       - minio
       - watch-party-service
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
   auth-service:
     build:
@@ -341,6 +345,27 @@ services:
       mc anonymous set download local/quetxal-media;
       echo 'bucket quetxal-media listo (público para lectura)';
       exit 0;"
+
+  # Locust: construye la imagen y deja el contenedor listo.
+  # La prueba se ejecuta manualmente con:
+  # docker compose -f docker-compose.local.yml exec locust /app/run_test.sh
+  locust:
+    build:
+      context: .
+      dockerfile: scripts/locust/Dockerfile
+      args:
+        LOCUST_UID: ${UID:-1000}
+        LOCUST_GID: ${GID:-1000}
+    image: quetxal-locust:latest
+    env_file:
+      - ./scripts/locust/.env
+    environment:
+      - API_BASE_URL=http://api-gateway:3000
+    volumes:
+      - ./reports/locust:/reports
+    depends_on:
+      api-gateway:
+        condition: service_healthy
 
 volumes:
   redis_data:

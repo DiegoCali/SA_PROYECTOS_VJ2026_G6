@@ -1,0 +1,19 @@
+services:
+  locust:
+    build:
+      context: ../..
+      dockerfile: scripts/locust/Dockerfile
+      args:
+        LOCUST_UID: ${UID:-1000}
+        LOCUST_GID: ${GID:-1000}
+    image: quetxal-locust:latest
+    env_file:
+      - .env
+    environment:
+      - API_BASE_URL=${API_BASE_URL:-http://api-gateway:3000}
+      - TEST_USER_EMAIL=${TEST_USER_EMAIL:-loadtest@quetxal.tv}
+      - TEST_USER_PASSWORD=${TEST_USER_PASSWORD:-LoadTest123!}
+      - TEST_ADMIN_EMAIL=${TEST_ADMIN_EMAIL:-admin@gmail.com}
+      - TEST_ADMIN_PASSWORD=${TEST_ADMIN_PASSWORD:-admin123}
+    volumes:
+      - ../../${OUTPUT_DIR:-reports/locust}:/reports
