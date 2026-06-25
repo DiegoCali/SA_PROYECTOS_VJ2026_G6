@@ -30,7 +30,7 @@ interface MovieFormModalProps {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const GENRES = Object.entries(GENRE_LABELS) as [Genre, string][]
-const MATURITY_RATINGS = ["G", "PG", "PG-13", "13+", "16+", "18+"]
+const MATURITY_RATINGS = ["G", "PG", "PG-13", "R"]
 
 const labelCls = "mb-1.5 block text-xs font-semibold text-foreground"
 
