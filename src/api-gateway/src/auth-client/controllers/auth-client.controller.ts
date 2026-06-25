@@ -150,6 +150,34 @@ export class AuthClientController {
     return this.unwrap(response, HttpStatus.BAD_REQUEST);
   }
 
+  @Patch('profiles/:id/parental-pin')
+  async setProfileParentalPin(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+    @Param('id') profileId: string,
+    @Body() body: { pin: string },
+  ) {
+    const response = await this.authClientService.setProfileParentalPin(
+      this.extractToken(request, authorization),
+      profileId,
+      body.pin,
+    );
+    return this.unwrap(response, HttpStatus.BAD_REQUEST);
+  }
+
+  @Delete('profiles/:id/parental-pin')
+  async clearProfileParentalPin(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+    @Param('id') profileId: string,
+  ) {
+    const response = await this.authClientService.clearProfileParentalPin(
+      this.extractToken(request, authorization),
+      profileId,
+    );
+    return this.unwrap(response, HttpStatus.BAD_REQUEST);
+  }
+
   @Delete('profiles/:id')
   async deleteProfile(
     @Headers('authorization') authorization: string,

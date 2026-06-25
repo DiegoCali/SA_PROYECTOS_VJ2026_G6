@@ -35,6 +35,7 @@ export interface Profile {
   displayName: string;
   avatarUrl: string;
   maturityLevel: string;
+  hasParentalPin: boolean;
   createdAt: number;
 }
 
@@ -55,6 +56,13 @@ export interface SelectProfileResponse {
   activeProfileId: string;
   accessToken: string;
   expiresAt: number;
+  errorMessage: string;
+}
+
+export interface ParentalAccessResponse {
+  success: boolean;
+  allowed: boolean;
+  requiresPin: boolean;
   errorMessage: string;
 }
 
@@ -90,6 +98,20 @@ interface AuthServiceGrpc {
     avatarUrl: string;
     maturityLevel: string;
   }): Observable<ProfileResponse>;
+  setProfileParentalPin(request: {
+    token: string;
+    profileId: string;
+    pin: string;
+  }): Observable<OperationResponse>;
+  clearProfileParentalPin(request: {
+    token: string;
+    profileId: string;
+  }): Observable<OperationResponse>;
+  checkParentalAccess(request: {
+    token: string;
+    contentRating: string;
+    pin: string;
+  }): Observable<ParentalAccessResponse>;
   deleteProfile(request: {
     token: string;
     profileId: string;
@@ -224,6 +246,46 @@ export class AuthClientService implements OnModuleInit {
         displayName,
         avatarUrl,
         maturityLevel,
+      }),
+    );
+  }
+
+  setProfileParentalPin(
+    token: string,
+    profileId: string,
+    pin: string,
+  ): Promise<OperationResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.setProfileParentalPin({
+        token,
+        profileId,
+        pin,
+      }),
+    );
+  }
+
+  clearProfileParentalPin(
+    token: string,
+    profileId: string,
+  ): Promise<OperationResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.clearProfileParentalPin({
+        token,
+        profileId,
+      }),
+    );
+  }
+
+  checkParentalAccess(
+    token: string,
+    contentRating: string,
+    pin = '',
+  ): Promise<ParentalAccessResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.checkParentalAccess({
+        token,
+        contentRating,
+        pin,
       }),
     );
   }

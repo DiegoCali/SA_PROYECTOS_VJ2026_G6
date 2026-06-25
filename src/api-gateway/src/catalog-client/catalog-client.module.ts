@@ -4,9 +4,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
 import { CatalogClientController } from './controllers/catalog-client.controller.js';
 import { CatalogClientService } from './services/catalog-client.service.js';
+import { AuthClientModule } from '../auth-client/auth-client.module';
 
 @Module({
   imports: [
+    AuthClientModule,
     ClientsModule.registerAsync([
       {
         name: 'CATALOG_SERVICE',
