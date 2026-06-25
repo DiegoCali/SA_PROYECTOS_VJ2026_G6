@@ -1,6 +1,6 @@
 resource "google_container_cluster" "primary" {
-  name     = "${var.name_prefix}-gke"
-  location = var.zone
+  name                = "${var.name_prefix}-gke"
+  location            = var.zone
   deletion_protection = false
 
   # VPC-native (alias IPs) requerido para que los Pods tengan IPs de la VPC.
@@ -14,12 +14,15 @@ resource "google_container_cluster" "primary" {
     services_secondary_range_name = "gke-services"
   }
 
-  # Private cluster: nodos sin IP pública; endpoint público con authorized networks.
-  private_cluster_config {
-    enable_private_nodes    = true
-    enable_private_endpoint = false
-    master_ipv4_cidr_block  = "172.16.0.0/28"
-  }
+  # Nodos con IP pública efímera (enable_private_nodes = false por default).
+  # Requisito: ingress-nginx y otros charts oficiales descargan imágenes de
+  # registry.k8s.io, que requiere egress directo a Internet desde los nodos.
+  # db-vm sigue privada y sale a Internet a través del Cloud NAT de la subnet
+  # compute (ver infra/terraform/network/nat.tf).
+  #
+  # El endpoint del API server sigue siendo público (enable_private_endpoint
+  # queda en su default false), con authorized networks abierto a 0.0.0.0/0
+  # (proyecto académico; la seguridad real viene de WIF + Service Account).
 
   # Authorized networks para el API server público.
   # Abierto a todo Internet (0.0.0.0/0) — proyecto académico.

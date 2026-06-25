@@ -137,6 +137,12 @@ terraform apply -var-file=../../tfvars/dev.tfvars
 
 Una vez finalizado el `apply`, validar cada recurso en la consola web.
 
+### Notas sobre la arquitectura de red
+
+- **Nodos GKE con IP pública efímera:** los nodos del cluster obtienen IP pública por default (`enable_private_nodes = false`). Esto es **deliberado**: charts como `ingress-nginx` y `cert-manager` descargan imágenes de `registry.k8s.io`, lo que requiere egress directo a Internet desde los nodos. Una alternativa (NAT cubriendo la subred GKE) añade superficie de Terraform sin beneficio claro para un proyecto académico.
+- **db-vm sigue privada:** la VM de bases de datos está en `subnet-compute` sin IP pública. Sale a Internet únicamente a través del Cloud NAT (`infra/terraform/network/nat.tf`) para `apt update` y descargas del paquete de PostgreSQL.
+- **Endpoint del API server público:** el plano de control permanece accesible públicamente (`enable_private_endpoint = false`) con `master_authorized_networks_config` abierto a `0.0.0.0/0`. La seguridad real se delega a Workload Identity Federation + Service Account.
+
 <!-- CAPTURA: 05-gcp-vpc.png -->
 ![Consola GCP → VPC network → VPCs, mostrando `vpc-quetxal`](./imgs/05-gcp-vpc.png)
 
@@ -150,7 +156,7 @@ Una vez finalizado el `apply`, validar cada recurso en la consola web.
 ![Consola GCP → VPC network → Cloud NAT, mostrando `nat-quetxal`](./imgs/08-gcp-nat.png)
 
 <!-- CAPTURA: 09-gcp-gke.png -->
-![Consola GCP → Kubernetes Engine → Clusters, mostrando el nuevo clúster con VPC-native, Workload Identity habilitado, private nodes.](./imgs/09-gcp-gke.png)
+![Consola GCP → Kubernetes Engine → Clusters, mostrando el nuevo clúster con VPC-native, Workload Identity habilitado, nodos con IP pública (egress directo a Internet para pull de imágenes de registry.k8s.io).](./imgs/09-gcp-gke.png)
 
 <!-- CAPTURA: 10-gcp-vm-db.png -->
 ![Consola GCP → Compute Engine → VM instances, mostrando `db-vm` (e2-medium) con IP privada, sin IP pública externa.](./imgs/10-gcp-vm-db.png)

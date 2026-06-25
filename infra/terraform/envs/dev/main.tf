@@ -33,11 +33,11 @@ module "compute" {
     tls.main    = tls.main
   }
 
-  project_id              = var.project_id
-  region                  = var.region
-  zone                    = var.zone
-  name_prefix             = var.name_prefix
-  backup_bucket_name      = module.storage.backup_bucket_name
+  project_id               = var.project_id
+  region                   = var.region
+  zone                     = var.zone
+  name_prefix              = var.name_prefix
+  backup_bucket_name       = module.storage.backup_bucket_name
   subnet_compute_self_link = module.network.subnet_compute_self_link
 
   # Dependencia implícita: compute consume la subnet de network → Terraform

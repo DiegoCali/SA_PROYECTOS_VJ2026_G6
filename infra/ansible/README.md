@@ -155,6 +155,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/db-stack.yml
 ```
 
 <!-- CAPTURA: 03-db-stack-up.png -->
+![Ansible db-stack](./imgs/03-db-stack-up.png)
 
 
 ### 6. Asegurar la pila: roles, bases, DDL, triggers
