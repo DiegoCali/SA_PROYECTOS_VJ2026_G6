@@ -16,10 +16,12 @@ import {
   Copy,
   StopCircle,
   Download,
+  LockKeyhole,
 } from "lucide-react"
 import { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { cn } from "@/lib/utils"
 import { getMovieById } from "@/api/movies.api"
@@ -34,6 +36,7 @@ import {
   buildDownloadId,
   getDownloadsByContent,
 } from "@/lib/downloads"
+import { checkParentalAccess } from "@/api/auth.api"
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -49,17 +52,26 @@ export default function WatchPage() {
   const { updateProgress, getProgress } = useHistory()
   const { activeProfile } = useAuth()
   const [movie, setMovie] = useState<Movie | undefined>(undefined)
+  const [isMovieLoading, setIsMovieLoading] = useState(true)
 
   useEffect(() => {
     if (!id) return
     const fetchMovie = async () => {
-      const result = await getMovieById(id)
-      setMovie(result)
+      setIsMovieLoading(true)
+      try {
+        const result = await getMovieById(id)
+        setMovie(result)
+      } finally {
+        setIsMovieLoading(false)
+      }
     }
     void fetchMovie()
   }, [id])
 
   const [isPlaying, setIsPlaying] = useState(false)
+  const [parentalState, setParentalState] = useState<"checking" | "allowed" | "blocked">("checking")
+  const [parentalPin, setParentalPin] = useState("")
+  const [parentalError, setParentalError] = useState("")
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(80)
   const [progress, setProgress] = useState(0)
@@ -253,6 +265,56 @@ export default function WatchPage() {
       setPartyNotice("No se pudo iniciar la Watch Party. Verifica que tu plan Premium esté activo.")
     }
   }, [id, createParty])
+
+  useEffect(() => {
+    if (!movie?.id) return
+    let cancelled = false
+    setParentalState("checking")
+    setParentalError("")
+    setParentalPin("")
+    setIsPlaying(false)
+
+    void checkParentalAccess(movie.id)
+      .then((response) => {
+        if (cancelled) return
+        if (response.allowed) {
+          setParentalState("allowed")
+          return
+        }
+        setParentalState("blocked")
+        setParentalError(response.errorMessage || "PIN parental requerido")
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setParentalState("blocked")
+        setParentalError(error instanceof Error ? error.message : "Control parental rechazado")
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [movie?.id, activeProfile?.id])
+
+  const handleParentalUnlock = useCallback(async () => {
+    if (!movie?.id) return
+    if (!/^\d{4}$/.test(parentalPin)) {
+      setParentalError("El PIN debe tener 4 digitos")
+      return
+    }
+
+    try {
+      const response = await checkParentalAccess(movie.id, parentalPin)
+      if (response.allowed) {
+        setParentalState("allowed")
+        setParentalError("")
+        setParentalPin("")
+        return
+      }
+      setParentalError(response.errorMessage || "PIN parental incorrecto")
+    } catch (error) {
+      setParentalError(error instanceof Error ? error.message : "Control parental rechazado")
+    }
+  }, [movie?.id, parentalPin])
 
   const inviteLink = useMemo(() => {
     if (!partyCode || !id) return ""
@@ -527,6 +589,14 @@ export default function WatchPage() {
 
   // ── Not found ─────────────────────────────────────────────────────────────
 
+  if (isMovieLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-black">
+        <h1 className="text-2xl font-bold text-white">Cargando contenido...</h1>
+      </div>
+    )
+  }
+
   if (!movie) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-black">
@@ -536,6 +606,46 @@ export default function WatchPage() {
         <Button asChild className="mt-4">
           <Link to="/catalogo">Volver al inicio</Link>
         </Button>
+      </div>
+    )
+  }
+
+  if (parentalState !== "allowed") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-black px-4">
+        <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center shadow-2xl">
+          <LockKeyhole className="mx-auto mb-4 h-9 w-9 text-muted-foreground" />
+          <h1 className="mb-2 text-xl font-bold text-foreground">
+            Control parental
+          </h1>
+          <p className="mb-5 text-sm text-muted-foreground">
+            {parentalState === "checking"
+              ? "Validando perfil..."
+              : parentalError || "PIN parental requerido"}
+          </p>
+          {parentalState === "blocked" && !parentalError.toLowerCase().includes("configura") && (
+            <div className="space-y-3">
+              <Input
+                value={parentalPin}
+                onChange={(e) => setParentalPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                inputMode="numeric"
+                type="password"
+                maxLength={4}
+                placeholder="PIN de 4 digitos"
+                className="text-center tracking-[0.4em]"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void handleParentalUnlock()
+                }}
+              />
+              <Button className="w-full" onClick={() => void handleParentalUnlock()}>
+                Desbloquear
+              </Button>
+            </div>
+          )}
+          <Button asChild variant="outline" className="mt-3 w-full">
+            <Link to={`/pelicula/${movie.id}`}>Volver</Link>
+          </Button>
+        </div>
       </div>
     )
   }
