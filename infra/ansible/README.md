@@ -174,13 +174,10 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/cluster-addons.ym
 ```
 
 <!-- CAPTURA: 06-nginx-ingress.png -->
-> **Descripción:** log de Ansible mostrando instalación del chart `ingress-nginx/ingress-nginx`, y `kubectl get pods -n ingress-nginx` con el controller en `Running`.
+![Ansible nginx-ingress](./imgs/06-nginx-ingress.png)
 
 <!-- CAPTURA: 07-cert-manager.png -->
-> **Descripción:** log de Ansible mostrando instalación del chart `jetstack/cert-manager` y `kubectl get pods -n cert-manager` con los pods en `Running`.
-
-<!-- CAPTURA: 08-issuer-ready.png -->
-> **Descripción:** log de Ansible mostrando `kubectl get clusterissuer` con `letsencrypt-prod` en estado `Ready`.
+![Ansible cert-manager](./imgs/07-cert-manager.png)
 
 ### 8. Verificación final
 
