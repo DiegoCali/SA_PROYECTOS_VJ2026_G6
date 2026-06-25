@@ -165,7 +165,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/db-secure.yml
 ```
 
 <!-- CAPTURA: 04-db-secure.png -->
-> **Descripción:** log de Ansible mostrando: creación de `app_user` por BD, aplicación de DDL desde `src/*/ddl/`, verificación de triggers de auditoría con `SELECT * FROM information_schema.triggers` (debe listar los triggers de auditoría del proyecto).
+![Ansible db-secure](./imgs/04-db-secure.png)
 
 ### 7. Instalar addons del clúster (NGINX Ingress + cert-manager)
 
@@ -186,7 +186,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/verify.yml
 ```
 
 <!-- CAPTURA: 05-verify.png -->
-> **Descripción:** log de Ansible mostrando healthchecks: `pg_isready` contra cada BD (debe responder "accepting connections"), `kubectl get ingressclass` (debe listar `nginx`), `kubectl get nodes` (todos `Ready`).
+![Ansible verify](./imgs/05-verify.png)
 
 ## Conexión con Terraform
 
