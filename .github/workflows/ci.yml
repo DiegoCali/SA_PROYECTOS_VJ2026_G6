@@ -1,8 +1,12 @@
 name: CI
 
 on:
-  push:
-    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      run_deploy:
+        description: 'Incluir build + push + deploy a develop?'
+        type: boolean
+        default: true
   pull_request:
     branches: [main]
 
@@ -106,7 +110,7 @@ jobs:
   build-push:
     name: Build & Push ${{ matrix.service }}
     needs: [test-node, test-python, test-go]
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' && inputs.run_deploy
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -146,7 +150,7 @@ jobs:
   deploy-local:
     name: Deploy to self-hosted runner
     needs: build-push
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    if: github.event_name == 'workflow_dispatch' && inputs.run_deploy
     runs-on: self-hosted
     timeout-minutes: 30
     steps:
