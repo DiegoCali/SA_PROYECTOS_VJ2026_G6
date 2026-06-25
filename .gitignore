@@ -353,7 +353,6 @@ infra/terraform/**/.terraform.lock.hcl
 
 # Ansible
 infra/ansible/inventories/production/hosts.ini
-infra/ansible/inventories/*/group_vars/**/vault.yml
 infra/ansible/**/retry/
 *.vault_pass
 
