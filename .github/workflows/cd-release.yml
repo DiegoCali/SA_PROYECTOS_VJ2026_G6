@@ -65,7 +65,7 @@ jobs:
             gsutil -m cp -r \${REMOTE_DIR} gs://${BUCKET}/\${TIMESTAMP}/
             rm -rf \${REMOTE_DIR}
             echo "Backup ${TIMESTAMP} completado en gs://${BUCKET}/${TIMESTAMP}/"
-EOSSH
+            EOSSH
 
   build-push:
     name: Build & Push ${{ matrix.service }}
