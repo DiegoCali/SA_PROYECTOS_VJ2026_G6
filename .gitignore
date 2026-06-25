@@ -359,3 +359,4 @@ infra/ansible/**/retry/
 # Secrets generados
 github-secrets.json
 SECRETS.md
+helm

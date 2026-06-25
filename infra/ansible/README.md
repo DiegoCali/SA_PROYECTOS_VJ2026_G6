@@ -155,6 +155,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/db-stack.yml
 ```
 
 <!-- CAPTURA: 03-db-stack-up.png -->
+![Ansible db-stack](./imgs/03-db-stack-up.png)
 
 
 ### 6. Asegurar la pila: roles, bases, DDL, triggers
@@ -164,7 +165,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/db-secure.yml
 ```
 
 <!-- CAPTURA: 04-db-secure.png -->
-> **Descripción:** log de Ansible mostrando: creación de `app_user` por BD, aplicación de DDL desde `src/*/ddl/`, verificación de triggers de auditoría con `SELECT * FROM information_schema.triggers` (debe listar los triggers de auditoría del proyecto).
+![Ansible db-secure](./imgs/04-db-secure.png)
 
 ### 7. Instalar addons del clúster (NGINX Ingress + cert-manager)
 
@@ -173,13 +174,10 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/cluster-addons.ym
 ```
 
 <!-- CAPTURA: 06-nginx-ingress.png -->
-> **Descripción:** log de Ansible mostrando instalación del chart `ingress-nginx/ingress-nginx`, y `kubectl get pods -n ingress-nginx` con el controller en `Running`.
+![Ansible nginx-ingress](./imgs/06-nginx-ingress.png)
 
 <!-- CAPTURA: 07-cert-manager.png -->
-> **Descripción:** log de Ansible mostrando instalación del chart `jetstack/cert-manager` y `kubectl get pods -n cert-manager` con los pods en `Running`.
-
-<!-- CAPTURA: 08-issuer-ready.png -->
-> **Descripción:** log de Ansible mostrando `kubectl get clusterissuer` con `letsencrypt-prod` en estado `Ready`.
+![Ansible cert-manager](./imgs/07-cert-manager.png)
 
 ### 8. Verificación final
 
@@ -188,7 +186,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/verify.yml
 ```
 
 <!-- CAPTURA: 05-verify.png -->
-> **Descripción:** log de Ansible mostrando healthchecks: `pg_isready` contra cada BD (debe responder "accepting connections"), `kubectl get ingressclass` (debe listar `nginx`), `kubectl get nodes` (todos `Ready`).
+![Ansible verify](./imgs/05-verify.png)
 
 ## Conexión con Terraform
 

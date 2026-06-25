@@ -1,4 +1,31 @@
 ---
+- name: Detener y eliminar stack de PostgreSQL (incluyendo volúmenes huérfanos)
+  community.docker.docker_compose_v2:
+    project_src: "{{ postgres.data_root }}"
+    state: absent
+    remove_volumes: true
+  become: true
+  failed_when: false
+
+- name: Eliminar contenedores huérfanos del stack por nombre
+  ansible.builtin.command: >
+    docker rm -f
+    {% for svc in postgres.services %}quetxal-{{ svc.name }} {% endfor %}
+  become: true
+  changed_when: false
+  failed_when: false
+
+- name: Forzar limpieza profunda de data_root
+  ansible.builtin.command: rm -rf {{ postgres.data_root }}
+  become: true
+  changed_when: true
+
+- name: Verificar que data_root fue eliminado
+  ansible.builtin.stat:
+    path: "{{ postgres.data_root }}"
+  register: data_root_stat
+  failed_when: data_root_stat.stat.exists
+
 - name: Crear directorio para datos de PostgreSQL
   ansible.builtin.file:
     path: "{{ postgres.data_root }}"
@@ -6,7 +33,7 @@
     mode: "0755"
   become: true
 
-- name: Crear subdirectorios para cada BD
+- name: Crear subdirectorios vacíos para cada BD (propiedad del UID 999 del contenedor)
   ansible.builtin.file:
     path: "{{ postgres.data_root }}/{{ item.name }}"
     state: directory
@@ -22,7 +49,6 @@
     dest: "{{ postgres.data_root }}/docker-compose.yml"
     mode: "0600"
   become: true
-  notify: Reiniciar stack PostgreSQL
 
 - name: Renderizar .env con secrets
   ansible.builtin.template:
@@ -30,7 +56,6 @@
     dest: "{{ postgres.data_root }}/.env"
     mode: "0600"
   become: true
-  notify: Reiniciar stack PostgreSQL
 
 - name: Renderizar pg_hba.conf adicional para CIDR de GKE
   ansible.builtin.template:
@@ -44,4 +69,5 @@
     project_src: "{{ postgres.data_root }}"
     state: present
     pull: missing
+    remove_orphans: true
   become: true

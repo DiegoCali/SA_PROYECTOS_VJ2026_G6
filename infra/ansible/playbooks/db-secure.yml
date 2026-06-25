@@ -4,4 +4,3 @@
   become: true
   roles:
     - role: db_init
-    - role: backup

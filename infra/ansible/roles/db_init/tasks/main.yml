@@ -31,9 +31,8 @@
   community.postgresql.postgresql_user:
     name: "{{ postgres.app_user }}"
     password: "{{ vault_db_password }}"
-    login: true
     state: present
-    db: "{{ item.database }}"
+    login_db: "{{ item.database }}"
     login_host: "127.0.0.1"
     login_port: "{{ item.port }}"
     login_user: postgres
