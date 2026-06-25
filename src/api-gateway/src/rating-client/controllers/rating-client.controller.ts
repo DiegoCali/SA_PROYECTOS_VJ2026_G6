@@ -38,6 +38,17 @@ export class RatingClientController {
     return this.unwrap(response, HttpStatus.BAD_REQUEST);
   }
 
+  @Get('ratings')
+  async listProfileRatings(
+    @Headers('authorization') authorization: string,
+    @Req() request: Request,
+  ) {
+    const payload = this.extractAuthPayload(request, authorization);
+    const profileId = this.requireActiveProfileId(payload);
+    const response = await this.ratingClientService.listProfileRatings(profileId);
+    return this.unwrap(response, HttpStatus.BAD_REQUEST);
+  }
+
   @Get('ratings/:contentId/me')
   async getMyRating(
     @Headers('authorization') authorization: string,

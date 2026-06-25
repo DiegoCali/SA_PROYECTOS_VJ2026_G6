@@ -19,6 +19,8 @@ services:
       - CATALOG_SERVICE_PORT=50053
       - HISTORY_SERVICE_HOST=history-service
       - HISTORY_SERVICE_PORT=50057
+      - RECOMMENDATION_SERVICE_HOST=recommendation-service
+      - RECOMMENDATION_SERVICE_PORT=50059
       - WATCH_PARTY_SERVICE_HOST=watch-party-service
       - WATCH_PARTY_SERVICE_PORT=50058
       - SESSION_COOKIE_SECURE=false
@@ -29,6 +31,7 @@ services:
       - rating-service
       - catalog-service
       - history-service
+      - recommendation-service
       - minio
       - watch-party-service
 
@@ -178,6 +181,47 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  recommendation-service:
+    build:
+      context: .
+      dockerfile: src/recommendation-service/Dockerfile
+    ports:
+      - "50059:50059"
+    env_file: ./src/recommendation-service/.env.example
+    environment:
+      - DB_HOST=recommendation-service-db
+      - DB_PORT=5432
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50059
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
+      - RATING_SERVICE_HOST=rating-service
+      - RATING_SERVICE_PORT=50055
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
+    depends_on:
+      recommendation-service-db:
+        condition: service_healthy
+      history-service:
+        condition: service_started
+      rating-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+  recommendation-service-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: recommendation_service_db
+    volumes:
+      - ./src/recommendation-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   notification-service:
     build:

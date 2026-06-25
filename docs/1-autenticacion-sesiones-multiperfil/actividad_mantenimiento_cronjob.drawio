@@ -1,0 +1,117 @@
+<mxfile host="65bd71144e">
+    <diagram id="cdu01-cronjob-actividad" name="Diagrama de Actividad">
+        <mxGraphModel dx="1250" dy="938" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1120" background="#ffffff" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="Diagrama de actividad - CDU01.17 Depurar cuentas inactivas" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontStyle=1;fontSize=20;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                    <mxGeometry x="260" y="20" width="1080" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-k8s" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="90" width="300" height="1010" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-script" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="90" width="330" height="1010" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-db" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="670" y="90" width="360" height="1010" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane-log" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1030" y="90" width="330" height="1010" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-k8s" value="Kubernetes CronJob" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="90" width="300" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-script" value="auth-service&lt;br&gt;cleanup script" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="90" width="330" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-db" value="PostgreSQL&lt;br&gt;auth-service-db" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="670" y="90" width="360" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="header-log" value="Observabilidad&lt;br&gt;logs del Job" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1030" y="90" width="330" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="start" value="" style="ellipse;html=1;shape=ellipse;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="175" y="185" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="schedule" value="Disparar agenda&lt;br&gt;*/5 * * * *" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="255" width="220" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="create-pod" value="Crear Pod del Job&lt;br&gt;con imagen auth-service" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="365" width="220" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="load-config" value="Cargar ConfigMap y Secret&lt;br&gt;AUTH_CLEANUP_* + DATABASE_URL" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="380" y="365" width="250" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="run-script" value="Ejecutar&lt;br&gt;run-inactive-user-cleanup.js" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="380" y="500" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="call-function" value="Invocar funcion segura&lt;br&gt;purgar_usuarios_inactivos()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="725" y="500" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="select-candidates" value="Calcular ultima actividad&lt;br&gt;MAX(sesiones.create_at) o usuarios.create_at" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="715" y="640" width="270" height="85" as="geometry"/>
+                </mxCell>
+                <mxCell id="dec-candidates" value="¿Hay candidatos?" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="775" y="765" width="150" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="delete-users" value="Eliminar permanentemente&lt;br&gt;usuarios USER por lote" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="720" y="925" width="260" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="log-empty" value="Registrar sin cambios&lt;br&gt;candidatos = 0" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1070" y="775" width="250" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="log-result" value="Registrar resultado&lt;br&gt;umbral, candidatos, eliminados" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1070" y="925" width="250" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="final" value="" style="ellipse;html=1;shape=ellipse;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="1180" y="1045" width="30" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="final-inner" value="" style="ellipse;html=1;shape=ellipse;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1187" y="1052" width="16" height="16" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="start" target="schedule" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="schedule" target="create-pod" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" value="env" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="create-pod" target="load-config" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="load-config" target="run-script" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" value="SQL" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="run-script" target="call-function" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="call-function" target="select-candidates" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="select-candidates" target="dec-candidates" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-candidates" target="log-empty" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-candidates" target="delete-users" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e10" value="resultado" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="delete-users" target="log-result" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e11" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="log-empty" target="final" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1340" y="810"/>
+                            <mxPoint x="1340" y="1060"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e12" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="log-result" target="final" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

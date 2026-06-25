@@ -43,11 +43,15 @@ export const API_ROUTES = {
     progress: (contentId: string) => `/api/history/progress/${contentId}`,
     recent: "/api/history/recent",
   },
+  recommendations: "/api/recommendations",
   fx: {
     exchangeRate: (from: string, to: string) =>
       `/api/fx-service/exchange-rate/${from}/${to}`,
     multipleRates: "/api/fx-service/multiple-rates",
     convert: "/api/fx-service/convert",
+  },
+  download: {
+    proxy: (url: string) => `/api/download/proxy?url=${encodeURIComponent(url)}`,
   },
 } as const
 

@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY src/subscription-service/package*.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 COPY src/subscription-service/ .
 COPY src/protobufs/auth-service-subscription-service/subscription.proto src/proto/subscription.proto
@@ -19,7 +19,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
 
 COPY src/subscription-service/package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
+RUN npm install --omit=dev --legacy-peer-deps && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 

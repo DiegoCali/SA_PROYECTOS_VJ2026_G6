@@ -15,6 +15,7 @@ import {
   Users,
   Copy,
   StopCircle,
+  Download,
 } from "lucide-react"
 import { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
@@ -26,7 +27,13 @@ import { useHistory } from "@/contexts/HistoryContext"
 import { getEpisodesForSeason } from "@/lib/utils"
 import type { Movie } from "@/types/movie"
 import { useWatchParty, type PlaybackState } from "@/lib/useWatchParty"
-import { getSubscriptionDetail } from "@/api/subscription.api"
+import { useAuth } from "@/contexts/AuthContext"
+import { usePremiumStatus } from "@/hooks/usePremiumStatus"
+import {
+  downloadVideo,
+  buildDownloadId,
+  getDownloadsByContent,
+} from "@/lib/downloads"
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -40,6 +47,7 @@ type Quality = "1080p" | "720p" | "480p" | "Auto"
 export default function WatchPage() {
   const { id } = useParams<{ id: string }>()
   const { updateProgress, getProgress } = useHistory()
+  const { activeProfile } = useAuth()
   const [movie, setMovie] = useState<Movie | undefined>(undefined)
 
   useEffect(() => {
@@ -79,9 +87,11 @@ export default function WatchPage() {
   const [searchParams] = useSearchParams()
   const partyCodeFromUrl = searchParams.get("party")
   const isGuestMode = !!partyCodeFromUrl
-  const [isPremium, setIsPremium] = useState(false)
+  const { isPremium } = usePremiumStatus()
   const [showPartyPanel, setShowPartyPanel] = useState(false)
   const [partyNotice, setPartyNotice] = useState<string | null>(null)
+  const [downloadingEp, setDownloadingEp] = useState(false)
+  const [isDownloaded, setIsDownloaded] = useState(false)
   const [copied, setCopied] = useState(false)
   const [needsResumeTap, setNeedsResumeTap] = useState(false)
   const lockedRef = useRef(false)
@@ -147,12 +157,52 @@ export default function WatchPage() {
     if (role !== "guest") setNeedsResumeTap(false)
   }, [role])
 
-  // ¿El usuario es Premium? (para mostrar el botón de iniciar Watch Party)
+  // Verificar si el contenido/episodio actual ya está descargado
   useEffect(() => {
-    getSubscriptionDetail()
-      .then((d) => setIsPremium(!!d.active && d.planNombre?.toLowerCase() === "premium"))
-      .catch(() => setIsPremium(false))
-  }, [])
+    if (!isPremium || !id || !activeProfile) return
+    getDownloadsByContent(id, activeProfile.id)
+      .then((entries) => {
+        const match = movie?.type === "series"
+          ? entries.some((e) => e.season === season && e.episode === episode)
+          : entries.length > 0
+        setIsDownloaded(match)
+      })
+      .catch(() => {})
+  }, [isPremium, id, activeProfile, movie?.type, season, episode])
+
+  const handleDownload = async () => {
+    if (!movie || !id || !activeProfile) return
+    setDownloadingEp(true)
+    try {
+      const videoUrl = activeVideoUrl === TEST_VIDEO_URL
+        ? movie.videoUrl ?? movie.videoUrls?.["1080p"] ?? movie.videoUrls?.["720p"]
+        : activeVideoUrl
+      if (!videoUrl || videoUrl === TEST_VIDEO_URL) return
+      const downloadId = buildDownloadId(activeProfile.id, id, season, episode)
+      await downloadVideo(
+        videoUrl,
+        {
+          id: downloadId,
+          profileId: activeProfile.id,
+          contentId: id,
+          title: movie.title,
+          posterUrl: movie.poster,
+          type: movie.type,
+          season: movie.type === "series" ? season : undefined,
+          episode: movie.type === "series" ? episode : undefined,
+          episodeTitle: movie.type === "series" ? `Episodio ${episode}` : undefined,
+          downloadedAt: Date.now(),
+          size: 0,
+        },
+        activeProfile.id
+      )
+      setIsDownloaded(true)
+    } catch (err) {
+      console.error("Error al descargar:", err)
+    } finally {
+      setDownloadingEp(false)
+    }
+  }
 
   // Auto-unirse si llegamos por un enlace de invitación.
   useEffect(() => {
@@ -1022,6 +1072,25 @@ export default function WatchPage() {
                     S{season}:E{episode}
                   </span>
                   <span className="sm:hidden">E{episode}</span>
+                </button>
+              )}
+
+              {/* Download button (Premium only) */}
+              {isPremium && role !== "guest" && (
+                <button
+                  onClick={handleDownload}
+                  disabled={downloadingEp || isDownloaded}
+                  className="flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white backdrop-blur-sm transition-colors hover:bg-white/20 disabled:opacity-50"
+                  title={isDownloaded ? "Descargado" : "Descargar"}
+                >
+                  {isDownloaded ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {downloadingEp ? "..." : isDownloaded ? "Descargado" : "Descargar"}
+                  </span>
                 </button>
               )}
 

@@ -39,6 +39,13 @@ class RatingService:
             (profile_id, content_id),
         )
 
+    def list_profile_ratings(self, profile_id: str) -> list[dict[str, Any]]:
+        self._validate_profile_id(profile_id)
+        return self.db.fetch_all(
+            "SELECT * FROM calificaciones WHERE perfil_id = %s ORDER BY update_at DESC",
+            (profile_id,),
+        )
+
     def get_content_summary(self, content_id: str) -> dict[str, Any]:
         self._validate_content_id(content_id)
         row = self.db.fetch_one(

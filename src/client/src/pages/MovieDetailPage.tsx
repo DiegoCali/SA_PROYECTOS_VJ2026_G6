@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
 import {
   Play,
+  Download,
   Star,
   Clock,
   Calendar,
@@ -16,14 +17,21 @@ import StarRating from "@/components/features/StarRating"
 import { getContentDetail } from "@/api/catalog.api"
 import { useRating } from "@/contexts/RatingContext"
 import { GENRE_LABELS, type Genre } from "@/types/movie"
+import { usePremiumStatus } from "@/hooks/usePremiumStatus"
+import { useAuth } from "@/contexts/AuthContext"
+import { downloadVideo, buildDownloadId, getDownloadsByContent } from "@/lib/downloads"
 import EpisodesSection from "./movie-detail/EpisodesSection"
 import type { Movie } from "@/types/movie"
 
 export default function MovieDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { activeProfile } = useAuth()
+  const { isPremium } = usePremiumStatus()
   const [movie, setMovie] = useState<Movie | null>(null)
   const [loading, setLoading] = useState(true)
+  const [downloading, setDownloading] = useState(false)
+  const [isDownloaded, setIsDownloaded] = useState(false)
   const {
     rateMovie,
     getUserRating,
@@ -45,6 +53,42 @@ export default function MovieDetailPage() {
     }
     void fetchContent()
   }, [id])
+
+  useEffect(() => {
+    if (!id || !activeProfile || !isPremium) return
+    getDownloadsByContent(id, activeProfile.id).then((entries) => {
+      setIsDownloaded(entries.length > 0)
+    })
+  }, [id, activeProfile, isPremium])
+
+  const handleDownload = async () => {
+    if (!movie || !activeProfile || !id) return
+    setDownloading(true)
+    try {
+      const videoUrl = movie.videoUrl ?? movie.videoUrls?.["1080p"] ?? movie.videoUrls?.["720p"]
+      if (!videoUrl) throw new Error("No hay URL de video disponible")
+      const downloadId = buildDownloadId(activeProfile.id, id)
+      await downloadVideo(
+        videoUrl,
+        {
+          id: downloadId,
+          profileId: activeProfile.id,
+          contentId: id,
+          title: movie.title,
+          posterUrl: movie.poster,
+          type: movie.type,
+          downloadedAt: Date.now(),
+          size: 0,
+        },
+        activeProfile.id
+      )
+      setIsDownloaded(true)
+    } catch (err) {
+      console.error("Error al descargar:", err)
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   useEffect(() => {
     if (!movie) return
@@ -190,6 +234,18 @@ export default function MovieDetailPage() {
                   Reproducir
                 </Link>
               </Button>
+              {isPremium && movie.type === "movie" && (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="gap-2"
+                  onClick={handleDownload}
+                  disabled={downloading || isDownloaded}
+                >
+                  <Download className="h-5 w-5" />
+                  {downloading ? "Descargando..." : isDownloaded ? "Descargado" : "Descargar"}
+                </Button>
+              )}
             </div>
 
             <div className="rounded-xl border border-border bg-card p-4">

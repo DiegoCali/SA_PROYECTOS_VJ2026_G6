@@ -45,6 +45,12 @@ export interface ContentSummariesResponse {
   errorMessage: string;
 }
 
+export interface ListProfileRatingsResponse {
+  success: boolean;
+  ratings: RatingRecord[];
+  errorMessage: string;
+}
+
 export interface OperationResponse {
   success: boolean;
   errorMessage: string;
@@ -57,22 +63,29 @@ interface RatingServiceGrpc {
     stars?: number;
     recommended?: boolean;
   }): Observable<RatingResponse>;
+
   getProfileRating(request: {
     profileId: string;
     contentId: string;
   }): Observable<RatingResponse>;
+
+  listProfileRatings(request: {
+    profileId: string;
+  }): Observable<ListProfileRatingsResponse>;
+
   getContentSummary(request: {
     contentId: string;
   }): Observable<ContentSummaryResponse>;
+
   getContentSummaries(request: {
     contentIds: string[];
   }): Observable<ContentSummariesResponse>;
+
   deleteRating(request: {
     profileId: string;
     contentId: string;
   }): Observable<OperationResponse>;
 }
-
 @Injectable()
 export class RatingClientService implements OnModuleInit {
   private ratingGrpc: RatingServiceGrpc;
@@ -117,6 +130,10 @@ export class RatingClientService implements OnModuleInit {
     return firstValueFrom(
       this.ratingGrpc.getProfileRating({ profileId, contentId }),
     );
+  }
+
+  listProfileRatings(profileId: string): Promise<ListProfileRatingsResponse> {
+    return firstValueFrom(this.ratingGrpc.listProfileRatings({ profileId }));
   }
 
   getContentSummary(contentId: string): Promise<ContentSummaryResponse> {

@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY src/watch-party-service/package*.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 COPY src/watch-party-service/ .
 COPY src/protobufs/watch-party.proto src/proto/watch-party.proto
@@ -18,7 +18,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
 
 COPY src/watch-party-service/package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
+RUN npm install --omit=dev --legacy-peer-deps && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 
