@@ -21,6 +21,7 @@ export const API_ROUTES = {
     update: (profileId: string) => `/api/profiles/${profileId}`,
     remove: (profileId: string) => `/api/profiles/${profileId}`,
     select: (profileId: string) => `/api/profiles/${profileId}/select`,
+    parentalPin: (profileId: string) => `/api/profiles/${profileId}/parental-pin`,
   },
   subscriptions: {
     plans: "/api/plans",
@@ -38,6 +39,7 @@ export const API_ROUTES = {
     genres: "/api/search/genres",
     filters: "/api/search/filters",
     detail: (id: string) => `/api/content/${id}`,
+    parentalCheck: (id: string) => `/api/content/${id}/parental-check`,
   },
   history: {
     progress: (contentId: string) => `/api/history/progress/${contentId}`,
