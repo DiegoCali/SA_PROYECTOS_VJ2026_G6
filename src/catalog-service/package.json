@@ -48,17 +48,32 @@
     },
     "collectCoverageFrom": [
       "src/services/catalog.service.ts",
-      "src/controllers/grpc.controller.ts"
+      "src/controllers/grpc.controller.ts",
+      "src/**/*.controller.ts",
+      "src/**/*.service.ts",
+      "src/**/*.gateway.ts"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/proto/",
+      "/dist/",
+      "server.ts",
+      ".module.ts$"
     ],
     "coverageDirectory": "coverage",
     "coverageThreshold": {
       "global": {
-        "branches": 70,
-        "functions": 70,
-        "lines": 70,
-        "statements": 70
+        "branches": 75,
+        "functions": 75,
+        "lines": 75,
+        "statements": 75
       }
     },
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "json-summary"
+    ],
     "testEnvironment": "node"
   }
 }

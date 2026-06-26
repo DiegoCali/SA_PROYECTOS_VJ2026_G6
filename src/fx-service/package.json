@@ -74,9 +74,32 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.controller.ts",
+      "**/*.service.ts",
+      "**/*.gateway.ts"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/proto/",
+      "/dist/",
+      "main.ts",
+      "app.module.ts",
+      ".module.ts$"
     ],
     "coverageDirectory": "../coverage",
+    "coverageThreshold": {
+      "global": {
+        "branches": 75,
+        "functions": 75,
+        "lines": 75,
+        "statements": 75
+      }
+    },
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "json-summary"
+    ],
     "testEnvironment": "node"
   }
 }

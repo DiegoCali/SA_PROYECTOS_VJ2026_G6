@@ -15,6 +15,7 @@ permissions:
 
 env:
   IMAGE_TAG: ${{ github.sha }}
+  COVERAGE_THRESHOLD: 75
 
 jobs:
   test-node:
@@ -25,6 +26,7 @@ jobs:
       matrix:
         service:
           - api-gateway
+          - auth-service
           - catalog-service
           - fx-service
           - notification-service
@@ -45,7 +47,7 @@ jobs:
         working-directory: src/${{ matrix.service }}
         run: npm ci
 
-      - name: Run tests with coverage
+      - name: Run tests with coverage (gate >=${{ env.COVERAGE_THRESHOLD }}%)
         working-directory: src/${{ matrix.service }}
         run: npm test -- --coverage --passWithNoTests
 
@@ -76,12 +78,12 @@ jobs:
       - name: Install dependencies
         working-directory: src/${{ matrix.service }}
         run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-cov
 
-      - name: Run tests with coverage
+      - name: Run tests with coverage (gate >=${{ env.COVERAGE_THRESHOLD }}%)
         working-directory: src/${{ matrix.service }}
-        run: python -m pytest --cov=. --cov-report=term-missing -v tests/
+        run: python -m pytest --cov=app --cov-fail-under=${{ env.COVERAGE_THRESHOLD }} --cov-report=term-missing --cov-report=lcov:coverage/lcov.info --cov-report=html:htmlcov --cov-report=xml:coverage.xml -v tests/
 
       - name: Upload coverage
         if: always()
@@ -101,9 +103,33 @@ jobs:
         with:
           go-version: '1.22'
 
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-${{ hashFiles('src/history-service/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Download Go modules
+        working-directory: src/history-service
+        run: go mod download
+
       - name: Run tests with coverage
         working-directory: src/history-service
-        run: go test -coverprofile=coverage.out -v ./...
+        run: |
+          go test -coverprofile=coverage.out -covermode=atomic \
+            -coverpkg=./internal/config/...,./internal/repository/...,./internal/server/...,./internal/service/... \
+            ./internal/...
+
+      - name: Coverage gate (>=${{ env.COVERAGE_THRESHOLD }}%)
+        working-directory: src/history-service
+        uses: mdcganey/go-test-coverage@v0.5.0
+        with:
+          coverage-file: coverage.out
+          threshold: ${{ env.COVERAGE_THRESHOLD }}
 
       - name: Upload coverage
         if: always()
@@ -113,9 +139,30 @@ jobs:
           path: src/history-service/coverage.out
           retention-days: 5
 
+  coverage-summary:
+    name: Coverage summary
+    needs: [test-node, test-python, test-go]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide overall result
+        env:
+          NODE_RESULT: ${{ needs.test-node.result }}
+          PYTHON_RESULT: ${{ needs.test-python.result }}
+          GO_RESULT: ${{ needs.test-go.result }}
+          COVERAGE_THRESHOLD: ${{ env.COVERAGE_THRESHOLD }}
+        run: |
+          echo "All coverage-gated jobs must succeed to pass the pipeline."
+          if [ "${NODE_RESULT}" != "success" ] \
+            || [ "${PYTHON_RESULT}" != "success" ] \
+            || [ "${GO_RESULT}" != "success" ]; then
+            echo "::error::One or more test jobs failed (including coverage threshold)."; exit 1
+          fi
+          echo "OK - all services meet the ${COVERAGE_THRESHOLD}% coverage gate."
+
   build-push:
     name: Build & Push ${{ matrix.service }}
-    needs: [test-node, test-python, test-go]
+    needs: [coverage-summary]
     if: github.event_name == 'workflow_dispatch' && inputs.run_deploy
     runs-on: ubuntu-latest
     strategy:
@@ -156,7 +203,7 @@ jobs:
 
   deploy-local:
     name: Deploy to self-hosted runner
-    needs: build-push
+    needs: [coverage-summary, build-push]
     if: github.event_name == 'workflow_dispatch' && inputs.run_deploy
     runs-on: self-hosted
     timeout-minutes: 30

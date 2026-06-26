@@ -9,12 +9,21 @@ import (
 	"history-service/internal/service"
 )
 
-type grpcServer struct {
-	pb.UnimplementedHistoryServiceServer
-	svc *service.HistoryService
+// HistoryService is the surface area of service.HistoryService that the
+// gRPC handler depends on. Defined here as an interface so that unit
+// tests can mock the service without spinning up a real database.
+type HistoryService interface {
+	GetPlaybackProgress(ctx context.Context, perfilID, contenidoID string, episodioID *string) (*service.PlaybackPoint, error)
+	SaveProgress(ctx context.Context, perfilID, contenidoID string, episodioID *string, progresoSegundos int32, duracionTotalSegundos int32, completado bool) (string, error)
+	ListRecentHistory(ctx context.Context, perfilID string, limit int32) ([]service.PlaybackSummary, error)
 }
 
-func NewGRPCServer(svc *service.HistoryService) pb.HistoryServiceServer {
+type grpcServer struct {
+	pb.UnimplementedHistoryServiceServer
+	svc HistoryService
+}
+
+func NewGRPCServer(svc HistoryService) pb.HistoryServiceServer {
 	return &grpcServer{svc: svc}
 }
 

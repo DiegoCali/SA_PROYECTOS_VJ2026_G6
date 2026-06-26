@@ -15,7 +15,9 @@
     "start:prod": "node dist/main",
     "maintenance:inactive-users": "node dist/maintenance/run-inactive-user-cleanup.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "test:integration": "jest --config jest.integration.config.js --runInBand"
+    "test:integration": "jest --config jest.integration.config.js --runInBand",
+    "test": "jest",
+    "test:cov": "jest --coverage"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",
@@ -67,6 +69,37 @@
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      ".*\\.integration\\.spec\\.ts$"
+    ],
+    "collectCoverageFrom": [
+      "**/*.controller.ts",
+      "**/*.service.ts",
+      "**/*.gateway.ts"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/proto/",
+      "/dist/",
+      "main.ts",
+      "app.module.ts",
+      ".module.ts$"
+    ],
+    "coverageDirectory": "../coverage",
+    "coverageThreshold": {
+      "global": {
+        "branches": 75,
+        "functions": 75,
+        "lines": 75,
+        "statements": 75
+      }
+    },
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "json-summary"
+    ],
     "testEnvironment": "node"
   }
 }
