@@ -1,9 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
+import { logger } from './common/logger/logger';
+import { JsonNestLogger } from './common/logger/nest-logger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(new JsonNestLogger());
   const configService = app.get(ConfigService);
   const port = configService.get<number>('http.port');
   const allowedOrigins = (
@@ -20,7 +23,9 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
   await app.listen(port);
-  console.log(`api-gateway escuchando en puerto ${port}`);
+  logger.setContext('Bootstrap');
+  logger.info('api-gateway listening', { port, allowedOrigins });
 }
 
 bootstrap();
+

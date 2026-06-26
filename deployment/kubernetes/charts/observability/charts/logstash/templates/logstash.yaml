@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logstash-pipeline
+data:
+  logstash.conf: |
+    input {
+      beats {
+        port => 5044
+      }
+    }
+
+    filter {
+      # Promote Kubernetes pod metadata to top-level fields when present.
+      if [kubernetes] {
+        mutate {
+          add_field => {
+            "k8s_namespace" => "%{[kubernetes][namespace]}"
+            "k8s_pod"       => "%{[kubernetes][pod][name]}"
+            "k8s_container" => "%{[kubernetes][container][name]}"
+            "k8s_node"      => "%{[kubernetes][node][name]}"
+          }
+        }
+      }
+
+      # Try to parse the message body as JSON; if it already is structured
+      # (pino, structlog, zap) this populates top-level fields like
+      # @timestamp, level, msg, service, profile_id, etc.
+      json {
+        source  => "message"
+        skip_on_invalid_json => true
+        target  => "doc"
+      }
+
+      date {
+        match  => [ "[doc][@timestamp]", "ISO8601" ]
+        target => "@timestamp"
+        tag_on_failure => []
+      }
+    }
+
+    output {
+      elasticsearch {
+        hosts => ["http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"]
+        index => "quetxal-%{+YYYY.MM.dd}"
+      }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: logstash
+  labels:
+    app: logstash
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.beatsPort }}
+      targetPort: 5044
+      protocol: TCP
+      name: beats
+  selector:
+    app: logstash
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logstash
+  labels:
+    app: logstash
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: logstash
+  template:
+    metadata:
+      labels:
+        app: logstash
+    spec:
+      containers:
+        - name: logstash
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - logstash
+            - -f
+            - /usr/share/logstash/pipeline/logstash.conf
+          ports:
+            - containerPort: 5044
+              name: beats
+          env:
+            {{- range $key, $value := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: pipeline
+              mountPath: /usr/share/logstash/pipeline
+      volumes:
+        - name: pipeline
+          configMap:
+            name: logstash-pipeline

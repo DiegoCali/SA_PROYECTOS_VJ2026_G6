@@ -33,7 +33,9 @@ class RatingGrpcService(rating_pb2_grpc.RatingServiceServicer):
 
     def GetProfileRating(self, request, context):  # noqa: N802
         try:
-            rating = self._service.get_profile_rating(request.profile_id, request.content_id)
+            rating = self._service.get_profile_rating(
+                request.profile_id, request.content_id
+            )
             if rating is None:
                 return rating_pb2.RatingResponse(success=True, error_message="")
             return rating_pb2.RatingResponse(
@@ -53,7 +55,9 @@ class RatingGrpcService(rating_pb2_grpc.RatingServiceServicer):
                 error_message="",
             )
         except ValueError as error:
-            return rating_pb2.ListProfileRatingsResponse(success=False, error_message=str(error))
+            return rating_pb2.ListProfileRatingsResponse(
+                success=False, error_message=str(error)
+            )
 
     def GetContentSummary(self, request, context):  # noqa: N802
         try:
@@ -64,7 +68,9 @@ class RatingGrpcService(rating_pb2_grpc.RatingServiceServicer):
                 error_message="",
             )
         except ValueError as error:
-            return rating_pb2.ContentSummaryResponse(success=False, error_message=str(error))
+            return rating_pb2.ContentSummaryResponse(
+                success=False, error_message=str(error)
+            )
 
     def GetContentSummaries(self, request, context):  # noqa: N802
         try:
@@ -75,7 +81,9 @@ class RatingGrpcService(rating_pb2_grpc.RatingServiceServicer):
                 error_message="",
             )
         except ValueError as error:
-            return rating_pb2.ContentSummariesResponse(success=False, error_message=str(error))
+            return rating_pb2.ContentSummariesResponse(
+                success=False, error_message=str(error)
+            )
 
     def DeleteRating(self, request, context):  # noqa: N802
         try:
@@ -91,7 +99,9 @@ class RatingGrpcService(rating_pb2_grpc.RatingServiceServicer):
             content_id=rating["contenido_id"],
             rating_type=rating["tipo_calificacion"],
             stars=rating["estrellas"] or 0,
-            recommended=bool(rating["recomendado"]) if rating["recomendado"] is not None else False,
+            recommended=bool(rating["recomendado"])
+            if rating["recomendado"] is not None
+            else False,
             has_stars=rating["estrellas"] is not None,
             has_recommended=rating["recomendado"] is not None,
             created_at=to_unix_millis(rating["create_at"]),
@@ -112,8 +122,12 @@ class RatingGrpcService(rating_pb2_grpc.RatingServiceServicer):
 
 def serve(host: str, port: int, service: RatingService) -> None:
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
-    rating_pb2_grpc.add_RatingServiceServicer_to_server(RatingGrpcService(service), server)
+    rating_pb2_grpc.add_RatingServiceServicer_to_server(
+        RatingGrpcService(service), server
+    )
     server.add_insecure_port(f"{host}:{port}")
     server.start()
-    print(f"rating-service gRPC listening on {host}:{port}")
+    from app.common.logger import logger
+
+    logger.info("rating-service gRPC listening", {"host": host, "port": port})
     server.wait_for_termination()

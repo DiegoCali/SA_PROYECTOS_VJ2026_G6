@@ -35,5 +35,8 @@ dependencies:
 - name: watch-party-service
   repository: ""
   version: 2.0.0
-digest: sha256:c92b5e8a6d5a036115d60dc86eeb53489d9fd865432c7047463b1232e8cabb1f
-generated: "2026-06-25T21:37:29.735533352-06:00"
+- name: observability
+  repository: ""
+  version: 2.0.0
+digest: sha256:ce27e734790962c9fc194d7296631e1bb36647f86c78411d9ab2d06dfc851b6a
+generated: "2026-06-26T17:23:58.230683838-06:00"

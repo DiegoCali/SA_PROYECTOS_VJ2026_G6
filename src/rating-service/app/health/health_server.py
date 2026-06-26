@@ -2,6 +2,8 @@ import json
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
+from app.common.logger import logger
+
 
 class _HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -25,4 +27,4 @@ def start_health_server(host: str, port: int) -> None:
     server = HTTPServer((host, port), _HealthHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    print(f"Rating health server running on {host}:{port}")
+    logger.info("rating-service health server running", {"host": host, "port": port})

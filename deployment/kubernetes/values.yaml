@@ -435,6 +435,23 @@ certManager:
   email: ""
   issuerName: letsencrypt-prod
 
+observability:
+  enabled: false
+  global:
+    namespace: observability
+  elasticsearch:
+    enabled: true
+    replicaCount: 1
+  kibana:
+    enabled: true
+    replicaCount: 1
+  logstash:
+    enabled: true
+    replicaCount: 1
+  filebeat:
+    enabled: true
+
+
 redis:
   enabled: true
   image:
