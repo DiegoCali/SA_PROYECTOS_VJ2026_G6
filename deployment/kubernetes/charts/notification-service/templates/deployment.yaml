@@ -33,12 +33,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-notification-service-config
+            - secretRef:
+                name: quetxal-notification-db-conn
           env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
             - name: SMTP_USER
               valueFrom:
                 secretKeyRef:

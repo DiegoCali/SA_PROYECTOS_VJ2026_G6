@@ -97,10 +97,6 @@ auth-service:
     path: /health
     port: 3000
   env:
-    DB_HOST: auth-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: auth_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50051"
     HTTP_PORT: "3000"
@@ -163,10 +159,6 @@ catalog-service:
     path: /health
     port: 3003
   env:
-    DB_HOST: catalog-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: catalog_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50053"
     HTTP_PORT: "3003"
@@ -200,10 +192,6 @@ subscription-service:
     path: /health
     port: 3002
   env:
-    DB_HOST: subscription-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: subscription_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50052"
     HTTP_PORT: "3002"
@@ -318,10 +306,6 @@ notification-service:
     path: /health
     port: 3004
   env:
-    DB_HOST: notification-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: notification_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50054"
     HTTP_PORT: "3004"
@@ -365,10 +349,6 @@ rating-service:
     path: /health
     port: 3005
   env:
-    DB_HOST: rating-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: rating_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50055"
     HTTP_PORT: "3005"

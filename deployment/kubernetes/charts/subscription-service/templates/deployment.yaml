@@ -33,12 +33,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-subscription-service-config
-          env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
+            - secretRef:
+                name: quetxal-subscription-db-conn
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:

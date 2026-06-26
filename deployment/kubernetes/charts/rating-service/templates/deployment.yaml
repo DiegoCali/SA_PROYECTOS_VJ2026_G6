@@ -35,12 +35,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-rating-service-config
-          env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
+            - secretRef:
+                name: quetxal-rating-db-conn
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:

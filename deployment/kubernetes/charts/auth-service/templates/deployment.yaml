@@ -33,12 +33,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-auth-service-config
+            - secretRef:
+                name: quetxal-auth-db-conn
           env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
