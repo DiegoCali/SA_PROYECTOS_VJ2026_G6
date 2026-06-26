@@ -1,0 +1,3 @@
+# Locust artefacts
+stats_aggregated.json
+*.pid

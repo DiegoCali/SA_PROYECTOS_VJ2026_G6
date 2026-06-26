@@ -360,3 +360,11 @@ infra/ansible/**/retry/
 github-secrets.json
 SECRETS.md
 helm
+
+# Test reports
+reports/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo

@@ -96,6 +96,9 @@ jobs:
   test-go:
     name: Test history-service
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/history-service
     steps:
       - uses: actions/checkout@v4
 
@@ -114,18 +117,15 @@ jobs:
             ${{ runner.os }}-go-
 
       - name: Download Go modules
-        working-directory: src/history-service
         run: go mod download
 
       - name: Run tests with coverage
-        working-directory: src/history-service
         run: |
           go test -coverprofile=coverage.out -covermode=atomic \
             -coverpkg=./internal/config/...,./internal/repository/...,./internal/server/...,./internal/service/... \
             ./internal/...
 
-      - name: Coverage gate (>=${{ env.COVERAGE_THRESHOLD }}%)
-        working-directory: src/history-service
+      - name: Coverage gate
         uses: mdcganey/go-test-coverage@v0.5.0
         with:
           coverage-file: coverage.out
@@ -239,9 +239,42 @@ jobs:
         working-directory: deployment/local
         run: |
           for i in {1..30}; do
-            curl -sf http://localhost:3000/health && break || sleep 2
+            curl -sf http://localhost:3000/api/health && break || sleep 2
           done
           curl -sf -o /dev/null -w "client:%{http_code}\n" http://localhost:80
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install smoke dependencies
+        working-directory: tests/smoke
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run smoke tests
+        working-directory: tests/smoke
+        env:
+          SMOKE_BASE_URL: http://localhost:3000
+          SMOKE_CLIENT_URL: http://localhost:80
+        run: |
+          mkdir -p reports/smoke
+          python -m pytest -m smoke \
+            --html=reports/smoke/smoke-report.html --self-contained-html \
+            --junitxml=reports/smoke/junit.xml \
+            -v
+
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report-local
+          path: |
+            tests/smoke/reports/smoke/smoke-report.html
+            tests/smoke/reports/smoke/junit.xml
+          retention-days: 7
 
       - name: Dump logs on failure
         if: failure()
