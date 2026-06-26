@@ -64,10 +64,10 @@
   loop: "{{ postgres.services }}"
 
 - name: Aplicar DDL de cada servicio contra su BD
-  ansible.builtin.command: >
-    docker exec -i quetxal-{{ item.name }}
-    psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }}
-    < /tmp/{{ item.name }}-init.sql
+  ansible.builtin.shell: |
+    docker exec -i quetxal-{{ item.name }} \
+      psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }} \
+      < /tmp/{{ item.name }}-init.sql
   register: ddl_apply
   changed_when: ddl_apply.rc == 0
   failed_when: ddl_apply.rc != 0
