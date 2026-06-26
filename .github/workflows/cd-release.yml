@@ -82,6 +82,7 @@ jobs:
           - history-service
           - notification-service
           - rating-service
+          - recommendation-service
           - client
     steps:
       - uses: actions/checkout@v4
@@ -174,5 +175,6 @@ jobs:
           kubectl rollout status deployment/quetxal-history-service -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-notification-service -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-rating-service -n ${NAMESPACE} --timeout=300s
+          kubectl rollout status deployment/quetxal-recommendation-service -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-client -n ${NAMESPACE} --timeout=300s
           kubectl rollout status deployment/quetxal-redis -n ${NAMESPACE} --timeout=300s

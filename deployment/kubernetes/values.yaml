@@ -395,6 +395,40 @@ client:
 nginx-ingress:
   enabled: false
 
+recommendation-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50059
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50059"
+    HISTORY_SERVICE_HOST: history-service
+    HISTORY_SERVICE_PORT: "50057"
+    RATING_SERVICE_HOST: rating-service
+    RATING_SERVICE_PORT: "50055"
+    CATALOG_SERVICE_HOST: catalog-service
+    CATALOG_SERVICE_PORT: "50053"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 3
+    targetCPU: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+
 certManager:
   email: ""
   issuerName: letsencrypt-prod

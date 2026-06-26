@@ -58,8 +58,14 @@ jobs:
           retention-days: 5
 
   test-python:
-    name: Test rating-service
+    name: Test ${{ matrix.service }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - rating-service
+          - recommendation-service
     steps:
       - uses: actions/checkout@v4
 
@@ -68,21 +74,21 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        working-directory: src/rating-service
+        working-directory: src/${{ matrix.service }}
         run: |
           pip install -r requirements.txt
           pip install pytest pytest-cov
 
       - name: Run tests with coverage
-        working-directory: src/rating-service
+        working-directory: src/${{ matrix.service }}
         run: python -m pytest --cov=. --cov-report=term-missing -v tests/
 
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-rating-service
-          path: src/rating-service/htmlcov/
+          name: coverage-${{ matrix.service }}
+          path: src/${{ matrix.service }}/htmlcov/
           retention-days: 5
 
   test-go:
@@ -124,6 +130,7 @@ jobs:
           - notification-service
           - rating-service
           - watch-party-service
+          - recommendation-service
           - client
     steps:
       - uses: actions/checkout@v4

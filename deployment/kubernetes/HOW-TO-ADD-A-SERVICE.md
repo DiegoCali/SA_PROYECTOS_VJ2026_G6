@@ -675,7 +675,8 @@ Y declarar la variable `VITE_API_GATEWAY_URL` en GitHub Variables (Settings → 
 
 - **Backend con DB + JWT secret** (auth): `deployment/kubernetes/charts/auth-service/`.
 - **Backend con DB + SMTP** (notification): `deployment/kubernetes/charts/notification-service/` + entry en `postgres.services` de Ansible.
+- **Backend con DB gestionada por Ansible, sólo gRPC** (recommendation): `deployment/kubernetes/charts/recommendation-service/`. Usa `tcpSocket` para readiness/liveness porque no expone HTTP /health.
 - **Backend con Redis compartido** (fx): `deployment/kubernetes/charts/fx-service/`.
-- **Backend con DATABASE_URL compuesto** (history): `deployment/kubernetes/charts/history-service/` — el deployment incluye un `DATABASE_URL` derivado de `$(DB_PASSWORD)`.
+- **Backend con DATABASE_URL compuesto** (history): `deployment/kubernetes/charts/history-service/` — el deployment incluye un `DATABASE_URL` derivado de `$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)`.
 - **Frontend nginx** (client): `deployment/kubernetes/charts/client/`.
 - **Gateway con storage** (api-gateway): `deployment/kubernetes/charts/api-gateway/`.

@@ -1,0 +1,36 @@
+dependencies:
+- name: api-gateway
+  repository: ""
+  version: 2.0.0
+- name: auth-service
+  repository: ""
+  version: 2.0.0
+- name: catalog-service
+  repository: ""
+  version: 2.0.0
+- name: subscription-service
+  repository: ""
+  version: 2.0.0
+- name: fx-service
+  repository: ""
+  version: 2.0.0
+- name: history-service
+  repository: ""
+  version: 2.0.0
+- name: notification-service
+  repository: ""
+  version: 2.0.0
+- name: rating-service
+  repository: ""
+  version: 2.0.0
+- name: client
+  repository: ""
+  version: 2.0.0
+- name: nginx-ingress
+  repository: ""
+  version: 2.0.0
+- name: recommendation-service
+  repository: ""
+  version: 2.0.0
+digest: sha256:7daa7821bbf99be7d57cdf6a7ea6fe80dca90993b262a4639c1ca9ee35cc3ce8
+generated: "2026-06-25T20:24:11.172518351-06:00"

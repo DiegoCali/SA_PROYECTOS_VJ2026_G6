@@ -81,14 +81,14 @@ ansible/
 ├── playbooks/
 │   ├── site.yml                 # Orquestador: ejecuta todos los roles
 │   ├── bootstrap.yml            # Python, Docker, paquetes base (db-vm)
-│   ├── db-stack.yml             # Levanta 6 PostgreSQL vía docker compose
+│   ├── db-stack.yml             # Levanta N PostgreSQL vía docker compose (uno por entry en postgres.services)
 │   ├── db-secure.yml            # Crea roles, BDs, DDL, triggers
 │   ├── cluster-addons.yml       # Instala nginx-ingress y cert-manager en GKE
 │   └── verify.yml               # Healthchecks
 └── roles/
     ├── common/                  # Paquetes base, UFW, fail2ban
     ├── docker/                  # Instala Docker CE + compose plugin
-    ├── postgres_stack/          # Docker compose con 6 PostgreSQL
+    ├── postgres_stack/          # Docker compose con N PostgreSQL (postgres.services)
     │   ├── tasks/
     │   │   ├── main.yml
     │   │   ├── compose.yml
@@ -206,8 +206,8 @@ Esto garantiza que si cambias una IP en Terraform (`terraform apply`), el invent
 |---|---|---|
 | `common` | db-vm | Actualizar paquetes, instalar python/pip/curl/git, configurar zona horaria, instalar `unattended-upgrades`. |
 | `docker` | db-vm | Instalar Docker CE y plugin compose, agregar usuario al grupo `docker`, habilitar servicio. |
-| `postgres_stack` | db-vm | Copiar `docker-compose.yml` y `.env`, levantar 6 PostgreSQL en loopback, configurar `pg_hba.conf`. |
-| `db_init` | db-vm | Crear roles y BDs, aplicar DDL desde `src/*/ddl/`, **verificar que los triggers de auditoría existen**. |
+| `postgres_stack` | db-vm | Copiar `docker-compose.yml` y `.env`, levantar N PostgreSQL (uno por entry en `postgres.services`) en loopback, configurar `pg_hba.conf`. |
+| `db_init` | db-vm | Crear roles y BDs, aplicar el DDL desde `src/<svc>/ddl/init.sql` (mapeo por nombre en `postgres.services`), verificar conexión. |
 | `gke_addons` | localhost | Instalar NGINX Ingress Controller y cert-manager en el clúster GKE vía Helm. |
 | `backup` | db-vm | Programar cron que ejecuta `pg_dump` por BD y sincroniza al bucket `quetxal-db-backups`. |
 
