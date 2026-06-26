@@ -18,7 +18,7 @@ global:
     storageRegion: "us-east-1"
     storageAccessKey: ""
     storageSecretKey: ""
-    storageBucket: "quetxal-media"
+    storageBucket: "quetxal-db-backups"
     storagePublicBaseUrl: ""
     storageForcePathStyle: "true"
     storageMaxUploadBytes: "629145600"

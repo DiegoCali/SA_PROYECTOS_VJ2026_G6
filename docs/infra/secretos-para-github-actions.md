@@ -10,12 +10,14 @@ Tabla con todos los secrets que el workflow de CI/CD necesita. Divididos en:
 | Secret | Cómo obtenerlo |
 |---|---|
 | `GCP_CLUSTER` | `terraform output -raw gke_cluster_name` |
-| `GCP_ZONE` | literal: `us-central1-a` |
-| `DB_VM_HOST` | `terraform output -raw db_vm_private_ip` |
-| `DB_VM_SSH_KEY` | `terraform output -raw db_vm_ssh_private_key` (guardar como archivo) |
-| `DB_PASSWORD` | `terraform output -raw db_password` |
+| `GCP_ZONE` | literal: `us-central1-a` (también en `tfvars/dev.tfvars`) |
+| `DB_VM_HOST` | `terraform output -raw db_vm_public_ip` (los pods de GKE acceden a la db-vm por su IP pública; el firewall `allow_gke_to_dbs` ya está abierto a `10.20.0.0/14`) |
+| `DB_VM_SSH_KEY` | `terraform output -raw db_vm_ssh_private_key` (guardar como archivo, sensitive) |
 | `INGRESS_STATIC_IP` | `terraform output -raw ingress_static_ip` |
-| `BACKUP_BUCKET` | `terraform output -raw backup_bucket_name` |
+
+> **`DB_PASSWORD` ya NO sale de Terraform.** Es el **mismo** `vault_db_password` de Ansible, definido en `infra/ansible/inventories/production/group_vars/all/vault.yml` (cifrado con ansible-vault). El operador lo setea manualmente en GitHub.
+>
+> **`BACKUP_BUCKET` ya no se usa.** El job `backup` fue removido de `cd-release.yml` en Iteración 5 del refactor `refactor/k8s-external-db`. El bucket `quetxal-db-backups` sigue existiendo en GCP (creado por Terraform) para backups manuales.
 
 ### Configuración rápida
 
@@ -41,22 +43,18 @@ DRY_RUN=1 ./scripts/generate-github-secrets.sh
 |---|---|---|
 | `GCP_PROJECT_ID` | literal: `sa-proyecto-498704` | |
 | `GCP_WIF_PROVIDER` | ya creado fuera de Terraform | `projects/sa-proyecto-498704/locations/global/workloadIdentityPools/github-pool/providers/github-provider` |
-| `GCP_SERVICE_ACCOUNT` | ya creado fuera de Terraform | `github-actions@sa-proyecto-498704.iam.gserviceaccount.com` |
+| `GCP_SERVICE_ACCOUNT` | ya creado fuera de Terraform | `github-actions-deployer@sa-proyecto-498704.iam.gserviceaccount.com` |
 | `DOCKERHUB_USERNAME` | cuenta DockerHub del equipo | |
 | `DOCKERHUB_TOKEN` | access token de DockerHub | |
-| `JWT_SECRET` | valor del vault Ansible | generado localmente con `openssl rand -hex 32` |
+| `DB_PASSWORD` | **mismo `vault_db_password` de Ansible** | NO sale de Terraform; ver nota arriba |
+| `JWT_SECRET` | generado localmente con `openssl rand -hex 32` | |
 | `SMTP_USER` | correo del equipo | |
 | `SMTP_PASSWORD` | app password del correo | |
-| `STORAGE_ENDPOINT` | valor del vault | endpoint de GCS o MinIO |
-| `STORAGE_REGION` | `us-central1` | |
-| `STORAGE_ACCESS_KEY` | valor del vault | |
-| `STORAGE_SECRET_KEY` | valor del vault | |
-| `STORAGE_BUCKET` | `quetxal-media` | |
-| `STORAGE_PUBLIC_BASE_URL` | CDN/GCS public URL | |
-| `STORAGE_FORCE_PATH_STYLE` | `true` | |
-| `STORAGE_MAX_UPLOAD_BYTES` | `629145600` | |
+| `STORAGE_*` (6 secrets) | manuales con `gcloud` | ver [docs/SECRETS.md](../SECRETS.md) para los comandos exactos |
 | `CERT_MANAGER_EMAIL` | correo del equipo para Let's Encrypt | |
 | `ANSIBLE_VAULT_PASSWORD` | la contraseña del vault local | solo si el workflow `infra-ansible` necesita descifrar |
+
+> `STORAGE_FORCE_PATH_STYLE` y `STORAGE_MAX_UPLOAD_BYTES` también son necesarios. Los defaults en `values.yaml` son `true` y `629145600`. El api-gateway los lee de `process.env` en `src/admin/storage/storage.service.ts` y `src/admin/upload.controller.ts`.
 
 ## Configuración con `gh` CLI
 

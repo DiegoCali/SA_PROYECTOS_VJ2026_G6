@@ -30,46 +30,9 @@ jobs:
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "Release version: ${VERSION}"
 
-  backup:
-    name: Backup Databases (SSH a db-vm externa)
-    needs: version
-    runs-on: ubuntu-latest
-    steps:
-      - name: Setup SSH key
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.DB_VM_SSH_KEY }}" > ~/.ssh/quetxal_gcp
-          chmod 600 ~/.ssh/quetxal_gcp
-          ssh-keyscan -H ${{ secrets.DB_VM_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
-
-      - name: Run backups via SSH to db-vm
-        run: |
-          TIMESTAMP=$(date -u +%Y%m%d-%H%M%S)
-          REMOTE_DIR="/tmp/quetxal-backup-${TIMESTAMP}"
-          BUCKET="${{ secrets.BACKUP_BUCKET }}"
-
-          ssh -i ~/.ssh/quetxal_gcp ansible@${{ secrets.DB_VM_HOST }} <<EOSSH
-            set -euo pipefail
-            mkdir -p ${REMOTE_DIR}
-            for entry in auth-db:auth_service_db \
-                         subscription-db:subscription_service_db \
-                         catalog-db:catalog_service_db \
-                         rating-db:rating_service_db \
-                         history-db:history_service_db \
-                         notification-db:notification_service_db; do
-              svc="\${entry%%:*}"
-              db="\${entry##*:}"
-              docker exec quetxal-\${svc} pg_dump -U postgres \${db} \
-                | gzip > \${REMOTE_DIR}/\${svc}.sql.gz
-            done
-            gsutil -m cp -r \${REMOTE_DIR} gs://${BUCKET}/\${TIMESTAMP}/
-            rm -rf \${REMOTE_DIR}
-            echo "Backup ${TIMESTAMP} completado en gs://${BUCKET}/${TIMESTAMP}/"
-            EOSSH
-
   build-push:
     name: Build & Push ${{ matrix.service }}
-    needs: [version, backup]
+    needs: [version]
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -147,7 +110,6 @@ jobs:
             --set "global.image.tag=${{ needs.version.outputs.version }}" \
             --set "global.image.repository=us-central1-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}" \
             --set "global.dbVmHost=${{ secrets.DB_VM_HOST }}" \
-            --set "global.dbVmPort=5432" \
             --set "global.secrets.dbPassword=${{ secrets.DB_PASSWORD }}" \
             --set "global.secrets.jwtSecret=${{ secrets.JWT_SECRET }}" \
             --set "global.secrets.smtpUser=${{ secrets.SMTP_USER }}" \

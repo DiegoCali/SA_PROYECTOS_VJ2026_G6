@@ -17,7 +17,7 @@ develop (push)
     ▼
 CI Pipeline (.github/workflows/ci.yml)
     ├── Tests (node + python + go, con coverage)
-    ├── Build & Push 10 imágenes → DockerHub
+    ├── Build & Push 11 imágenes → DockerHub
     └── Deploy al runner self-hosted
             ├── docker compose pull
             ├── docker compose up -d
@@ -27,11 +27,11 @@ release-* (push)
     │
     ▼
 CD Release (.github/workflows/cd-release.yml)
-    ├── Backup PostgreSQL StatefulSets (GKE)
-    ├── Build & Push 9 imágenes → GAR (Artifact Registry)
+    ├── Build & Push 11 imágenes → GAR (Artifact Registry)
     └── Helm upgrade --atomic en GKE
             ├── Namespace: quetxal-tv-prod
-            ├── 9 Deployments + 6 PostgreSQL StatefulSets
+            ├── 11 Deployments (8 backends + api-gateway + watch-party + watch-party-redis + client + redis)
+            │   Las BDs NO están en K8s: viven en la db-vm externa (Terraform + Ansible).
             └── NGINX Ingress + cert-manager + HPA + PDB
 ```
 
@@ -78,13 +78,18 @@ CD Release (.github/workflows/cd-release.yml)
 | `STORAGE_SECRET_KEY` | HMAC secret |
 | `STORAGE_BUCKET` | Nombre del bucket |
 | `STORAGE_PUBLIC_BASE_URL` | URL pública del bucket |
-| `STORAGE_FORCE_PATH_STYLE` | `true` para S3-compatible |
-| `STORAGE_MAX_UPLOAD_BYTES` | Tamaño máximo de upload |
 | `CERT_MANAGER_EMAIL` | Email para cert-manager (Let's Encrypt) |
 | `DB_PASSWORD` | Reusado |
 | `JWT_SECRET` | Reusado |
 | `SMTP_USER` | Reusado |
 | `SMTP_PASSWORD` | Reusado |
+| `DB_VM_HOST` | IP de la db-vm (output de Terraform) |
+| `DB_VM_SSH_KEY` | Llave SSH de la db-vm (output TF, sensitive) |
+| `INGRESS_STATIC_IP` | IP estática del ingress (output TF) |
+
+Los 6 secrets `STORAGE_*` se generan con `gcloud` (ver [docs/SECRETS.md](./SECRETS.md)). Los demás vienen de `terraform output` (Grupo 1) o son fijos del equipo.
+
+> **Nota:** el bucket de backups (`quetxal-db-backups`) y su secret `BACKUP_BUCKET` ya no se usan: el job de backup fue removido del workflow en Iteración 5 del refactor `refactor/k8s-external-db`. El bucket sigue existiendo en GCP (creado por Terraform, en `infra/terraform/storage/backups.tf`) para backups manuales.
 
 ---
 
@@ -147,10 +152,10 @@ Los otros seis (`DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`) ya es
 1. Push (o merge) a la rama `develop`.
 2. CI corre:
    - `test-node`, `test-python`, `test-go` en paralelo.
-   - `build-push` construye 10 imágenes con tag `<github.sha>` y `develop`; las sube a DockerHub.
+   - `build-push` construye 11 imágenes con tag `<github.sha>` y `develop`; las sube a DockerHub.
    - `deploy-local` corre **en el runner self-hosted**:
      - Escribe `deployment/local/.env` con `IMAGE_REPOSITORY`, `IMAGE_TAG`, `DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`.
-     - `docker compose pull` baja las 10 imágenes nuevas.
+     - `docker compose pull` baja las 11 imágenes nuevas.
      - `docker compose up -d` reinicia el stack.
      - Espera 30s y corre `docker compose ps`.
      - Hace health check a `http://localhost:3000/health` (api-gateway) y `http://localhost:80` (client).
@@ -213,6 +218,8 @@ src/
 - El workflow escribe el `.env` final con las 6 variables de runtime (`IMAGE_REPOSITORY`, `IMAGE_TAG`, `DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`).
 - `STORAGE_*` queda hardcoded apuntando al MinIO local del stack; en release se inyectan desde secrets en el values de Helm.
 
+> **Importante:** en `develop` las 6 bases de datos PostgreSQL viven dentro del compose local (bind-mount del DDL de cada servicio). En `release` las BDs están en una **db-vm externa** provisionada con Terraform (`infra/terraform/compute/`) y configurada con Ansible (`infra/ansible/`). El chart de k8s no despliega Postgres; los pods de GKE apuntan a la db-vm a través de la variable `global.dbVmHost` (configurada con el secret `DB_VM_HOST` en GitHub).
+
 ---
 
 ## Troubleshooting
@@ -244,6 +251,8 @@ docker compose logs <servicio-que-falla>
 ```
 
 Si una DB no quedó `healthy`, el DDL no se aplicó. Confirmar que `./src/<service>/ddl/init.sql` existe y que el volumen nombrado no quedó con datos corruptos de un intento previo (`docker compose down -v` y reintentar).
+
+> En **release** el DDL lo aplica **Ansible** (`playbooks/db-secure.yml`, rol `db_init`) sobre la db-vm externa. Para verificarlo: `playbooks/ddl-verify.yml` (en este repo). Si las tablas esperadas no están, el release falla en el primer arranque del pod.
 
 ### Revertir a un commit anterior
 
