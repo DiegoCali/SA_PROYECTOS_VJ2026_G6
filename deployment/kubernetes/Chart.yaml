@@ -39,3 +39,6 @@ dependencies:
   - name: recommendation-service
     version: 2.0.0
     condition: recommendation-service.enabled
+  - name: watch-party-service
+    version: 2.0.0
+    condition: watch-party-service.enabled

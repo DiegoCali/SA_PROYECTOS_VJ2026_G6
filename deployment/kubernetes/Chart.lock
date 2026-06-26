@@ -32,5 +32,8 @@ dependencies:
 - name: recommendation-service
   repository: ""
   version: 2.0.0
-digest: sha256:7daa7821bbf99be7d57cdf6a7ea6fe80dca90993b262a4639c1ca9ee35cc3ce8
-generated: "2026-06-25T20:24:11.172518351-06:00"
+- name: watch-party-service
+  repository: ""
+  version: 2.0.0
+digest: sha256:c92b5e8a6d5a036115d60dc86eeb53489d9fd865432c7047463b1232e8cabb1f
+generated: "2026-06-25T21:37:29.735533352-06:00"

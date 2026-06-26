@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-watch-party-service
+  labels:
+    app: watch-party-service
+    component: backend
+spec:
+  # 1 réplica fija: el Subject de RoomEventsService mantiene estado en memoria.
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: watch-party-service
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: watch-party-service
+        component: backend
+    spec:
+      containers:
+        - name: watch-party-service
+          image: {{ .Values.global.image.repository }}/watch-party-service:{{ .Values.global.image.tag | default .Chart.AppVersion }}
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.service.grpcPort }}
+              protocol: TCP
+            - containerPort: {{ .Values.service.httpPort }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-watch-party-service-config
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.healthCheck.path }}
+              port: {{ .Values.healthCheck.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.healthCheck.path }}
+              port: {{ .Values.healthCheck.port }}
+            initialDelaySeconds: 15
+            periodSeconds: 20
