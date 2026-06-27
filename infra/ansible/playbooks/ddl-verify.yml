@@ -1,0 +1,79 @@
+---
+# Verifica que el DDL de cada servicio quedó aplicado en su BD.
+# Corre en db_servers (db-vm). Por cada entry en postgres.services:
+#   1. Lee el archivo src/<svc>/ddl/init.sql del controller.
+#   2. Extrae los CREATE TABLE [IF NOT EXISTS] <nombre> con regex.
+#   3. Compara contra information_schema.tables en la BD.
+#   4. Reporta tablas faltantes.
+#
+# ansible-playbook -i inventories/production/hosts.ini playbooks/ddl-verify.yml
+
+- name: Verificar que el DDL de cada servicio quedó aplicado
+  hosts: db_servers
+  become: true
+  gather_facts: false
+  vars:
+    ddl_root: "{{ playbook_dir | dirname | dirname | dirname }}"
+  tasks:
+    - name: Extraer tablas esperadas de cada DDL
+      ansible.builtin.set_fact:
+        expected_tables: >-
+          {{ expected_tables | default({}) | combine({
+            item.name: (
+              lookup('file', ddl_root + '/src/' + (item.name | regex_replace('-db$', '-service')) + '/ddl/init.sql')
+              | regex_findall('CREATE\s+TABLE(\s+IF\s+NOT\s+EXISTS)?\s+([a-zA-Z_][a-zA-Z0-9_]*)', '\1\2')
+              | map('last')
+              | list
+              | unique
+            )
+          }) }}
+      loop: "{{ postgres.services }}"
+
+    - name: Listar tablas existentes en la BD
+      community.postgresql.postgresql_query:
+        db: "{{ item.database }}"
+        login_host: "127.0.0.1"
+        login_port: "{{ item.port }}"
+        login_user: postgres
+        login_password: "{{ vault_db_password }}"
+        query: >-
+          SELECT table_name FROM information_schema.tables
+          WHERE table_schema = 'public' ORDER BY table_name;
+      register: existing_tables
+      loop: "{{ postgres.services }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Comparar tablas esperadas vs existentes
+      ansible.builtin.set_fact:
+        missing_tables: >-
+          {{ missing_tables | default({}) | combine({
+            item.name: expected_tables[item.name] | difference(existing_tables.results[index].query_result | map(attribute='table_name') | list)
+          }) }}
+      loop: "{{ postgres.services }}"
+      loop_control:
+        label: "{{ item.name }}"
+        index_var: index
+
+    - name: Mostrar resumen por servicio
+      ansible.builtin.debug:
+        msg: >-
+          {{ item.name }}: esperadas={{ expected_tables[item.name] | length }},
+          existentes={{ existing_tables.results[index].query_result | length }},
+          faltantes={{ missing_tables[item.name] | length }}
+      loop: "{{ postgres.services }}"
+      loop_control:
+        label: "{{ item.name }}"
+        index_var: index
+
+    - name: Fallar si hay tablas faltantes
+      ansible.builtin.assert:
+        that:
+          - missing_tables[item.name] | length == 0
+        fail_msg: >-
+          En {{ item.name }} ({{ item.database }}) faltan las tablas:
+          {{ missing_tables[item.name] | join(', ') }}.
+          Revisa que el DDL se haya aplicado o que el nombre del archivo coincida.
+      loop: "{{ postgres.services }}"
+      loop_control:
+        label: "{{ item.name }}"

@@ -36,3 +36,16 @@ dependencies:
   - name: nginx-ingress
     version: 2.0.0
     condition: nginx-ingress.enabled
+  - name: recommendation-service
+    version: 2.0.0
+    condition: recommendation-service.enabled
+  - name: watch-party-service
+    version: 2.0.0
+    condition: watch-party-service.enabled
+  - name: observability
+    version: 2.0.0
+    condition: observability.enabled
+  - name: monitoring
+    version: 2.0.0
+    condition: monitoring.enabled
+

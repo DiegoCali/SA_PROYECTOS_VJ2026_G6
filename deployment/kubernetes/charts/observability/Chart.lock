@@ -1,0 +1,15 @@
+dependencies:
+- name: elasticsearch
+  repository: ""
+  version: 2.0.0
+- name: kibana
+  repository: ""
+  version: 2.0.0
+- name: logstash
+  repository: ""
+  version: 2.0.0
+- name: filebeat
+  repository: ""
+  version: 2.0.0
+digest: sha256:742bb4558eb9dde479b10a6b2d5eba3ab663425436e84714835380a4b912398d
+generated: "2026-06-26T17:23:53.452838404-06:00"

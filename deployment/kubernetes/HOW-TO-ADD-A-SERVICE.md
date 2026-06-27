@@ -139,12 +139,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-<svc>-config
+            - secretRef:
+                name: quetxal-<svc>-db-conn
           env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
             {{- if .Values.useSmtp }}
             - name: SMTP_USER
               valueFrom:
@@ -438,14 +435,11 @@ Agregar el bloque del nuevo servicio (mantén el orden de los existentes). Para 
     path: /health
     port: <http-port>
   env:
-    DB_HOST: <svc>-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: <svc>_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "<grpc-port>"
     HTTP_PORT: "<http-port>"
     # otros *_SERVICE_HOST=..., *_SERVICE_PORT=...
+    # NO declarar DB_HOST/DB_PORT/DB_USER/DB_NAME: vienen del Secret quetxal-<svc>-db-conn.
   hpa:
     enabled: true
     minReplicas: 2
@@ -457,7 +451,7 @@ Agregar el bloque del nuevo servicio (mantén el orden de los existentes). Para 
   useSmtp: false   # true si usaste el bloque SMTP en el deployment
 ```
 
-Para **backend con cache** (sin DB): omitir `DB_*` y `useSmtp`. Mantener `env` con sólo los overrides necesarios (`REDIS_HOST`, `GRPC_*`, `HTTP_*`).
+Para **backend con cache** (sin DB): omitir el bloque SMTP si no aplica. Mantener `env` con sólo los overrides necesarios (`REDIS_HOST`, `GRPC_*`, `HTTP_*`). Si el servicio no tiene BD, no agregues `secretRef: quetxal-<svc>-db-conn` al `envFrom` del deployment.
 
 Para **frontend**:
 
@@ -493,46 +487,64 @@ Para **frontend**:
     minAvailable: 1
 ```
 
-Para **gateway con storage**: usar el esqueleto de backend con DB **eliminando** `DB_*` y `useSmtp`, agregando los `STORAGE_*` en el configmap vía `env: STORAGE_*: ""` (los secretos los inyecta el deployment via `secretKeyRef`).
+Para **gateway con storage**: usar el esqueleto de backend **sin** `secretRef: quetxal-<svc>-db-conn` (el gateway no tiene BD), y los secretos `STORAGE_*` se inyectan en el `env:` del deployment vía `secretKeyRef: quetxal-secrets`. Los `STORAGE_*` no deben ir en el configmap.
 
 ---
 
 ## Si el servicio necesita base de datos
 
-### 1. `deployment/kubernetes/charts/postgresql/values.yaml`
+**Las bases de datos NO se despliegan en Kubernetes.** Viven en la **db-vm** aprovisionada con Terraform y configurada con Ansible. Ver `infra/ansible/README.md` (rol `postgres_stack` + `db_init`).
 
-Agregar un entry en `databases:`:
+### 1. Declarar la BD en Ansible
+
+Editar `infra/ansible/inventories/production/group_vars/all/all.yml` y agregar el servicio nuevo en `postgres.services`:
 
 ```yaml
-databases:
-  # ... los existentes ...
-  - name: <svc>-db
-    port: 5432
-    dbName: <svc>_db
+postgres:
+  services:
+    # ... los existentes ...
+    - name: <svc>-db          # coincide con el hostname del contenedor docker
+      port: 5438              # próximo puerto libre
+      database: <svc>_service_db
 ```
 
-### 2. Copiar el DDL (paso obligatorio)
+El usuario de aplicación (`app_user`) lo crea el rol `db_init` con la contraseña del Vault. El CIDR `allowed_cidr` ya cubre el rango de pods de GKE, no hay que tocarlo.
 
-El template `configmap-init.yaml` usa `{{ $.Files.Get (printf "ddl/%s/init.sql" $svcName) }}`, donde `$svcName` es el nombre de la DB con el sufijo `-db` removido. Por lo tanto, el DDL **debe** existir físicamente en:
+### 2. DDL (paso obligatorio)
 
+`src/<svc>/ddl/init.sql` se copia a la db-vm y se aplica contra la BD nueva por el rol `db_init` (ver `db-secure.yml`). Asegúrate de que el DDL exista en `src/<svc>/ddl/init.sql`.
+
+### 3. Chart de Kubernetes
+
+No se crea ningún subchart de Postgres. Las credenciales (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) se generan automáticamente en el Secret `quetxal-<svc>-db-conn` por `templates/db-secrets.yaml` y se inyectan al deployment vía `envFrom: secretRef`. **No declares `DB_*` en el configmap.**
+
+En el deployment del servicio:
+
+```yaml
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-<svc>-config
+            - secretRef:
+                name: quetxal-<svc>-db-conn
 ```
-deployment/kubernetes/charts/postgresql/ddl/<svc>/init.sql
+
+> El puerto específico por servicio (`5432`, `5433`, ...) está hardcodeado en el map de `templates/db-secrets.yaml`. Si agregas un servicio nuevo, suma una entry al map con el puerto que asignaste en `postgres.services`.
+
+### 4. Si el servicio arma `DATABASE_URL` (caso `history-service`)
+
+Usa las variables de entorno del secret con expansion `$(...)`:
+
+```yaml
+          env:
+            - name: DATABASE_URL
+              value: "postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=disable"
 ```
-
-`src/<svc>/ddl/init.sql` es la fuente, pero no se bind-mountea como en compose. Copia obligatoria:
-
-```bash
-mkdir -p deployment/kubernetes/charts/postgresql/ddl/<svc>
-cp src/<svc>/ddl/init.sql deployment/kubernetes/charts/postgresql/ddl/<svc>/init.sql
-```
-
-> Si el archivo no existe, el ConfigMap `*-init` se crea con un valor vacío y el init container de Postgres no ejecuta DDL. La app fallará al arrancar.
 
 ---
 
 ## Si necesitas un secret nuevo (no existente en `quetxal-secrets`)
 
-Sólo aplica si tu servicio requiere un secret que no es `db-password`, `jwt-secret`, `smtp-user`, `smtp-password` o cualquiera de los `storage-*`.
+Sólo aplica si tu servicio requiere un secret que no es `jwt-secret`, `smtp-user`, `smtp-password` o cualquiera de los `storage-*`. Las credenciales de BD (`DB_*`) van en su propio Secret unificado (`quetxal-<svc>-db-conn`), no en `quetxal-secrets`.
 
 1. **`deployment/kubernetes/templates/secrets.yaml`**: agregar la key en `stringData`:
    ```yaml
@@ -609,7 +621,7 @@ Y declarar la variable `VITE_API_GATEWAY_URL` en GitHub Variables (Settings → 
 - **Deployment name**: `{{ .Release.Name }}-<svc>` (queda como `quetxal-tv-prod-<svc>` en release).
 - **ConfigMap name**: `{{ .Release.Name }}-<svc>-config`.
 - **Labels**: `app: <svc>`, `component: backend` (o `frontend` / `database` / `cache`).
-- **DDL name en postgresql chart**: `<svc>-db` (Service), `dbName: <svc>_db` (DB dentro). El sufijo `-db` se quita para resolver el archivo DDL (`ddl/<svc>/init.sql`).
+- **DDL name**: la BD vive en la db-vm gestionada por Ansible. El hostname del contenedor Postgres es `<svc>-db` y la BD interna se llama `<svc>_service_db`. El DDL vive en `src/<svc>/ddl/init.sql` y lo aplica el rol `db_init`.
 - **Puertos**: `service.grpcPort` y `service.httpPort` para backends; `service.port` (singular) para front/gateway.
 
 ---
@@ -617,7 +629,7 @@ Y declarar la variable `VITE_API_GATEWAY_URL` en GitHub Variables (Settings → 
 ## Checklist final
 
 1. Crear subchart `deployment/kubernetes/charts/<svc>/` con los 5 templates según la variante.
-2. Si tiene DB: editar `deployment/kubernetes/charts/postgresql/values.yaml` y copiar el DDL.
+2. Si tiene DB: agregar el entry a `postgres.services` en `infra/ansible/inventories/production/group_vars/all/all.yml` (no hay chart de Postgres en K8s).
 3. Editar `deployment/kubernetes/Chart.yaml` (agregar dependencia).
 4. Editar `deployment/kubernetes/values.yaml` (agregar bloque del servicio).
 5. Si el servicio es consumido por `api-gateway` u otros: agregar los `*_HOST`/`*_PORT` en el `env:` del consumidor en `values.yaml` (no en el deployment del gateway, no en su configmap; todo en values).
@@ -662,8 +674,10 @@ Y declarar la variable `VITE_API_GATEWAY_URL` en GitHub Variables (Settings → 
 ## Patrones de ejemplo ya implementados (referencia)
 
 - **Backend con DB + JWT secret** (auth): `deployment/kubernetes/charts/auth-service/`.
-- **Backend con DB + SMTP** (notification): `deployment/kubernetes/charts/notification-service/` + entry en `postgresql/values.yaml` + `charts/postgresql/ddl/notification-service/init.sql`.
+- **Backend con DB + SMTP** (notification): `deployment/kubernetes/charts/notification-service/` + entry en `postgres.services` de Ansible.
+- **Backend con DB gestionada por Ansible, sólo gRPC** (recommendation): `deployment/kubernetes/charts/recommendation-service/`. Usa `tcpSocket` para readiness/liveness porque no expone HTTP /health.
 - **Backend con Redis compartido** (fx): `deployment/kubernetes/charts/fx-service/`.
-- **Backend con DATABASE_URL compuesto** (history): `deployment/kubernetes/charts/history-service/` — el deployment incluye un `DATABASE_URL` derivado de `$(DB_PASSWORD)`.
+- **Backend con Redis dedicado + 1 réplica fija** (watch-party): `deployment/kubernetes/charts/watch-party-service/` con subchart `redis` propio. Estrategia `Recreate` y 1 réplica porque el servicio mantiene estado en memoria (Subject). HPA y PDB deshabilitados.
+- **Backend con DATABASE_URL compuesto** (history): `deployment/kubernetes/charts/history-service/` — el deployment incluye un `DATABASE_URL` derivado de `$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)`.
 - **Frontend nginx** (client): `deployment/kubernetes/charts/client/`.
 - **Gateway con storage** (api-gateway): `deployment/kubernetes/charts/api-gateway/`.

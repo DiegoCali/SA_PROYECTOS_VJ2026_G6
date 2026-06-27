@@ -65,7 +65,7 @@ helm upgrade --install quetxal-staging ./deployment/kubernetes --namespace quetx
 
 ## 3. Recursos asignados por Pod
 
-Los recursos se definen en `deployment/kubernetes/values.yaml` y en `deployment/kubernetes/charts/postgresql/values.yaml`.
+Los recursos se definen en `deployment/kubernetes/values.yaml`. Las BDs **no** viven en este chart: están en la db-vm aprovisionada con Terraform y configurada con Ansible (`infra/ansible/`).
 
 | Componente | Tipo | Replicas base | HPA | CPU request | Mem request | CPU limit | Mem limit |
 |---|---|---:|---|---:|---:|---:|---:|

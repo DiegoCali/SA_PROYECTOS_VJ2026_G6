@@ -7,6 +7,9 @@ ansible_python_interpreter: /usr/bin/python3
 postgres:
   image: postgres:15-alpine
   data_root: /var/lib/quetxal/postgres
+  # Raíz del repo en el controller (donde está el playbook).
+  # db_init arma la ruta DDL como: {{ postgres.ddl_root }}/src/<svc>/ddl/init.sql
+  ddl_root: "{{ playbook_dir | dirname | dirname | dirname }}"
   services:
     - name: auth-db
       port: 5432
@@ -26,6 +29,9 @@ postgres:
     - name: notification-db
       port: 5437
       database: notification_service_db
+    - name: recommendation-db
+      port: 5438
+      database: recommendation_service_db
   # Rango de pods del GKE (VPC-native alias IPs) que puede acceder a las BDs.
   allowed_cidr: "10.20.0.0/14"
   # usuario de aplicación (no root)

@@ -20,6 +20,15 @@ spec:
       labels:
         app: rating-service
         component: backend
+        {{- with .Values.global.metrics }}
+        {{- if .enabled }}
+        annotations:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: 3005
+          prometheus.io/path: /metrics
+          prometheus.io/scheme: http
+        {{- end }}
+        {{- end }}
     spec:
       securityContext:
         fsGroup: 1000
@@ -35,12 +44,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-rating-service-config
-          env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
+            - secretRef:
+                name: quetxal-rating-db-conn
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:

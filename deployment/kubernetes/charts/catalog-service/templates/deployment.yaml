@@ -20,6 +20,15 @@ spec:
       labels:
         app: catalog-service
         component: backend
+        {{- with .Values.global.metrics }}
+        {{- if .enabled }}
+        annotations:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: 3003
+          prometheus.io/path: /metrics
+          prometheus.io/scheme: http
+        {{- end }}
+        {{- end }}
     spec:
       containers:
         - name: catalog-service
@@ -33,12 +42,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-catalog-service-config
-          env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
+            - secretRef:
+                name: quetxal-catalog-db-conn
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:

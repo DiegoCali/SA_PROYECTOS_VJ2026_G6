@@ -1,0 +1,45 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: quetxal-local
+
+scrape_configs:
+  - job_name: 'quetxal-api-gateway'
+    metrics_path: /api/metrics
+    static_configs:
+      - targets: ['api-gateway:3000']
+        labels:
+          service: api-gateway
+
+  - job_name: 'quetxal-services'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['auth-service:3000']
+        labels:
+          service: auth-service
+      - targets: ['fx-service:3001']
+        labels:
+          service: fx-service
+      - targets: ['subscription-service:3002']
+        labels:
+          service: subscription-service
+      - targets: ['catalog-service:3003']
+        labels:
+          service: catalog-service
+      - targets: ['notification-service:3004']
+        labels:
+          service: notification-service
+      - targets: ['rating-service:3005']
+        labels:
+          service: rating-service
+      - targets: ['watch-party-service:3005']
+        labels:
+          service: watch-party-service
+      - targets: ['history-service:3007']
+        labels:
+          service: history-service
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

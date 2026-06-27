@@ -28,8 +28,11 @@ deployment/kubernetes/
     rating-service/
     client/
     nginx-ingress/
-    postgresql/
 ```
+
+> Las bases de datos **ya no** se despliegan en este chart. Viven en la **db-vm** externa
+> (Terraform + Ansible). La sección "Por que StatefulSet para PostgreSQL" más abajo se conserva
+> como referencia histórica de la arquitectura previa.
 
 Cada microservicio stateless usa la misma estructura base:
 
@@ -397,7 +400,6 @@ Valores sensibles administrados:
 
 | Clave | Uso |
 |---|---|
-| `db-password` | Password de PostgreSQL. |
 | `jwt-secret` | Firma de tokens JWT. |
 | `smtp-user` | Usuario SMTP para correos. |
 | `smtp-password` | Password SMTP. |
@@ -429,7 +431,6 @@ metadata:
     app: quetxal-tv
 type: Opaque
 stringData:
-  db-password: "<DB_PASSWORD>"
   jwt-secret: "<JWT_SECRET>"
   smtp-user: "<SMTP_USER>"
   smtp-password: "<SMTP_PASSWORD>"
@@ -449,7 +450,7 @@ stringData:
 
 Cada microservicio con datos tiene su propia base PostgreSQL. La configuracion no sensible se coloca en `ConfigMap`, mientras que el password se obtiene desde `Secret`.
 
-Ejemplo para `auth-service`:
+Ejemplo para `auth-service` (el host apunta al contenedor Postgres de la db-vm, no a un Service de K8s):
 
 ```yaml
 apiVersion: v1
@@ -457,7 +458,7 @@ kind: ConfigMap
 metadata:
   name: quetxal-auth-service-config
 data:
-  DB_HOST: "auth-service-db"
+  DB_HOST: "auth-db"
   DB_PORT: "5432"
   DB_USER: "postgres"
   DB_NAME: "auth_service_db"
@@ -470,12 +471,8 @@ data:
 envFrom:
   - configMapRef:
       name: quetxal-auth-service-config
-env:
-  - name: DB_PASSWORD
-    valueFrom:
-      secretKeyRef:
-        name: quetxal-secrets
-        key: db-password
+  - secretRef:
+      name: quetxal-auth-db-conn
 ```
 
 Para servicios que usan `DATABASE_URL`, se mantiene el mismo principio: la cadena puede armarse en runtime usando variables no sensibles del `ConfigMap` y el password del `Secret`, o inyectarse desde un `Secret` completo sin escribir el valor real en el manifiesto.

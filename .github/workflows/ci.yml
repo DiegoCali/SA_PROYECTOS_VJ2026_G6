@@ -15,6 +15,7 @@ permissions:
 
 env:
   IMAGE_TAG: ${{ github.sha }}
+  COVERAGE_THRESHOLD: 75
 
 jobs:
   test-node:
@@ -25,6 +26,7 @@ jobs:
       matrix:
         service:
           - api-gateway
+          - auth-service
           - catalog-service
           - fx-service
           - notification-service
@@ -45,7 +47,7 @@ jobs:
         working-directory: src/${{ matrix.service }}
         run: npm ci
 
-      - name: Run tests with coverage
+      - name: Run tests with coverage (gate >=${{ env.COVERAGE_THRESHOLD }}%)
         working-directory: src/${{ matrix.service }}
         run: npm test -- --coverage --passWithNoTests
 
@@ -58,8 +60,14 @@ jobs:
           retention-days: 5
 
   test-python:
-    name: Test rating-service
+    name: Test ${{ matrix.service }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - rating-service
+          - recommendation-service
     steps:
       - uses: actions/checkout@v4
 
@@ -68,26 +76,29 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        working-directory: src/rating-service
+        working-directory: src/${{ matrix.service }}
         run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-cov
 
-      - name: Run tests with coverage
-        working-directory: src/rating-service
-        run: python -m pytest --cov=. --cov-report=term-missing -v tests/
+      - name: Run tests with coverage (gate >=${{ env.COVERAGE_THRESHOLD }}%)
+        working-directory: src/${{ matrix.service }}
+        run: python -m pytest --cov=app --cov-fail-under=${{ env.COVERAGE_THRESHOLD }} --cov-report=term-missing --cov-report=lcov:coverage/lcov.info --cov-report=html:htmlcov --cov-report=xml:coverage.xml -v tests/
 
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-rating-service
-          path: src/rating-service/htmlcov/
+          name: coverage-${{ matrix.service }}
+          path: src/${{ matrix.service }}/htmlcov/
           retention-days: 5
 
   test-go:
     name: Test history-service
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/history-service
     steps:
       - uses: actions/checkout@v4
 
@@ -95,9 +106,30 @@ jobs:
         with:
           go-version: '1.22'
 
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-${{ hashFiles('src/history-service/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Download Go modules
+        run: go mod download
+
       - name: Run tests with coverage
-        working-directory: src/history-service
-        run: go test -coverprofile=coverage.out -v ./...
+        run: |
+          go test -coverprofile=coverage.out -covermode=atomic \
+            -coverpkg=./internal/config/...,./internal/repository/...,./internal/server/...,./internal/service/... \
+            ./internal/...
+
+      - name: Coverage gate
+        uses: mdcganey/go-test-coverage@v0.5.0
+        with:
+          coverage-file: coverage.out
+          threshold: ${{ env.COVERAGE_THRESHOLD }}
 
       - name: Upload coverage
         if: always()
@@ -107,9 +139,30 @@ jobs:
           path: src/history-service/coverage.out
           retention-days: 5
 
+  coverage-summary:
+    name: Coverage summary
+    needs: [test-node, test-python, test-go]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide overall result
+        env:
+          NODE_RESULT: ${{ needs.test-node.result }}
+          PYTHON_RESULT: ${{ needs.test-python.result }}
+          GO_RESULT: ${{ needs.test-go.result }}
+          COVERAGE_THRESHOLD: ${{ env.COVERAGE_THRESHOLD }}
+        run: |
+          echo "All coverage-gated jobs must succeed to pass the pipeline."
+          if [ "${NODE_RESULT}" != "success" ] \
+            || [ "${PYTHON_RESULT}" != "success" ] \
+            || [ "${GO_RESULT}" != "success" ]; then
+            echo "::error::One or more test jobs failed (including coverage threshold)."; exit 1
+          fi
+          echo "OK - all services meet the ${COVERAGE_THRESHOLD}% coverage gate."
+
   build-push:
     name: Build & Push ${{ matrix.service }}
-    needs: [test-node, test-python, test-go]
+    needs: [coverage-summary]
     if: github.event_name == 'workflow_dispatch' && inputs.run_deploy
     runs-on: ubuntu-latest
     strategy:
@@ -124,6 +177,7 @@ jobs:
           - notification-service
           - rating-service
           - watch-party-service
+          - recommendation-service
           - client
     steps:
       - uses: actions/checkout@v4
@@ -149,7 +203,7 @@ jobs:
 
   deploy-local:
     name: Deploy to self-hosted runner
-    needs: build-push
+    needs: [coverage-summary, build-push]
     if: github.event_name == 'workflow_dispatch' && inputs.run_deploy
     runs-on: self-hosted
     timeout-minutes: 30
@@ -185,9 +239,42 @@ jobs:
         working-directory: deployment/local
         run: |
           for i in {1..30}; do
-            curl -sf http://localhost:3000/health && break || sleep 2
+            curl -sf http://localhost:3000/api/health && break || sleep 2
           done
           curl -sf -o /dev/null -w "client:%{http_code}\n" http://localhost:80
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install smoke dependencies
+        working-directory: tests/smoke
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run smoke tests
+        working-directory: tests/smoke
+        env:
+          SMOKE_BASE_URL: http://localhost:3000
+          SMOKE_CLIENT_URL: http://localhost:80
+        run: |
+          mkdir -p reports/smoke
+          python -m pytest -m smoke \
+            --html=reports/smoke/smoke-report.html --self-contained-html \
+            --junitxml=reports/smoke/junit.xml \
+            -v
+
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report-local
+          path: |
+            tests/smoke/reports/smoke/smoke-report.html
+            tests/smoke/reports/smoke/junit.xml
+          retention-days: 7
 
       - name: Dump logs on failure
         if: failure()

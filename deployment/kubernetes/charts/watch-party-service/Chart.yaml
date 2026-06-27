@@ -1,0 +1,11 @@
+apiVersion: v2
+name: watch-party-service
+description: Quetxal TV watch-party-service con Redis dedicado
+type: application
+version: 2.0.0
+appVersion: "2.0.0"
+
+dependencies:
+  - name: redis
+    version: 2.0.0
+    condition: redis.enabled

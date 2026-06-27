@@ -20,6 +20,15 @@ spec:
       labels:
         app: history-service
         component: backend
+        {{- with .Values.global.metrics }}
+        {{- if .enabled }}
+        annotations:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: 3007
+          prometheus.io/path: /metrics
+          prometheus.io/scheme: http
+        {{- end }}
+        {{- end }}
     spec:
       containers:
         - name: history-service
@@ -33,14 +42,11 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-history-service-config
+            - secretRef:
+                name: quetxal-history-db-conn
           env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
             - name: DATABASE_URL
-              value: "postgres://postgres:$(DB_PASSWORD)@history-service-db:5432/history_service_db?sslmode=disable"
+              value: "postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=disable"
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:

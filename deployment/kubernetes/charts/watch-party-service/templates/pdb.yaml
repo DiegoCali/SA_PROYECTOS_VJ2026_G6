@@ -1,0 +1,16 @@
+{{- if and .Values.pdb.enabled (eq (.Values.replicaCount | int) 1) }}
+# PDB deshabilitado automáticamente cuando replicaCount=1 (no tiene sentido).
+{{- else if .Values.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-watch-party-service
+  labels:
+    app: watch-party-service
+    component: backend
+spec:
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app: watch-party-service
+{{- end }}

@@ -1,0 +1,56 @@
+{
+  "objects": [
+    {
+      "id": "quetxal-audit-overview",
+      "type": "dashboard",
+      "attributes": {
+        "title": "Quetxal - Audit Overview",
+        "description": "Starter dashboard for Quetxal TV centralised logs.",
+        "panelsJSON": "[{\"panelIndex\":\"1\",\"gridData\":{\"x\":0,\"y\":0,\"w\":24,\"h\":15},\"panelRefName\":\"panel_0\"},{\"panelIndex\":\"2\",\"gridData\":{\"x\":24,\"y\":0,\"w\":24,\"h\":15},\"panelRefName\":\"panel_1\"},{\"panelIndex\":\"3\",\"gridData\":{\"x\":0,\"y\":15,\"w\":48,\"h\":15},\"panelRefName\":\"panel_2\"}]",
+        "timeRestore": false,
+        "version": 1
+      },
+      "references": [
+        {"name": "panel_0", "type": "visualization", "id": "quetxal-logs-by-service"},
+        {"name": "panel_1", "type": "visualization", "id": "quetxal-error-rate"},
+        {"name": "panel_2", "type": "search", "id": "quetxal-recent-events"}
+      ]
+    },
+    {
+      "id": "quetxal-logs-by-service",
+      "type": "visualization",
+      "attributes": {
+        "title": "Logs by service",
+        "visState": "{\"type\":\"histogram\",\"params\":{\"type\":\"histogram\"}}",
+        "uiStateJSON": "{}",
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"quetxal-*\",\"query\":{\"language\":\"kuery\",\"query\":\"\"}}"
+        }
+      }
+    },
+    {
+      "id": "quetxal-error-rate",
+      "type": "visualization",
+      "attributes": {
+        "title": "Error rate by service",
+        "visState": "{\"type\":\"histogram\",\"params\":{\"type\":\"histogram\"}}",
+        "uiStateJSON": "{}",
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"quetxal-*\",\"query\":{\"language\":\"kuery\",\"query\":\"level:error\"}}"
+        }
+      }
+    },
+    {
+      "id": "quetxal-recent-events",
+      "type": "search",
+      "attributes": {
+        "title": "Recent events",
+        "columns": ["ts", "level", "service", "context", "msg"],
+        "sort": [["ts", "desc"]],
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"quetxal-*\",\"query\":{\"language\":\"kuery\",\"query\":\"\"}}"
+        }
+      }
+    }
+  ]
+}

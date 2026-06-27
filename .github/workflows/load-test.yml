@@ -1,0 +1,80 @@
+name: Load Test (Locust)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Base URL of the API gateway'
+        type: string
+        default: 'http://localhost:3000'
+      users:
+        description: 'Total concurrent users'
+        type: string
+        default: '100'
+      spawn_rate:
+        description: 'Users spawned per second'
+        type: string
+        default: '10'
+      run_time:
+        description: 'Duration (Locust format, e.g. 3m, 30s)'
+        type: string
+        default: '3m'
+      env:
+        description: 'Target environment label (local|prod)'
+        type: choice
+        default: 'local'
+        options:
+          - local
+          - prod
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    name: Locust ${{ inputs.target }} (${{ inputs.users }} users, ${{ inputs.run_time }})
+    runs-on: ${{ inputs.env == 'prod' && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Locust
+        working-directory: tests/load
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run load test
+        working-directory: tests/load
+        env:
+          LOAD_TEST_TARGET: ${{ inputs.target }}
+        run: |
+          mkdir -p reports/load
+          locust \
+            -f locustfile.py \
+            --host="${{ inputs.target }}" \
+            --headless \
+            -u "${{ inputs.users }}" \
+            -r "${{ inputs.spawn_rate }}" \
+            --run-time "${{ inputs.run_time }}" \
+            --html reports/load/load-report.html \
+            --csv reports/load/load \
+            --only-summary
+
+      - name: Upload load report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-report-${{ inputs.env }}
+          path: |
+            tests/load/reports/load/load-report.html
+            tests/load/reports/load/load_stats.csv
+            tests/load/reports/load/load_failures.csv
+            tests/load/reports/load/load_exceptions.csv
+            tests/load/reports/load/load_stats_history.csv
+          retention-days: 14

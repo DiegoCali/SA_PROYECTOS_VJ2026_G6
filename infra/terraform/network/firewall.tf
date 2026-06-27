@@ -19,7 +19,7 @@ resource "google_compute_firewall" "allow_gke_to_dbs" {
 
   allow {
     protocol = "tcp"
-    ports    = ["5432", "5433", "5434", "5435", "5436", "5437"]
+    ports    = ["5432", "5433", "5434", "5435", "5436", "5437", "5438"]
   }
 
   # Rango de pods de GKE (VPC-native / alias IPs).

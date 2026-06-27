@@ -55,3 +55,21 @@
     msg: "{{ item.item.name }}: {{ item.query_result[0].current_database }} as {{ item.query_result[0].current_user }}"
   loop: "{{ db_check.results }}"
   when: db_check.results is defined
+
+- name: Copiar DDL al target (db-vm)
+  ansible.builtin.copy:
+    content: "{{ lookup('file', postgres.ddl_root + '/src/' + (item.name | regex_replace('-db$', '-service')) + '/ddl/init.sql') }}"
+    dest: "/tmp/{{ item.name }}-init.sql"
+    mode: "0644"
+  loop: "{{ postgres.services }}"
+
+- name: Aplicar DDL de cada servicio contra su BD
+  ansible.builtin.shell: |
+    docker exec -i quetxal-{{ item.name }} \
+      psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }} \
+      < /tmp/{{ item.name }}-init.sql
+  register: ddl_apply
+  changed_when: ddl_apply.rc == 0
+  failed_when: ddl_apply.rc != 0
+  loop: "{{ postgres.services }}"
+  become: true

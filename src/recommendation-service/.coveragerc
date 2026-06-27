@@ -1,0 +1,27 @@
+[run]
+branch = True
+source =
+    app
+omit =
+    */tests/*
+    */__init__.py
+    */migrations/*
+    */proto/*
+    app/main.py
+    app/infrastructure/proto_loader.py
+    app/_generated/*
+
+[report]
+show_missing = True
+skip_covered = False
+exclude_lines =
+    pragma: no cover
+    raise NotImplementedError
+    if __name__ == .__main__.:
+    pass
+
+[html]
+directory = htmlcov
+
+[xml]
+output = coverage.xml
