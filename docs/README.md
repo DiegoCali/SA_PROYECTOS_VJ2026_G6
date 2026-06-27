@@ -261,6 +261,9 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | RNF-36 | TLS administrado | El tráfico externo debe cifrarse mediante TLS gestionado por `cert-manager` y un `ClusterIssuer` compatible con Let's Encrypt. | Seguridad | Alta |
 | RNF-37 | CI/CD cloud | Los releases productivos deben construirse, publicarse y desplegarse mediante GitHub Actions, Docker Hub, autenticación contra GCP y Helm. | DevOps | Alta |
 | RNF-38 | Almacenamiento multimedia cloud | Los archivos multimedia del catálogo deben almacenarse mediante un proveedor compatible con Cloud Storage, configurado por variables `STORAGE_*` y credenciales inyectadas como secretos. | Almacenamiento | Alta |
+| RNF-39 | Descargar Contenido | El sistema debe permitir al usuario Premium descargar contenido multimedia (videos) y almacenarlo localmente en su dispositivo de forma cifrada  para su visualización sin conexión.  | Alta |
+| RNF-40 | Ver Contenido Descargado | El sistema debe permitir al usuario visualizar la lista de contenido multimedia que ha descargado previamente. | Media |
+| RNF-41 | Eliminar Contenido Descargado | El sistema debe permitir al usuario eliminar contenido multimedia que haya descargado previamente.| Media |
 
 ---
 
