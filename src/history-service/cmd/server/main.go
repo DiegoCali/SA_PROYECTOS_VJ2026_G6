@@ -16,6 +16,7 @@ import (
 	"history-service/internal/config"
 	"history-service/internal/database"
 	"history-service/internal/logger"
+	"history-service/internal/metrics"
 	pb "history-service/internal/pb/historial"
 	"history-service/internal/server"
 	"history-service/internal/service"
@@ -80,6 +81,7 @@ func startHealthHTTP(host, port string) {
 			"version": "1.0.0",
 		})
 	})
+	mux.Handle("/metrics", metrics.Handler())
 	go func() {
 		addr := fmt.Sprintf("%s:%s", host, port)
 		logger.Info("history-service health HTTP listening", map[string]any{"addr": addr})

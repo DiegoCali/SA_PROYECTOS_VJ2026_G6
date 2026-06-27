@@ -3,6 +3,7 @@ import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 from app.common.logger import logger
+from app.metrics import content_type, metrics_response
 
 
 class _HealthHandler(BaseHTTPRequestHandler):
@@ -15,6 +16,12 @@ class _HealthHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(body.encode())
+        elif self.path == "/metrics":
+            body, status = metrics_response()
+            self.send_response(status)
+            self.send_header("Content-Type", content_type())
+            self.end_headers()
+            self.wfile.write(body)
         else:
             self.send_response(404)
             self.end_headers()

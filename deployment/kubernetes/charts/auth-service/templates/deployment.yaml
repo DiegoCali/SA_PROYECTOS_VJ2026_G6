@@ -20,6 +20,15 @@ spec:
       labels:
         app: auth-service
         component: backend
+        {{- with .Values.global.metrics }}
+        {{- if .enabled }}
+        annotations:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: 3000
+          prometheus.io/path: /metrics
+          prometheus.io/scheme: http
+        {{- end }}
+        {{- end }}
     spec:
       containers:
         - name: auth-service

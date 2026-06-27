@@ -4,6 +4,11 @@ global:
     tag: "2.0.0"
     pullPolicy: IfNotPresent
 
+  metrics:
+    enabled: false
+    path: /metrics
+    scheme: http
+
   # BDs externas: viven en la db-vm aprovisionada con Terraform.
   # Estos valores se sobreescriben desde el workflow de release con --set.
   dbVmHost: "10.30.0.10"
@@ -449,6 +454,33 @@ observability:
     enabled: true
     replicaCount: 1
   filebeat:
+    enabled: true
+
+monitoring:
+  enabled: false
+  global:
+    namespace: monitoring
+    retention: 15d
+    scrapeInterval: 30s
+  prometheus:
+    enabled: true
+    replicaCount: 1
+  grafana:
+    enabled: true
+    replicaCount: 1
+    adminUser: admin
+    adminPassword: quetxal-admin
+    ingress:
+      enabled: true
+      host: ""
+      tlsEnabled: true
+  alertmanager:
+    enabled: true
+    replicaCount: 1
+  kube-state-metrics:
+    enabled: true
+    replicaCount: 1
+  node-exporter:
     enabled: true
 
 

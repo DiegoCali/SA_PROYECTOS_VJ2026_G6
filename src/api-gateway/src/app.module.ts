@@ -15,6 +15,7 @@ import { AdminModule } from './admin/admin.module';
 import { SchedulerModule } from './admin/scheduler/scheduler.module';
 import { WatchPartyModule } from './watch-party/watch-party.module';
 import { DownloadModule } from './download/download.module';
+import { MetricsModule } from './common/metrics/metrics.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { DownloadModule } from './download/download.module';
       load: [configuration],
     }),
     ScheduleModule.forRoot(),
+    MetricsModule,
     FxClientModule,
     AuthClientModule,
     SubscriptionClientModule,

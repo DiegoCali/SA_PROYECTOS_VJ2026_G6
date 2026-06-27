@@ -1,0 +1,6 @@
+apiVersion: v2
+name: prometheus
+description: Prometheus server with self-discovery
+type: application
+version: 2.0.0
+appVersion: "2.51.2"

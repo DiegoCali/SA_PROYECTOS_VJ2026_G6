@@ -45,4 +45,7 @@ dependencies:
   - name: observability
     version: 2.0.0
     condition: observability.enabled
+  - name: monitoring
+    version: 2.0.0
+    condition: monitoring.enabled
 
