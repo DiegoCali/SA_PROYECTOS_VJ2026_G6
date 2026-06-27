@@ -118,8 +118,14 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
     - [9.7 Automatización CI/CD: GitHub Actions + Docker Hub + Helm](#97-automatización-cicd-github-actions--docker-hub--helm)
     - [9.8 Servicios de nube utilizados: Google Cloud Platform + GKE](#98-servicios-de-nube-utilizados-google-cloud-platform--gke)
     - [9.9 Seguridad: JWT, bcrypt, cookies seguras, TLS y Secrets](#99-seguridad-jwt-bcrypt-cookies-seguras-tls-y-secrets)
+    - [9.10 Aprovisionamiento de infraestructura: Terraform](#910-aprovisionamiento-de-infraestructura-terraform)
+    - [9.11 Automatización de VMs: Ansible](#911-automatización-de-vms-ansible)
+    - [9.12 Observabilidad de Logs: ELK Stack](#912-observabilidad-de-logs-elk-stack)
+    - [9.13 Observabilidad de Métricas: Prometheus + Grafana](#913-observabilidad-de-métricas-prometheus--grafana)
+    - [9.14 Pruebas de Carga Distribuida: Locust](#914-pruebas-de-carga-distribuida-locust)
     - [Tabla resumen](#tabla-resumen)
   - [10. Conclusiones](#10-conclusiones)
+  - [11. Documentación Complementaria](#11-documentación-complementaria)
 
 ---
 
@@ -1064,6 +1070,31 @@ Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red priva
 >
 > Ver diagrama de flujo CI/CD y arquitectura de bloques: [docs/flujo_y_bloques.md](./flujo_y_bloques.md)
 
+### 8.1 Cadena de aprovisionamiento IaC
+
+La fase de despliegue se ejecuta en tres pasos con responsabilidades separadas:
+
+| Paso | Herramienta | Directorio | Responsabilidad | Documentación |
+|---|---|---|---|---|
+| 1 | Terraform | `infra/terraform/` | Levantar topología de GCP (VPC, GKE, VMs, buckets) | [docs/infra/TERRAFORM.md](./infra/TERRAFORM.md) |
+| 2 | Ansible | `infra/ansible/` | Aprovisionar software dentro de las VMs (PostgreSQL, add-ons de K8s) | [docs/infra/ANSIBLE.md](./infra/ANSIBLE.md) |
+| 3 | Helm + kubectl | `deployment/kubernetes/` | Desplegar microservicios, observabilidad y monitoring | [docs/DEPLOY.md](./DEPLOY.md) |
+
+### 8.2 Observabilidad post-deploy
+
+Una vez desplegada la plataforma, los dos stacks de observabilidad entran en operación automática:
+
+| Stack | Directorio | Función | Documentación |
+|---|---|---|---|
+| ELK | `deployment/kubernetes/charts/observability/` | Logs transaccionales y auditoría | [docs/observability/ELK.md](./observability/ELK.md) |
+| Prometheus + Grafana | `deployment/kubernetes/charts/monitoring/` | Métricas en tiempo real (CPU, RAM, latencia, RPS) | [docs/observability/PROMETHEUS.md](./observability/PROMETHEUS.md) |
+
+Las pruebas de carga con Locust se ejecutan bajo demanda o por CI contra la stack desplegada:
+
+| Suite | Directorio | Función | Documentación |
+|---|---|---|---|
+| Locust | `tests/load/` | 100 usuarios / 3 min con reporte HTML | [docs/observability/LOAD-TESTING.md](./observability/LOAD-TESTING.md) |
+
 ---
 
 ## 9. Toma y Justificación de Decisiones
@@ -1311,6 +1342,123 @@ La seguridad de Quetxal TV se implementa en varias capas: autenticación con **J
 | rating-service | Python | PostgreSQL 15 | Lógica de cálculo dinámico de calificaciones; ecosistema de datos. |
 | client | React 19 + Vite 7 / TypeScript | --- | SPA rápida con shadcn/ui, Radix, Tailwind 4 y framer-motion. |
 
+### 9.10 Aprovisionamiento de infraestructura: Terraform
+
+**¿Qué?**
+
+Toda la topología de Google Cloud Platform que soporta la plataforma —VPC, subredes, NAT, firewalls, instancias de base de datos externas, balanceadores y el clúster de GKE— se define como **Infrastructure as Code (IaC)** en archivos `.tf` versionados en `infra/terraform/`. La separación por dominio se hace en módulos (`network/`, `compute/`, `gke/`, `storage/`, `envs/`), con un backend remoto en GCS que guarda el `terraform.tfstate`.
+
+**¿Por qué Terraform?**
+
+- Es el estándar de facto para IaC declarativa en GCP, comparte estado a través del archivo `tfstate` y permite revertir cambios con un solo `terraform destroy`.
+- La principal alternativa (Pulumi) requiere mantener un lenguaje de programación completo (TypeScript/Python) en lugar de archivos HCL declarativos, lo que complica las revisiones y la auditoría.
+- Terraform entrega visibilidad inmediata del plan de cambios (`terraform plan`) antes de cualquier `apply`, característica invaluable cuando las decisiones de infraestructura deben revisarse antes de ejecutarse.
+- El versionado estricto de providers (constraint en `versions.tf`) previene que una actualización automática rompa un plan en producción.
+- La estructura modular coincide con el dominio de GCP, lo que mantiene un equipo trabajando en red sin tocar storage, y viceversa.
+
+**¿Para qué?**
+
+- Replicar exactamente la misma topología de nube en staging y producción.
+- Auditar quién cambió qué recurso y cuándo (cada `apply` queda en el histórico del bucket GCS).
+- Evitar el "snowflake infrastructure": ninguna VM existe sin pasar por código.
+- Permitir la destrucción total del entorno (`terraform destroy`) para demos o re-creaciones.
+
+> **Documentación detallada:** [docs/infra/TERRAFORM.md](./infra/TERRAFORM.md) con screenshots de cada recurso GCP levantado.
+
+### 9.11 Automatización de VMs: Ansible
+
+**¿Qué?**
+
+Una vez que Terraform levanta la topología de cómputo, **Ansible** aprovisiona el software dentro de las VMs: PostgreSQL, roles de base de datos, DDLs, add-ons de Kubernetes (`nginx-ingress`, `cert-manager`), y las herramientas base en VMs de desarrollo (Docker, gcloud, kubectl). Los playbooks viven en `infra/ansible/playbooks/` y los roles reutilizables en `infra/ansible/roles/` (common, docker, postgres_stack, db_init, gke_addons, backup).
+
+**¿Por qué Ansible y no Chef/Puppet/Salt?**
+
+- **Modelo agentless:** Ansible no instala un daemon en los nodos administrados, sólo necesita SSH y Python 3 (presentes en cualquier VM Linux moderna). Esto reduce drásticamente la superficie de ataque y simplifica el setup inicial.
+- **Sintaxis declarativa en YAML:** los playbooks son legibles como documentación, lo que encaja con la disciplina de IaC que el proyecto ya tiene en Terraform. Chef y Puppet requieren Ruby; Salt requiere aprender su DSL.
+- **Estructura de Roles estandarizada** (`tasks/`, `handlers/`, `templates/`, `files/`, `vars/`, `defaults/`, `meta/`) que permite reusar código entre playbooks sin escribir módulos de cero.
+- **Handlers** (`notify` + `handlers/main.yml`) que sólo ejecutan tareas cuando hay cambios (ej. reiniciar PostgreSQL sólo si `postgresql.conf` cambió).
+- **Idempotencia nativa:** ejecutar el mismo playbook dos veces produce el mismo estado, no un error.
+
+**¿Para qué?**
+
+- Aprovisionar las VMs de base de datos en minutos, repetible y sin intervención manual.
+- Cargar las DDLs de cada servicio tras cualquier reinicio de la base.
+- Reconfigurar roles de PostgreSQL cuando se añaden permisos.
+- Instalar los add-ons críticos del cluster GKE tras un upgrade.
+
+> **Documentación detallada:** [docs/infra/ANSIBLE.md](./infra/ANSIBLE.md) con logs de ejecución y screenshots de los recursos aprovisionados.
+
+### 9.12 Observabilidad de Logs: ELK Stack
+
+**¿Qué?**
+
+Quetxal TV despliega el **ELK Stack** (Elasticsearch + Logstash + Kibana) con un **Filebeat DaemonSet** que recolecta los logs de `stdout`/`stderr` de cada pod. El chart `deployment/kubernetes/charts/observability/` activa/desactiva todo el stack con `--set observability.enabled=true`. Para desarrollo local, `infra/observability/elk/docker-compose.elk.yml` levanta la misma arquitectura vía Docker Compose.
+
+**¿Por qué ELK y no Loki/Promtail o una solución comercial?**
+
+- Kibana ofrece **queries KQL y ES|QL** más expresivas que Promtail/Loki, lo que es crítico para la auditoría transaccional de credenciales (cambios de contraseña, intentos de login, registro de pagos).
+- Cada servicio emite **un documento JSON por línea** con un esquema compartido (`ts`, `level`, `msg`, `context`, `service`, `host`, `pid`) garantizado por el logger centralizado en `src/common/logger/`, lo que Kibana parsea sin reglas complicadas.
+- Elasticsearch soporta **agregaciones** y **visualizaciones** más potentes que la mayoría de alternativas, adecuado para auditoría con millones de eventos.
+- Es **self-hosted y open source**, lo que evita el costo por GB-ingested de Datadog o New Relic, especialmente relevante en un proyecto académico.
+- **Persistencia volátil** (`emptyDir` por defecto) en el chart Helm, intercambiable por `PersistentVolumeClaim` para producción.
+
+**¿Para qué?**
+
+- Buscar errores de login con un query como `service: "auth-service" AND level: "error"` y ver el stack trace parseado.
+- Auditar quién compró qué plan y cuándo, filtrado por `profile_id`, fecha o plan.
+- Visualizar el flujo de un usuario (registro → login → calificación) correlacionando `msg` entre servicios.
+- Cumplir el RNF-19 (auditoría de credenciales) con un visor de queries nativo.
+
+> **Documentación detallada:** [docs/observability/ELK.md](./observability/ELK.md).
+
+### 9.13 Observabilidad de Métricas: Prometheus + Grafana
+
+**¿Qué?**
+
+Quetxal TV despliega **Prometheus + Alertmanager + Grafana + node-exporter + kube-state-metrics** como subchart de Helm (`deployment/kubernetes/charts/monitoring/`). Cada servicio expone un endpoint `/metrics` con `prom-client` (Node), `prometheus_client` (Python) o `promhttp` (Go), y Prometheus los scrapea vía anotaciones de Kubernetes (`prometheus.io/scrape`, `prometheus.io/port`, `prometheus.io/path`).
+
+**¿Por qué Prometheus + Grafana?**
+
+- Prometheus es el **estándar de facto en monitorización basada en series temporales** sobre Kubernetes, con descubrimiento automático de pods y un lenguaje de queries (PromQL) maduro.
+- El modelo de **scraping activo (pull)** encaja con GKE, donde los pods son efímeros pero el endpoint `/metrics` siempre es alcanzable desde el mismo namespace.
+- **node-exporter** (DaemonSet) provee métricas de hardware del nodo (CPU, memoria, disco, red) con un solo binario.
+- **kube-state-metrics** traduce el estado de objetos Kubernetes (deployments, pods, HPA) a métricas Prometheus consultables.
+- Grafana es open source, soporta **datasources múltiples** (Prometheus + Elasticsearch/Loki) y permite **provisionar dashboards via ConfigMap**, lo que hace la configuración reproducible.
+- La alternativa comercial (Datadog, New Relic) entrega el 90% del valor al 10% del costo.
+
+**¿Para qué?**
+
+- Visualizar CPU, memoria, latencia HTTP y RPS por servicio en tableros interactivos.
+- Detectar pod crash loops automáticamente vía `kube_pod_container_status_restarts_total` y `CrashLoopBackOff`.
+- Alertar cuando el p95 de latencia HTTP supere el SLO del RNF-12/RNF-13.
+- Monitorear la salud de los nodos GKE con métricas de hardware en tiempo real (CPU por nodo, RAM, disco, throughput de red).
+- Visualizar la telemetría viva del cluster en tableros de Grafana accesibles vía Ingress con basic auth.
+
+> **Documentación detallada:** [docs/observability/PROMETHEUS.md](./observability/PROMETHEUS.md) con los dashboards provisionados.
+
+### 9.14 Pruebas de Carga Distribuida: Locust
+
+**¿Qué?**
+
+Quetxal TV incluye una suite de pruebas de carga con **Locust 2.32.6** definida en `tests/load/locustfile.py` que simula usuarios concurrentes ejecutando los flujos críticos (registro, login, navegación, calificación). El plan por defecto es **100 usuarios durante 3 minutos**, configurable vía Make o workflow de CI. La suite se ejecuta en cada release a través de `.github/workflows/load-test.yml` y produce reportes HTML + CSV.
+
+**¿Por qué Locust y no JMeter/k6/Gatling?**
+
+- **Basado en código Python real:** los flujos de usuario son clases (`QuetxalUser`) que heredan de `HttpUser`, no XML pesado ni DSL gráfico, lo que los hace versionables, revisables y ejecutables en CI.
+- **Escala de 1 a millones de usuarios** en una sola máquina, sin necesidad de slaves externos para el rango del proyecto.
+- **UI web opcional** (en `localhost:8089`) para debugging interactivo + modo headless para CI.
+- **k6** (JavaScript) y **Gatling** (Scala) son alternativas excelentes pero requieren herramientas extra al equipo.
+- **JMeter** requiere XML pesado y su dashboard no es open source.
+
+**¿Para qué?**
+
+- Validar los SLOs del RNF-12 (catálogo ≤ 3s) y RNF-13 (auth ≤ 2s) bajo carga representativa.
+- Detectar regresiones de performance entre releases (artifact `load-report-{env}.html`).
+- Identificar endpoints lentos antes de que lleguen a producción.
+- Probar el comportamiento del sistema ante eventos simultáneos (registro masivo, login concurrente).
+
+> **Documentación detallada:** [docs/observability/LOAD-TESTING.md](./observability/LOAD-TESTING.md) con el perfil de usuario, los resultados esperados y los artefactos generados.
+
 ---
 
 ## 10. Conclusiones
@@ -1324,3 +1472,37 @@ La arquitectura de microservicios de Quetxal TV cumple con todos los principios 
 5. **Portabilidad:** Despliegue automatizado mediante Docker Compose, con entornos diferenciados para desarrollo local (`docker-compose.local.yml`) y cloud (`docker-compose.cloud.*.yml`) (RNF-22, RNF-23).
 6. **Tolerancia a fallos:** FX-Service implementa caché de 3 niveles (Redis + API externa + Redis backup) para garantizar disponibilidad incluso ante fallos de la API externa de divisas (RNF-17).
 7. **Trazabilidad:** El notification-service registra cada intento de envío con estado, y el auth-service audita todo cambio de credenciales, cumpliendo con los requisitos de observabilidad y cumplimiento.
+8. **Infraestructura como código:** Toda la topología de GCP se declara con Terraform y se aprovisiona con Ansible, replicable entre staging y producción.
+9. **Observabilidad operativa:** ELK centraliza logs transaccionales y de auditoría; Prometheus + Grafana monitorean hardware y red en tiempo real; Locust valida los SLOs bajo carga.
+
+---
+
+## 11. Documentación Complementaria
+
+Esta sección agrupa las guías detalladas de las herramientas de infraestructura y observabilidad mencionadas en la sección 8.1 y 8.2. Cada documento sigue el formato **marco teórico → configuración paso a paso → capturas de evidencia → justificación de la elección**.
+
+### 11.1 Infraestructura como código
+
+| Documento | Contenido | Capturas |
+|---|---|---|
+| [docs/infra/TERRAFORM.md](./infra/TERRAFORM.md) | Aprovisionamiento declarativo de GCP (VPC, subredes, NAT, firewalls, GKE, bases externas, VMs, buckets). Marco teórico del `tfstate` y flujo `init → plan → apply`. Walkthrough completo con `init` / `plan` / `apply` y screenshots de cada recurso GCP levantado. | `imgs/00-gcloud-auth.png` → `imgs/11-gcp-buckets.png` |
+| [docs/infra/ANSIBLE.md](./infra/ANSIBLE.md) | Automatización sin agentes vía SSH, estructura de Playbooks y Roles, ejecución de los 6 playbooks principales (bootstrap, db-stack, db-secure, verify, cluster-addons, ddl-verify). Logs de ejecución completos. | `imgs/01-ansible-ping.png` → `imgs/07-cert-manager.png` |
+
+### 11.2 Observabilidad
+
+| Documento | Contenido | Capturas |
+|---|---|---|
+| [docs/observability/ELK.md](./observability/ELK.md) | Arquitectura de recolección de logs (Filebeat → Logstash → Elasticsearch → Kibana). Pipeline de Logstash con JSON parse, enriquecimiento de Kubernetes, índice diario `quetxal-YYYY.MM.dd`. Capturas de Discover y dashboards en Kibana. | (provistas por Kibana en runtime) |
+| [docs/observability/PROMETHEUS.md](./observability/PROMETHEUS.md) | Modelo de series temporales y scraping activo. Endpoint `/metrics` por servicio (prom-client, prometheus_client, promhttp). Subcharts de Prometheus, Grafana, Alertmanager, node-exporter, kube-state-metrics. Reglas de alerta y dashboards provisionados. | (provistas por Grafana en runtime) |
+| [docs/observability/LOAD-TESTING.md](./observability/LOAD-TESTING.md) | Teoría de pruebas de carga distribuida con Locust. Perfil de usuario QuetxalUser, plan por defecto 100 usuarios / 3 min, artefactos HTML y CSV. | (provistas por Locust en runtime) |
+
+### 11.3 Documentación operativa complementaria
+
+| Documento | Contenido |
+|---|---|
+| [docs/DEPLOY.md](./DEPLOY.md) | Guía paso a paso para levantar la plataforma en 3 VMs y en GKE. |
+| [docs/SECRETS.md](./SECRETS.md) | Inventario de secretos requeridos y cómo inyectarlos. |
+| [docs/STORAGE.md](./STORAGE.md) | Configuración de GCS/MinIO para contenido multimedia. |
+| [docs/flujo_y_bloques.md](./flujo_y_bloques.md) | Diagrama de bloques y flujo CI/CD. |
+| [docs/diagramas/](./diagramas/) | Vistas arquitectónicas 4+1 (escenarios, procesos, lógica, desarrollo, física). |
+| [docs/mockups/](./mockups/) | Mockups de interfaz del cliente React. |
