@@ -48,6 +48,8 @@ El modulo permite que usuarios con rol `ADMIN` gestionen contenido del catalogo 
 
 ![](./entidad-relacion_panel_administracion.svg)
 
+El ER del panel usa la tabla `contenido` existente del catalogo. El campo `clasificacion_edad` se mantiene como `VARCHAR(10)` con dominio estricto `G | PG | PG-13 | R`; no requiere tabla nueva. Crear y editar contenido deben rechazar cualquier valor fuera de ese dominio porque esa clasificación alimenta control parental en reproducción.
+
 ## Rutas y componentes relacionados
 
 | Componente | Responsabilidad |
@@ -56,7 +58,7 @@ El modulo permite que usuarios con rol `ADMIN` gestionen contenido del catalogo 
 | `api-gateway` | Expone las rutas `/api/admin/*`, valida rol administrador y orquesta llamadas a catalogo, autenticacion y almacenamiento. |
 | `AdminAuthService` | Extrae token Bearer o cookie `qtv_session`, valida sesion y exige rol `ADMIN`. |
 | `StorageService` | Sube archivos `poster`, `backdrop` y `video` hacia el proveedor configurado y retorna la URL publica. |
-| `catalog-service` | Persiste contenido, temporadas, episodios, generos, estados de publicacion y auditoria. |
+| `catalog-service` | Persiste contenido, temporadas, episodios, generos, estados de publicacion, clasificacion de edad y auditoria. |
 | PostgreSQL Catalogo | Ejecuta triggers de auditoria sobre `contenido` y tablas relacionadas del catalogo. |
 
 | Ruta | Metodo | Caso de uso |
@@ -135,8 +137,8 @@ El modulo permite que usuarios con rol `ADMIN` gestionen contenido del catalogo 
 | **Precondiciones** | El administrador esta autenticado con rol `ADMIN`.<br>Los generos seleccionados existen en el catalogo. |
 | **PostCondiciones** | El nuevo titulo queda registrado en `contenido` y relacionado con sus generos. |
 | **Flujo principal** | 1. El administrador abre el formulario de nuevo contenido.<br>2. Ingresa titulo, sinopsis, tipo, anio, duracion, clasificacion, poster, backdrop, video y generos.<br>3. El panel envia `POST /api/admin/content`.<br>4. El `api-gateway` agrega `admin_user_id` desde la sesion validada.<br>5. El `catalog-service` inserta el contenido y sus relaciones de genero.<br>6. El trigger registra la accion `CREATE` en `auditoria_contenido`. |
-| **Flujo alterno** | **A1 - Datos incompletos**: El sistema rechaza la solicitud o retorna error de creacion.<br>**A2 - Genero no existente**: El contenido se crea solo con las relaciones validas por base de datos.<br>**A3 - Fallo de catalogo**: La transaccion se revierte y se retorna error controlado. |
-| **Reglas de negocio** | RN01: `tipo_contenido` debe ser `pelicula` o `serie`.<br>RN02: Si se envia `fecha_estreno_disponible`, el contenido queda `programado`; de lo contrario queda `publicado`.<br>RN03: El administrador responsable se propaga mediante `admin_user_id`. |
+| **Flujo alterno** | **A1 - Datos incompletos**: El sistema rechaza la solicitud o retorna error de creacion.<br>**A2 - Genero no existente**: El contenido se crea solo con las relaciones validas por base de datos.<br>**A3 - Clasificacion invalida**: El sistema rechaza valores distintos de `G`, `PG`, `PG-13` o `R`.<br>**A4 - Fallo de catalogo**: La transaccion se revierte y se retorna error controlado. |
+| **Reglas de negocio** | RN01: `tipo_contenido` debe ser `pelicula` o `serie`.<br>RN02: `clasificacion_edad` es obligatoria y su dominio permitido es `G | PG | PG-13 | R`.<br>RN03: Si se envia `fecha_estreno_disponible`, el contenido queda `programado`; de lo contrario queda `publicado`.<br>RN04: El administrador responsable se propaga mediante `admin_user_id`. |
 | **Reglas de calidad** | RC01: La creacion debe ejecutarse dentro de una transaccion.<br>RC02: La respuesta debe devolver el contenido normalizado con fechas serializadas.<br>RC03: La auditoria no debe depender de acciones manuales del frontend. |
 
 ---
@@ -152,8 +154,8 @@ El modulo permite que usuarios con rol `ADMIN` gestionen contenido del catalogo 
 | **Precondiciones** | El contenido existe y no esta eliminado.<br>El administrador cuenta con rol `ADMIN`. |
 | **PostCondiciones** | El contenido queda actualizado y el cambio queda auditado. |
 | **Flujo principal** | 1. El administrador selecciona un titulo existente.<br>2. Modifica los campos necesarios desde el panel.<br>3. El panel envia `PUT /api/admin/content/:id`.<br>4. El `api-gateway` valida rol y propaga `admin_user_id`.<br>5. El `catalog-service` actualiza campos modificados y reemplaza generos cuando se envian.<br>6. El trigger registra accion `UPDATE`, `SCHEDULE`, `PUBLISH` o `DELETE` segun la transicion. |
-| **Flujo alterno** | **A1 - Contenido no encontrado**: El sistema retorna error de contenido inexistente o eliminado.<br>**A2 - Sin campos modificables**: La operacion conserva el registro y retorna el estado actual.<br>**A3 - Error de base de datos**: La transaccion se revierte. |
-| **Reglas de negocio** | RN01: No se edita contenido con `eliminado_en` definido.<br>RN02: Las relaciones de genero se reemplazan solo cuando el campo `generos` viene en la solicitud.<br>RN03: Las transiciones de publicacion se auditan con estado anterior y nuevo. |
+| **Flujo alterno** | **A1 - Contenido no encontrado**: El sistema retorna error de contenido inexistente o eliminado.<br>**A2 - Sin campos modificables**: La operacion conserva el registro y retorna el estado actual.<br>**A3 - Clasificacion invalida**: El sistema rechaza cambios de `clasificacion_edad` fuera de `G`, `PG`, `PG-13` o `R`.<br>**A4 - Error de base de datos**: La transaccion se revierte. |
+| **Reglas de negocio** | RN01: No se edita contenido con `eliminado_en` definido.<br>RN02: Las relaciones de genero se reemplazan solo cuando el campo `generos` viene en la solicitud.<br>RN03: Si se modifica `clasificacion_edad`, el nuevo valor debe pertenecer al dominio `G | PG | PG-13 | R`.<br>RN04: Las transiciones de publicacion se auditan con estado anterior y nuevo. |
 | **Reglas de calidad** | RC01: La actualizacion debe ser parcial para no sobrescribir campos no enviados.<br>RC02: El sistema debe preservar trazabilidad del usuario administrador.<br>RC03: Las fechas deben retornarse en formato serializable para el cliente. |
 
 ---
