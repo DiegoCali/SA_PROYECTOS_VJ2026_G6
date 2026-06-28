@@ -220,7 +220,7 @@
                         <mxPoint x="1982" y="875" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="msg-16" value="3.1.2 escribir datos" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
+                <mxCell id="msg-16" value="3.1.2 validar clasificacion_edad (G | PG | PG-13 | R)&lt;br&gt;y escribir datos" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" edge="1">
                     <mxGeometry x="-0.03" y="10" relative="1" as="geometry">
                         <mxPoint x="1998" y="915" as="sourcePoint"/>
                         <mxPoint x="2212" y="915" as="targetPoint"/>
