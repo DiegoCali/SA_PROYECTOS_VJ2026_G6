@@ -18,15 +18,15 @@ spec:
       labels:
         app: watch-party-service
         component: backend
-        {{- with .Values.global.metrics }}
-        {{- if .enabled }}
-        annotations:
-          prometheus.io/scrape: "true"
-          prometheus.io/port: 3005
-          prometheus.io/path: /metrics
-          prometheus.io/scheme: http
-        {{- end }}
-        {{- end }}
+      {{- with .Values.global.metrics }}
+      {{- if .enabled }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3005"
+        prometheus.io/path: {{ .path | default "/metrics" | quote }}
+        prometheus.io/scheme: {{ .scheme | default "http" | quote }}
+      {{- end }}
+      {{- end }}
     spec:
       containers:
         - name: watch-party-service

@@ -1,0 +1,122 @@
+global:
+  image:
+    repository: docker.io/diego213
+    tag: "2278797"
+    pullPolicy: IfNotPresent
+
+api-gateway:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+auth-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+  maintenance:
+    cleanup:
+      enabled: false
+
+subscription-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+catalog-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+fx-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+history-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+notification-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+rating-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+recommendation-service:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+watch-party-service:
+  enabled: true
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+client:
+  enabled: true
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+nginx-ingress:
+  enabled: false
+
+observability:
+  enabled: true
+  elasticsearch:
+    enabled: true
+  kibana:
+    enabled: true
+    ingress:
+      enabled: true
+      host: "kibana.35.202.160.234.nip.io"
+  logstash:
+    enabled: true
+  filebeat:
+    enabled: true
+
+monitoring:
+  enabled: true
+  grafana:
+    ingress:
+      host: "grafana.35.202.160.234.nip.io"
+
+redis:
+  enabled: true
+  replicaCount: 1

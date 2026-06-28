@@ -42,8 +42,15 @@ gke:
   project_id: sa-proyecto-498704
   region: us-central1
   cluster_name: quetxal-gke
-  ingress_static_ip: ""
-  cert_manager_email: ""
+  # IP estática reservada por Terraform (output ingress_static_ip de
+  # infra/terraform/compute/outputs.tf). Se inyecta al controller de
+  # ingress-nginx vía values.controller.service.loadBalancerIP para que
+  # el Service de tipo LoadBalancer use esa IP en lugar de una efímera.
+  # WORKAROUND: dynamic_inventory.sh solo lee db_vm_public_ip; este valor
+  # se setea manualmente. TODO: extender dynamic_inventory.sh para que
+  # también lea el output ingress_static_ip y lo escriba aquí.
+  ingress_static_ip: "35.202.160.234"
+  cert_manager_email: "diegocali123@gmail.com"
 
 # Backup
 backup:

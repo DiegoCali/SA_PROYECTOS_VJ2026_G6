@@ -43,6 +43,9 @@ kibana:
     limits:
       cpu: 500m
       memory: 1Gi
+  ingress:
+    enabled: true
+    host: ""
 
 logstash:
   enabled: true

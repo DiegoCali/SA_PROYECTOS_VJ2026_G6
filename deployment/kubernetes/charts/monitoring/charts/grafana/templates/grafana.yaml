@@ -170,6 +170,7 @@ metadata:
   name: grafana
   annotations:
     nginx.ingress.kubernetes.io/basic-auth: "admin:{{ .Values.adminPassword }}"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   ingressClassName: nginx
   rules:

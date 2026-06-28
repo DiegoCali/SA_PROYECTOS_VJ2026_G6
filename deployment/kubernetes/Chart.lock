@@ -38,5 +38,8 @@ dependencies:
 - name: observability
   repository: ""
   version: 2.0.0
-digest: sha256:ce27e734790962c9fc194d7296631e1bb36647f86c78411d9ab2d06dfc851b6a
-generated: "2026-06-26T17:23:58.230683838-06:00"
+- name: monitoring
+  repository: ""
+  version: 2.0.0
+digest: sha256:1f1ef75709c1fad62f1c1d45041d8639131762ad9a09a236e0b2687defdd440e
+generated: "2026-06-27T15:06:04.79735506-06:00"
