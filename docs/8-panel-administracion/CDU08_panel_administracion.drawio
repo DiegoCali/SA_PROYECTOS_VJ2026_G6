@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram name="Página-1" id="cdu08-panel-administracion-casos-uso">
-        <mxGraphModel dx="688" dy="563" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="900" background="#ffffff" math="0" shadow="0">
+        <mxGraphModel dx="390" dy="245" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="900" background="#ffffff" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -33,6 +33,9 @@
                 </mxCell>
                 <mxCell id="uc-update" value="CDU08.2.2 Editar metadatos" style="ellipse;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="760" y="285" width="190" height="75" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc-age-rating" value="CDU08.2.5 Validar clasificacion de edad" style="ellipse;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="760" y="90" width="190" height="75" as="geometry"/>
                 </mxCell>
                 <mxCell id="uc-delete" value="CDU08.2.3 Eliminar titulo" style="ellipse;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="760" y="375" width="190" height="75" as="geometry"/>
@@ -99,6 +102,27 @@
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
                 <mxCell id="label-update-content" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e-update-content" vertex="1" connectable="0">
+                    <mxGeometry x="0.08" relative="1" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e-create-age-rating" style="edgeStyle=none;html=1;dashed=1;endArrow=classic;endFill=1;strokeColor=#000000;" parent="1" source="uc-create" target="uc-age-rating" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="label-create-age-rating" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e-create-age-rating" vertex="1" connectable="0">
+                    <mxGeometry x="0.08" relative="1" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e-update-age-rating" style="edgeStyle=none;html=1;dashed=1;endArrow=classic;endFill=1;strokeColor=#000000;" parent="1" source="uc-update" target="uc-age-rating" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1000" y="322.5"/>
+                            <mxPoint x="1000" y="142.5"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="label-update-age-rating" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e-update-age-rating" vertex="1" connectable="0">
                     <mxGeometry x="0.08" relative="1" as="geometry">
                         <mxPoint as="offset"/>
                     </mxGeometry>
