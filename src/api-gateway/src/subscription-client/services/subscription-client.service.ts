@@ -186,6 +186,18 @@ export class SubscriptionClientService implements OnModuleInit {
     );
   }
 
+  async isPremium(userId: string): Promise<boolean> {
+    try {
+      const detail = await this.getDetail(userId);
+      return !!detail.active && detail.planNombre?.toLowerCase() === 'premium';
+    } catch (error) {
+      this.logger.error(
+        `No se pudo validar el plan de ${userId}: ${(error as Error).message}`,
+      );
+      return false;
+    }
+  }
+
   async getAuditLog(filters: {
     accion?: string;
     desde?: string;

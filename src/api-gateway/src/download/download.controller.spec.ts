@@ -43,21 +43,51 @@ const buildProxyResponse = (overrides: Record<string, unknown> = {}) => {
   });
 };
 
+const buildAuthReq = (token?: string) => {
+  const authHeader = token
+    ? `Bearer ${token}`
+    : 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0LXVzZXItaWQiLCJyb2wiOiJ1c2VyIn0.signature';
+  const cookies = {};
+  const req: Record<string, unknown> = {
+    headers: cookies,
+    header: jest.fn(),
+  };
+  return { authorization: authHeader, req: req as never };
+};
+
 describe('DownloadController', () => {
-  const controller = new DownloadController();
+  const mockSubscriptionService = {
+    isPremium: jest.fn().mockResolvedValue(true),
+  };
+  const controller = new DownloadController(
+    mockSubscriptionService as never,
+  );
 
   beforeEach(() => {
     (http.get as jest.Mock).mockReset();
     (https.get as jest.Mock).mockReset();
+    mockSubscriptionService.isPremium.mockClear();
+    mockSubscriptionService.isPremium.mockResolvedValue(true);
   });
 
-  it('proxyVideo: 400 si falta url', () => {
+  it('proxyVideo: 400 si falta url', async () => {
     const res = buildResponse();
-    controller.proxyVideo(undefined as never, buildReq(), res);
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo(undefined as never, authorization, req, res);
     expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(400);
   });
 
-  it('proxyVideo: http reenvía headers y propaga respuesta', () => {
+  it('proxyVideo: 403 si no es premium', async () => {
+    mockSubscriptionService.isPremium.mockResolvedValue(false);
+    const res = buildResponse();
+    const { authorization, req } = buildAuthReq();
+    await expect(
+      controller.proxyVideo('http://example.com/video.mp4', authorization, req, res),
+    ).rejects.toThrow('Solo los usuarios Premium pueden descargar contenido');
+    expect(mockSubscriptionService.isPremium).toHaveBeenCalledWith('test-user-id');
+  });
+
+  it('proxyVideo: http reenvía headers y propaga respuesta', async () => {
     const res = buildResponse();
     (http.get as jest.Mock).mockImplementation(
       (_url: string, _opts: unknown, cb: (r: PassThrough) => void) => {
@@ -68,12 +98,14 @@ describe('DownloadController', () => {
         return Object.assign(reqEmitter, { end: jest.fn() });
       },
     );
-    controller.proxyVideo(
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo(
       'http://example.com/video.mp4',
+      authorization,
       buildReq('bytes=0-99'),
       res,
     );
-    return new Promise((resolve) => {
+    await new Promise((resolve) => {
       setImmediate(() => {
         expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(200);
         expect((res as unknown as { setHeader: jest.Mock }).setHeader).toHaveBeenCalledWith(
@@ -89,7 +121,7 @@ describe('DownloadController', () => {
     });
   });
 
-  it('proxyVideo: https cuando protocol es https', () => {
+  it('proxyVideo: https cuando protocol es https', async () => {
     const res = buildResponse();
     (https.get as jest.Mock).mockImplementation(
       (_url: string, _opts: unknown, cb: (r: PassThrough) => void) => {
@@ -100,11 +132,12 @@ describe('DownloadController', () => {
         return Object.assign(reqEmitter, { end: jest.fn() });
       },
     );
-    controller.proxyVideo('https://example.com/video.mp4', buildReq(), res);
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo('https://example.com/video.mp4', authorization, req, res);
     expect(https.get).toHaveBeenCalled();
   });
 
-  it('proxyVideo: header de rango se propaga al transporte', () => {
+  it('proxyVideo: header de rango se propaga al transporte', async () => {
     const res = buildResponse();
     (http.get as jest.Mock).mockImplementation(
       (
@@ -116,15 +149,17 @@ describe('DownloadController', () => {
         return Object.assign(reqEmitter, { end: jest.fn() });
       },
     );
-    controller.proxyVideo(
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo(
       'http://example.com/v.mp4',
+      authorization,
       buildReq('bytes=0-99'),
       res,
     );
     expect(http.get).toHaveBeenCalled();
   });
 
-  it('proxyVideo: statusCode del upstream se copia', () => {
+  it('proxyVideo: statusCode del upstream se copia', async () => {
     const res = buildResponse();
     (http.get as jest.Mock).mockImplementation(
       (_url: string, _opts: unknown, cb: (r: PassThrough) => void) => {
@@ -136,8 +171,9 @@ describe('DownloadController', () => {
         return Object.assign(reqEmitter, { end: jest.fn() });
       },
     );
-    controller.proxyVideo('http://example.com/v.mp4', buildReq(), res);
-    return new Promise((resolve) => {
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo('http://example.com/v.mp4', authorization, req, res);
+    await new Promise((resolve) => {
       setImmediate(() => {
         expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(206);
         resolve(null);
@@ -145,7 +181,7 @@ describe('DownloadController', () => {
     });
   });
 
-  it('proxyVideo: error del transporte devuelve 502', () => {
+  it('proxyVideo: error del transporte devuelve 502', async () => {
     const res = buildResponse();
     (http.get as jest.Mock).mockImplementation(() => {
       const reqEmitter = new EventEmitter();
@@ -154,8 +190,9 @@ describe('DownloadController', () => {
       );
       return Object.assign(reqEmitter, { end: jest.fn() });
     });
-    controller.proxyVideo('http://example.com/v.mp4', buildReq(), res);
-    return new Promise((resolve) => {
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo('http://example.com/v.mp4', authorization, req, res);
+    await new Promise((resolve) => {
       setImmediate(() => {
         expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(502);
         expect((res as unknown as { json: jest.Mock }).json).toHaveBeenCalledWith({
@@ -166,7 +203,7 @@ describe('DownloadController', () => {
     });
   });
 
-  it('proxyVideo: error no se maneja si headers ya se enviaron', () => {
+  it('proxyVideo: error no se maneja si headers ya se enviaron', async () => {
     const res = buildResponse();
     (http.get as jest.Mock).mockImplementation(() => {
       const reqEmitter = new EventEmitter();
@@ -176,8 +213,9 @@ describe('DownloadController', () => {
       );
       return Object.assign(reqEmitter, { end: jest.fn() });
     });
-    controller.proxyVideo('http://example.com/v.mp4', buildReq(), res);
-    return new Promise((resolve) => {
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo('http://example.com/v.mp4', authorization, req, res);
+    await new Promise((resolve) => {
       setImmediate(() => {
         expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalledWith(502);
         resolve(null);
@@ -185,7 +223,7 @@ describe('DownloadController', () => {
     });
   });
 
-  it('proxyVideo: header con valor array se une con comas', () => {
+  it('proxyVideo: header con valor array se une con comas', async () => {
     const res = buildResponse();
     (http.get as jest.Mock).mockImplementation(
       (_url: string, _opts: unknown, cb: (r: PassThrough) => void) => {
@@ -198,8 +236,9 @@ describe('DownloadController', () => {
         return Object.assign(reqEmitter, { end: jest.fn() });
       },
     );
-    controller.proxyVideo('http://example.com/v.mp4', buildReq(), res);
-    return new Promise((resolve) => {
+    const { authorization, req } = buildAuthReq();
+    await controller.proxyVideo('http://example.com/v.mp4', authorization, req, res);
+    await new Promise((resolve) => {
       setImmediate(() => {
         expect((res as unknown as { setHeader: jest.Mock }).setHeader).toHaveBeenCalledWith(
           'etag',
