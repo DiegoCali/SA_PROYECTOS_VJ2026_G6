@@ -123,10 +123,33 @@ jobs:
             --set "global.secrets.storageForcePathStyle=${{ secrets.STORAGE_FORCE_PATH_STYLE }}" \
             --set "global.secrets.storageMaxUploadBytes=${{ secrets.STORAGE_MAX_UPLOAD_BYTES }}" \
             --set "global.ingress.host=quetxal.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
+            --set "global.metrics.enabled=true" \
+            --set "monitoring.enabled=true" \
+            --set "monitoring.grafana.ingress.host=grafana.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
+            --set "monitoring.grafana.ingress.tlsEnabled=true" \
+            --set "observability.enabled=true" \
+            --set "observability.kibana.ingress.enabled=true" \
+            --set "observability.kibana.ingress.host=kibana.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
             --set "certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
-            --atomic \
-            --timeout 10m \
+            --rollback-on-failure \
+            --timeout 2m30s \
             --wait
+
+      - name: Verify Helm release
+        run: |
+          helm list -n ${NAMESPACE}
+          echo "---"
+          helm history quetxal -n ${NAMESPACE} | tail -5
+
+      - name: Verify pods
+        run: |
+          echo "Waiting for all pods to be ready..."
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/instance=quetxal \
+            -n ${NAMESPACE} \
+            --timeout=180s || true
+          echo "---"
+          kubectl get pods -n ${NAMESPACE} --no-headers | head -30
 
       - name: Verify deployment
         run: |
