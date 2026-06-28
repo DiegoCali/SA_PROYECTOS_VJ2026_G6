@@ -1502,15 +1502,15 @@ Esta sección agrupa las guías detalladas de las herramientas de infraestructur
 
 | Documento | Contenido | Capturas |
 |---|---|---|
-| [docs/infra/TERRAFORM.md](./infra/TERRAFORM.md) | Aprovisionamiento declarativo de GCP (VPC, subredes, NAT, firewalls, GKE, bases externas, VMs, buckets). Marco teórico del `tfstate` y flujo `init → plan → apply`. Walkthrough completo con `init` / `plan` / `apply` y screenshots de cada recurso GCP levantado. | `imgs/00-gcloud-auth.png` → `imgs/11-gcp-buckets.png` |
-| [docs/infra/ANSIBLE.md](./infra/ANSIBLE.md) | Automatización sin agentes vía SSH, estructura de Playbooks y Roles, ejecución de los 6 playbooks principales (bootstrap, db-stack, db-secure, verify, cluster-addons, ddl-verify). Logs de ejecución completos. | `imgs/01-ansible-ping.png` → `imgs/07-cert-manager.png` |
+| [infra/terraform/README.md](../infra/terraform/README.md) | Aprovisionamiento declarativo de GCP (VPC, subredes, NAT, firewalls, GKE, bases externas, VMs, buckets). Marco teórico del `tfstate` y flujo `init → plan → apply`. Walkthrough completo con `init` / `plan` / `apply` y screenshots de cada recurso GCP levantado. | `imgs/00-gcloud-auth.png` → `imgs/11-gcp-buckets.png` |
+| [infra/ansible/README.md](../infra/ansible/README.md) | Automatización sin agentes vía SSH, estructura de Playbooks y Roles, ejecución de los 6 playbooks principales (bootstrap, db-stack, db-secure, verify, cluster-addons, ddl-verify). Logs de ejecución completos. | `imgs/01-ansible-ping.png` → `imgs/07-cert-manager.png` |
 
 ### 11.2 Observabilidad
 
 | Documento | Contenido | Capturas |
 |---|---|---|
-| [docs/observability/ELK.md](./observability/ELK.md) | Arquitectura de recolección de logs (Filebeat → Logstash → Elasticsearch → Kibana). Pipeline de Logstash con JSON parse, enriquecimiento de Kubernetes, índice diario `quetxal-YYYY.MM.dd`. Capturas de Discover y dashboards en Kibana. | (provistas por Kibana en runtime) |
-| [docs/observability/PROMETHEUS.md](./observability/PROMETHEUS.md) | Modelo de series temporales y scraping activo. Endpoint `/metrics` por servicio (prom-client, prometheus_client, promhttp). Subcharts de Prometheus, Grafana, Alertmanager, node-exporter, kube-state-metrics. Reglas de alerta y dashboards provisionados. | (provistas por Grafana en runtime) |
+| [infra/observability/README.md](../infra/observability/README.md) — **sección 1** | Arquitectura de recolección de logs (Filebeat → Logstash → Elasticsearch → Kibana). Pipeline de Logstash con JSON parse, enriquecimiento de Kubernetes, índice diario `quetxal-YYYY.MM.dd`. Capturas de Discover y dashboards en Kibana. | `imgs/kibana-01-discover-overview.png`, `kibana-02-transactional-logs.png`, `kibana-03-audit-logs.png`, `kibana-04-data-views.png` |
+| [infra/observability/README.md](../infra/observability/README.md) — **sección 2** | Modelo de series temporales y scraping activo. Endpoint `/metrics` por servicio (prom-client, prometheus_client, promhttp). Subcharts de Prometheus, Grafana, Alertmanager, node-exporter, kube-state-metrics. Reglas de alerta y dashboards provisionados. | `imgs/grafana-01-cluster-cpu.png` → `grafana-07-prometheus-targets.png` |
 | [docs/observability/LOAD-TESTING.md](./observability/LOAD-TESTING.md) | Teoría de pruebas de carga distribuida con Locust. Perfil de usuario QuetxalUser, plan por defecto 100 usuarios / 3 min, artefactos HTML y CSV. | (provistas por Locust en runtime) |
 
 ### 11.3 Documentación operativa complementaria

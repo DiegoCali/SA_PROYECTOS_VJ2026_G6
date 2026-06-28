@@ -29,7 +29,7 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: filebeat
-    namespace: {{ .Values.namespace | default "observability" }}
+    namespace: {{ .Release.Namespace }}
 ---
 apiVersion: v1
 kind: ConfigMap

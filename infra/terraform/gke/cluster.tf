@@ -107,7 +107,7 @@ resource "google_container_node_pool" "microservices" {
 
   autoscaling {
     min_node_count = 1
-    max_node_count = 4
+    max_node_count = 2
   }
 
   management {
@@ -116,7 +116,7 @@ resource "google_container_node_pool" "microservices" {
   }
 
   node_config {
-    machine_type = "e2-standard-2"
+    machine_type = "e2-standard-4"
     disk_size_gb = 50
     disk_type    = "pd-ssd"
 

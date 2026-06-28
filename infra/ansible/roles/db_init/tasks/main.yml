@@ -73,3 +73,75 @@
   failed_when: ddl_apply.rc != 0
   loop: "{{ postgres.services }}"
   become: true
+
+# El DDL se aplica como superuser (postgres), por lo que las tablas quedan
+# con owner=postgres y app_user no tiene permisos. Este task otorga a
+# app_user los permisos necesarios para SELECT/INSERT/UPDATE/DELETE
+# sobre todas las tablas y secuencias del schema public, además de
+# USAGE/CREATE sobre el schema. Aplica también a futuras tablas vía
+# ALTER DEFAULT PRIVILEGES.
+- name: Otorgar USAGE y CREATE sobre el schema public a app_user
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: |
+      GRANT USAGE ON SCHEMA public TO {{ postgres.app_user }};
+      GRANT CREATE ON SCHEMA public TO {{ postgres.app_user }};
+  loop: "{{ postgres.services }}"
+
+- name: Otorgar ALL PRIVILEGES sobre todas las tablas existentes a app_user
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO {{ postgres.app_user }};"
+  loop: "{{ postgres.services }}"
+
+- name: Otorgar ALL PRIVILEGES sobre todas las secuencias existentes a app_user
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: "GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO {{ postgres.app_user }};"
+  loop: "{{ postgres.services }}"
+
+# ALTER DEFAULT PRIVILEGES aplica a objetos FUTUROS creados por postgres
+# en este schema. Como el DDL lo aplica postgres, las tablas nuevas que
+# se creen con ALTER TABLE o CREATE TABLE heredarán estos grants.
+- name: Configurar DEFAULT PRIVILEGES para tablas futuras (postgres -> app_user)
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: |
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL PRIVILEGES ON TABLES TO {{ postgres.app_user }};
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL PRIVILEGES ON SEQUENCES TO {{ postgres.app_user }};
+  loop: "{{ postgres.services }}"
+
+- name: Verificar que app_user puede listar tablas
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: "{{ postgres.app_user }}"
+    login_password: "{{ vault_db_password }}"
+    query: "SELECT count(*) AS table_count FROM information_schema.tables WHERE table_schema='public';"
+  register: grants_check
+  loop: "{{ postgres.services }}"
+
+- name: Mostrar resumen de verificación de GRANTs
+  ansible.builtin.debug:
+    msg: "{{ item.item.name }}: app_user ve {{ item.query_result[0].table_count }} tablas en public"
+  loop: "{{ grants_check.results }}"
+  when: grants_check.results is defined

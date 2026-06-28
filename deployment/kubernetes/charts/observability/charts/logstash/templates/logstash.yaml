@@ -32,6 +32,14 @@ data:
         target  => "doc"
       }
 
+      # Remove conflicting `ts` field that some Go-based loggers emit
+      # (a float epoch in scientific notation like 1.7826e10). ES would
+      # infer it as a date and fail to parse. We keep @timestamp as the
+      # authoritative time field.
+      mutate {
+        remove_field => [ "[doc][ts]", "ts" ]
+      }
+
       date {
         match  => [ "[doc][@timestamp]", "ISO8601" ]
         target => "@timestamp"

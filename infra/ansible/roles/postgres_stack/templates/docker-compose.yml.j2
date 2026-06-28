@@ -9,10 +9,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: {{ svc.database }}
     ports:
-      - "127.0.0.1:{{ svc.port }}:5432"
+      - "{{ svc.port }}:5432"
     volumes:
       - {{ postgres.data_root }}/{{ svc.name }}:/var/lib/postgresql/data
       - {{ postgres.data_root }}/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    command: postgres -c listen_addresses=*
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
