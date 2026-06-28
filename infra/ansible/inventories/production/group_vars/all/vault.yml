@@ -4,11 +4,16 @@
 #   ansible-vault encrypt group_vars/all/vault.yml
 #   ansible-vault edit group_vars/all/vault.yml
 #
+# IMPORTANTE: este archivo fue removido del tracking de git en sesión 5
+# y sanitizado. Cifrarlo localmente con ansible-vault antes de commitear
+# (debe quedar tracked, pero cifrado).
+# El password del vault vive en el secret ANSIBLE_VAULT_PASSWORD de GitHub Actions.
+#
 # Contenido de ejemplo (NO usar en producción):
 ---
-vault_db_password: "1gkFd9CyxA3C7YYPfxxBGOyR"
-vault_jwt_secret: "8a52eef68d4260daab4f0ed22307b11d4a2fda5e3675d8bdc0994e9775e16027"
-vault_smtp_user: "josueguevara792@gmail.com"
-vault_smtp_password: "jpvpirlakwedwcqb"
+vault_db_password: "REEMPLAZAR_CON_DB_PASSWORD"
+vault_jwt_secret: "REEMPLAZAR_CON_JWT_SECRET"
+vault_smtp_user: "REEMPLAZAR_CON_SMTP_USER"
+vault_smtp_password: "REEMPLAZAR_CON_SMTP_PASSWORD"
 vault_storage_access_key: "REEMPLAZAR_CON_GCS_KEY"
 vault_storage_secret_key: "REEMPLAZAR_CON_GCS_SECRET"

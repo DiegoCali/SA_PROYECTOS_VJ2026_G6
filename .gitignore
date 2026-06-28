@@ -361,6 +361,9 @@ github-secrets.json
 SECRETS.md
 helm
 
+# Helm values con secretos (auto-generado desde .env para tests locales)
+deployment/kubernetes/values-secret.yaml
+
 # Test reports
 reports/
 
