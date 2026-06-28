@@ -48,7 +48,7 @@ const buildController = () => {
 };
 
 describe('AdminController', () => {
-  it('createContent con notify path true', async () => {
+  it('createContent: crea borrador sin notificar estreno', async () => {
     const {
       controller,
       catalogClientService,
@@ -59,12 +59,6 @@ describe('AdminController', () => {
       success: true,
       data: { id: 'c1' },
     });
-    authClientService.listUsers.mockResolvedValue({
-      users: [
-        { userId: 'u1', email: 'a@x', name: 'A' },
-      ],
-    });
-    notificationClientService.sendNewContentAlert.mockResolvedValue({ success: true });
 
     const res = await controller.createContent(
       'Bearer ' + buildToken(),
@@ -81,40 +75,8 @@ describe('AdminController', () => {
       },
     );
     expect(res).toEqual({ success: true, data: { id: 'c1' } });
-    // wait microtask
     await new Promise((r) => setImmediate(r));
-    expect(authClientService.listUsers).toHaveBeenCalled();
-    expect(notificationClientService.sendNewContentAlert).toHaveBeenCalled();
-  });
-
-  it('createContent con notify path false (sin users)', async () => {
-    const {
-      controller,
-      catalogClientService,
-      authClientService,
-      notificationClientService,
-    } = buildController();
-    catalogClientService.createContent.mockResolvedValue({
-      success: true,
-      data: { id: 'c1' },
-    });
-    authClientService.listUsers.mockResolvedValue({ users: [] });
-
-    await controller.createContent(
-      'Bearer ' + buildToken(),
-      { headers: {} } as never,
-      {
-        titulo: 'T',
-        sinopsis: 'S',
-        tipo_contenido: 'MOVIE',
-        anio_estreno: 2025,
-        duracion_minutos: 100,
-        clasificacion_edad: 'PG',
-        url_poster: 'p',
-        generos: ['A'],
-      },
-    );
-    await new Promise((r) => setImmediate(r));
+    expect(authClientService.listUsers).not.toHaveBeenCalled();
     expect(notificationClientService.sendNewContentAlert).not.toHaveBeenCalled();
   });
 
@@ -223,9 +185,27 @@ describe('AdminController', () => {
     expect(catalogClientService.deleteContent).toHaveBeenCalledWith('c1', 'admin-1');
   });
 
-  it('scheduleContent: delega con admin_user_id', async () => {
-    const { controller, catalogClientService } = buildController();
-    catalogClientService.scheduleContent.mockResolvedValue({ success: true });
+  it('scheduleContent: delega con admin_user_id y notifica estreno', async () => {
+    const {
+      controller,
+      catalogClientService,
+      authClientService,
+      notificationClientService,
+    } = buildController();
+    catalogClientService.scheduleContent.mockResolvedValue({
+      success: true,
+      data: {
+        id: 'c1',
+        titulo: 'T',
+        tipo_contenido: 'MOVIE',
+        anio_estreno: 2025,
+        sinopsis: 'S',
+      },
+    });
+    authClientService.listUsers.mockResolvedValue({
+      users: [{ userId: 'u1', email: 'a@x', name: 'A' }],
+    });
+    notificationClientService.sendNewContentAlert.mockResolvedValue({ success: true });
     await expect(
       controller.scheduleContent(
         'Bearer ' + buildToken(),
@@ -233,33 +213,100 @@ describe('AdminController', () => {
         'c1',
         { fecha_estreno_disponible: '2025-12-01' },
       ),
-    ).resolves.toEqual({ success: true });
+    ).resolves.toEqual({
+      success: true,
+      data: {
+        id: 'c1',
+        titulo: 'T',
+        tipo_contenido: 'MOVIE',
+        anio_estreno: 2025,
+        sinopsis: 'S',
+      },
+    });
     expect(catalogClientService.scheduleContent).toHaveBeenCalledWith(
       'c1',
       '2025-12-01',
       'admin-1',
     );
+    await new Promise((r) => setImmediate(r));
+    expect(notificationClientService.sendNewContentAlert).toHaveBeenCalledWith(
+      [{ userId: 'u1', email: 'a@x', name: 'A' }],
+      'T',
+      'MOVIE',
+      2025,
+      'S',
+    );
   });
 
-  it('publishScheduled: delega', async () => {
-    const { controller, catalogClientService } = buildController();
-    catalogClientService.publishScheduledContent.mockResolvedValue({ success: true });
+  it('publishScheduled: delega y notifica contenidos vencidos', async () => {
+    const {
+      controller,
+      catalogClientService,
+      authClientService,
+      notificationClientService,
+    } = buildController();
+    catalogClientService.listAllContent.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: 'c1',
+          titulo: 'T',
+          tipo_contenido: 'MOVIE',
+          anio_estreno: 2025,
+          sinopsis: 'S',
+          fecha_estreno_disponible: '2020-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'c2',
+          titulo: 'Futuro',
+          fecha_estreno_disponible: '2999-01-01T00:00:00.000Z',
+        },
+      ],
+    });
+    catalogClientService.publishScheduledContent.mockResolvedValue({
+      success: true,
+      affected_count: 1,
+    });
+    authClientService.listUsers.mockResolvedValue({
+      users: [{ userId: 'u1', email: 'a@x', name: 'A' }],
+    });
+    notificationClientService.sendNewContentAlert.mockResolvedValue({ success: true });
     await expect(
       controller.publishScheduled(
         'Bearer ' + buildToken(),
         { headers: {} } as never,
         { id: 'c1' },
       ),
-    ).resolves.toEqual({ success: true });
+    ).resolves.toEqual({ success: true, affected_count: 1 });
+    expect(catalogClientService.listAllContent).toHaveBeenCalledWith(
+      1,
+      100,
+      'programado',
+    );
     expect(catalogClientService.publishScheduledContent).toHaveBeenCalledWith(
       'c1',
       'admin-1',
     );
+    await new Promise((r) => setImmediate(r));
+    expect(notificationClientService.sendNewContentAlert).toHaveBeenCalledWith(
+      [{ userId: 'u1', email: 'a@x', name: 'A' }],
+      'T',
+      'MOVIE',
+      2025,
+      'S',
+    );
   });
 
   it('publishScheduled: usa body undefined', async () => {
-    const { controller, catalogClientService } = buildController();
-    catalogClientService.publishScheduledContent.mockResolvedValue({ success: true });
+    const { controller, catalogClientService, notificationClientService } = buildController();
+    catalogClientService.listAllContent.mockResolvedValue({
+      success: true,
+      data: [],
+    });
+    catalogClientService.publishScheduledContent.mockResolvedValue({
+      success: true,
+      affected_count: 0,
+    });
     await controller.publishScheduled('Bearer ' + buildToken(), {
       headers: {},
     } as never);
@@ -267,6 +314,7 @@ describe('AdminController', () => {
       undefined,
       'admin-1',
     );
+    expect(notificationClientService.sendNewContentAlert).not.toHaveBeenCalled();
   });
 
   it('listAllContent: usa defaults si no hay query', async () => {
