@@ -15,6 +15,7 @@ import {
   type GatewayProfile,
 } from "@/api/auth.api"
 import { getSubscriptionStatus } from "@/api/subscription.api"
+import { clearPremiumCache } from "@/hooks/usePremiumStatus"
 import type { User, Profile } from "@/types/auth"
 import { getColorForName, getInitialLetter, isImageAvatar } from "@/types/auth"
 import { STORAGE_KEYS } from "@/lib/storage"
@@ -373,6 +374,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!user) return
       setUser({ ...user, plan: planId })
       if (maxProfiles !== undefined) setMaxProfilesAllowed(maxProfiles)
+      clearPremiumCache()
     },
     [user]
   )

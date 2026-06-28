@@ -1,41 +1,38 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { getSubscriptionDetail } from "@/api/subscription.api"
 
-let cachedPremium: boolean | null = null
-let pendingPromise: Promise<boolean> | null = null
+let refreshVersion = 0
+const listeners = new Set<() => void>()
 
-function fetchPremium(): Promise<boolean> {
-  if (cachedPremium !== null) return Promise.resolve(cachedPremium)
-  if (!pendingPromise) {
-    pendingPromise = getSubscriptionDetail()
-      .then((d) => {
-        const value = !!d.active && d.planNombre?.toLowerCase() === "premium"
-        cachedPremium = value
-        return value
-      })
-      .catch(() => {
-        cachedPremium = false
-        return false
-      })
-  }
-  return pendingPromise
+export function clearPremiumCache() {
+  refreshVersion++
+  listeners.forEach((fn) => fn())
 }
 
 export function usePremiumStatus() {
-  const [isPremium, setIsPremium] = useState<boolean | null>(cachedPremium)
-  const [loading, setLoading] = useState(cachedPremium === null)
+  const [version, setVersion] = useState(refreshVersion)
+  const [isPremium, setIsPremium] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (cachedPremium !== null) {
-      setIsPremium(cachedPremium)
-      setLoading(false)
-      return
-    }
-    fetchPremium().then((value) => {
-      setIsPremium(value)
-      setLoading(false)
-    })
+    const listener = () => setVersion(refreshVersion)
+    listeners.add(listener)
+    return () => { listeners.delete(listener) }
   }, [])
 
-  return { isPremium: isPremium ?? false, loading }
+  const check = useCallback(async () => {
+    setLoading(true)
+    try {
+      const d = await getSubscriptionDetail()
+      setIsPremium(!!d.active && d.planNombre?.toLowerCase() === "premium")
+    } catch {
+      setIsPremium(false)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { check() }, [check, version])
+
+  return { isPremium, loading }
 }
