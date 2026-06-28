@@ -70,6 +70,9 @@ A continuación, se documentan los Requisitos Funcionales (RF) y Requisitos No F
 | RF-33 | Consulta del historial reciente | El sistema debe mostrar al perfil su historial de reproducción reciente. | Alta |
 | RF-34 | Reanudación de contenido | El sistema debe permitir reanudar inmediatamente una película o serie desde el último punto registrado. | Alta |
 | RF-35 | Alerta de nuevas publicaciones | El sistema debe enviar automáticamente correos electrónicos para alertar sobre nuevas publicaciones de contenido. | Media |
+| RF-36 | Clasificación estricta de contenido | El sistema debe clasificar todo contenido multimedia con `clasificacion_edad` en el dominio `G`, `PG`, `PG-13` o `R`. | Alta |
+| RF-37 | PIN parental por perfil | El sistema debe permitir configurar o eliminar un PIN parental restrictivo de 4 dígitos para perfiles específicos. | Alta |
+| RF-38 | Validación parental antes de reproducir | El sistema debe bloquear la reproducción de contenido no apto para el perfil hasta recibir PIN parental correcto cuando aplique. | Alta |
 
 ## Requisitos No Funcionales (RNF)
 
@@ -107,3 +110,15 @@ Los siguientes criterios convierten las restricciones arquitectónicas y atribut
 | RNF-28 | Escalabilidad horizontal | Los microservicios sin estado deben permitir la ejecución de múltiples réplicas sin afectar la consistencia de sesiones o datos. | Escalabilidad | Alta |
 | RNF-29 | Tolerancia a fallos | El fallo de un microservicio no debe provocar la caída total de la plataforma y debe producir una respuesta de error controlada desde el API Gateway. | Confiabilidad | Alta |
 | RNF-30 | Restricción de herramientas de datos | La gestión de las bases de datos no debe utilizar Supabase ni Prisma. | Restricción tecnológica | Alta |
+| RNF-31 | Protección de PIN parental | El PIN parental debe almacenarse únicamente como hash en backend y nunca debe exponerse en respuestas, logs funcionales ni diagramas de contrato cliente. | Seguridad | Alta |
+| RNF-32 | Validación parental centralizada | La validación de control parental debe pasar por API Gateway y comunicación interna gRPC entre Catalog Service y Auth Service, sin acceso directo entre clientes y microservicios. | Seguridad | Alta |
+
+## Control parental en core
+
+Control parental cruza tres dominios:
+
+- **Perfil**: almacena `pin_parental_hash` opcional por perfil. PIN real nunca visible.
+- **Contenido**: expone `clasificacion_edad` con dominio estricto `G | PG | PG-13 | R`.
+- **Reproducción**: consulta clasificación y valida acceso parental antes de iniciar video.
+
+La regla no agrega microservicio ni base de datos nueva. API Gateway coordina la validación usando Catalog Service para clasificación y Auth Service para sesión, pertenencia de perfil y comparación de PIN.

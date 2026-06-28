@@ -218,6 +218,9 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | RF-42 | Consulta de auditoría administrativa | El sistema debe permitir consultar registros de auditoría con filtros por contenido, acción, fecha y paginación. | Media |
 | RF-43 | Exportación de reportes administrativos | El sistema debe permitir exportar la auditoría administrativa en formatos CSV y PDF desde el cliente web. | Media |
 | RF-44 | Publicación de URLs multimedia | El sistema debe retornar URLs públicas de los archivos cargados para asociarlas al contenido del catálogo. | Alta |
+| RF-45 | Clasificación estricta de contenido | El sistema debe clasificar todo contenido multimedia con `clasificacion_edad` dentro del dominio `G`, `PG`, `PG-13` o `R`. | Alta |
+| RF-46 | PIN parental por perfil | El sistema debe permitir configurar o eliminar un PIN parental restrictivo de 4 dígitos para perfiles específicos. | Alta |
+| RF-47 | Validación parental antes de reproducir | El sistema debe validar control parental antes de iniciar reproducción y bloquear contenido no apto hasta recibir PIN correcto cuando aplique. | Alta |
 
 ### 2.4 Requisitos No Funcionales (RNF)
 
@@ -264,6 +267,8 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | RNF-39 | Descargar Contenido | El sistema debe permitir al usuario Premium descargar contenido multimedia (videos) y almacenarlo localmente en su dispositivo de forma cifrada  para su visualización sin conexión.  | Alta |
 | RNF-40 | Ver Contenido Descargado | El sistema debe permitir al usuario visualizar la lista de contenido multimedia que ha descargado previamente. | Media |
 | RNF-41 | Eliminar Contenido Descargado | El sistema debe permitir al usuario eliminar contenido multimedia que haya descargado previamente.| Media |
+| RNF-42 | Protección de PIN parental | El PIN parental debe almacenarse únicamente como hash y nunca debe exponerse en respuestas del API Gateway ni en contratos cliente. | Seguridad | Alta |
+| RNF-43 | Validación parental centralizada | La validación parental debe coordinarse desde API Gateway usando Catalog Service para clasificación y Auth Service para sesión, perfil y PIN vía gRPC. | Seguridad | Alta |
 
 ---
 
@@ -302,6 +307,7 @@ Este módulo cubre el ciclo de acceso a la plataforma, la persistencia de sesion
 | CDU01.6 | Crear perfil | El usuario crea un nuevo perfil dentro de su cuenta (máximo 5 por plan). |
 | CDU01.7 | Modificar o eliminar perfil | El usuario actualiza datos de un perfil o lo elimina de su cuenta. |
 | CDU01.8 | Seleccionar perfil | El usuario elige el perfil activo para navegar, calificar y reproducir contenido. |
+| CDU01.18 | Configurar PIN parental | El usuario configura o elimina un PIN parental restrictivo de 4 dígitos para un perfil específico. |
 
 #### Subcasos
 
@@ -315,6 +321,7 @@ Este módulo cubre el ciclo de acceso a la plataforma, la persistencia de sesion
 | CDU01.14 | Validar límite de perfiles | CDU01.6 |
 | CDU01.15 | Validar pertenencia de perfil | CDU01.7, CDU01.8 |
 | CDU01.16 | Activar perfil en sesión | CDU01.8 |
+| CDU01.19 | Validar acceso parental | CDU06.1 |
 
 #### Diagramas de Secuencia
 
@@ -340,7 +347,7 @@ Este módulo cubre el ciclo de acceso a la plataforma, la persistencia de sesion
 
 ![ER Auth Service](./1-autenticacion-sesiones-multiperfil/entidad-relacion.svg)
 
-El ER del microservicio se limita a las entidades propias de CDU01: `usuarios`, `sesiones_usuario` y `perfiles`. La suscripción se mantiene como dependencia externa de CDU02, por lo que no se modela como tabla interna de este microservicio.
+El ER del microservicio se limita a las entidades propias de CDU01: `usuarios`, `sesiones_usuario` y `perfiles`. La tabla `perfiles` incluye `pin_parental_hash` como valor opcional para control parental; el PIN de 4 dígitos se almacena únicamente como hash y nunca se expone al cliente. La suscripción se mantiene como dependencia externa de CDU02, por lo que no se modela como tabla interna de este microservicio.
 
 #### Detalles de Flujos (extracto)
 
@@ -416,7 +423,7 @@ Este módulo permite la visualización del catálogo, búsqueda por palabras cla
 |---|---|---|
 | CDU03.1 | Realizar búsqueda de contenido | El usuario ingresa texto (título, actor, género) y el sistema retorna resultados coincidentes desde el catalog-service vía API Gateway. |
 | CDU03.2 | Filtrar catálogo por categorías y géneros | El usuario selecciona filtros (categoría: película/serie; género: acción, comedia, etc.) y el catálogo se actualiza. |
-| CDU03.3 | Visualizar detalle de contenido | Muestra la ficha técnica completa: título, año, sinopsis, género, duración, actores/reparto. |
+| CDU03.3 | Visualizar detalle de contenido | Muestra la ficha técnica completa: título, año, sinopsis, género, duración, actores/reparto y `clasificacion_edad`. |
 
 **Actor:** Usuario autenticado con perfil activo.
 
@@ -432,7 +439,7 @@ Este módulo permite la visualización del catálogo, búsqueda por palabras cla
 
 ![ER CDU03](./3-Busqueda-filtros/ER_busqueda-filtro.svg)
 
-El catálogo incluye las entidades `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas` y `episodios`.
+El catálogo incluye las entidades `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas` y `episodios`. `contenido.clasificacion_edad` usa dominio estricto `G | PG | PG-13 | R` y alimenta control parental antes de reproducir; no se modela tabla adicional de clasificaciones.
 
 ---
 
@@ -486,6 +493,7 @@ Este módulo gestiona la reproducción de contenido, el seguimiento de progreso 
 | Código | Nombre | Descripción |
 |---|---|---|
 | CDU 6.1 | Reproducir Contenido | El usuario inicia la visualización. El sistema reanuda desde el último punto guardado o desde el inicio si es la primera vez. |
+| CDU 6.1.1 | Validar Control Parental | Subflujo previo a reproducir: consulta `clasificacion_edad` en catálogo y valida PIN parental con Auth Service cuando aplica. |
 | CDU 6.2 | Mostrar Historial | Muestra la lista "Seguir Viendo" con las últimas 5 reproducciones y barra de progreso. Excluye contenido completado al 100%. |
 | CDU 6.3 | Consultar Progreso | Sub-flujo invocado por el reproductor: verifica si existe progreso guardado y obtiene metadata del catálogo vía gRPC. |
 | CDU 6.4 | Guardar Progreso | El reproductor actualiza periódicamente el tiempo de visualización de forma silenciosa vía gRPC. Precisión mínima: 1 minuto. |
@@ -502,7 +510,7 @@ Este módulo gestiona la reproducción de contenido, el seguimiento de progreso 
 
 ![ER CDU06](./6-reproducciones/entidad-relacion.svg)
 
-La comunicación entre history-service y catalog-service se realiza exclusivamente por gRPC. El historial tiene un índice parcial optimizado para consultas "Seguir Viendo" (`WHERE completado = FALSE`).
+La comunicación entre history-service y catalog-service se realiza exclusivamente por gRPC. Antes de iniciar reproducción, el API Gateway consulta `clasificacion_edad` en Catalog Service y valida acceso parental con Auth Service. El historial no agrega tablas para control parental; solo registra progreso cuando el acceso fue permitido. El historial tiene un índice parcial optimizado para consultas "Seguir Viendo" (`WHERE completado = FALSE`).
 
 ---
 
@@ -565,8 +573,8 @@ Este módulo permite que usuarios con rol `ADMIN` gestionen el catálogo desde l
 | CDU08 | Gestionar panel de administración | Caso general que agrupa la gestión administrativa de contenido, estrenos, auditoría y reportes. |
 | CDU08.1 | Validar sesión y rol ADMIN | `AdminAuthService` valida token Bearer o cookie `qtv_session` y exige rol administrador antes de ejecutar rutas `/api/admin/*`. |
 | CDU08.2 | Gestionar contenido | El administrador consulta y mantiene películas o series del catálogo desde la vista administrativa. |
-| CDU08.2.1 | Agregar contenido | El administrador registra películas o series con metadatos, géneros, poster, backdrop y video. |
-| CDU08.2.2 | Editar metadatos | El administrador actualiza datos editoriales, géneros, URLs multimedia o estado de publicación del contenido existente. |
+| CDU08.2.1 | Agregar contenido | El administrador registra películas o series con metadatos, géneros, `clasificacion_edad`, poster, backdrop y video. |
+| CDU08.2.2 | Editar metadatos | El administrador actualiza datos editoriales, géneros, `clasificacion_edad`, URLs multimedia o estado de publicación del contenido existente. |
 | CDU08.2.3 | Eliminar título | El administrador marca contenido como eliminado mediante baja lógica para que no se exponga como contenido activo. |
 | CDU08.2.4 | Subir archivos multimedia | El API Gateway recibe archivos `poster`, `backdrop` o `video` y los publica mediante `StorageService`. |
 | CDU08.3 | Gestionar estrenos | El administrador y el sistema controlan contenidos con fecha de estreno y estado de publicación. |
@@ -607,7 +615,7 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 | `api-gateway` | Expone las rutas `/api/admin/*`, valida rol administrador y orquesta llamadas a catálogo, autenticación y almacenamiento. |
 | `AdminAuthService` | Extrae token Bearer o cookie `qtv_session`, valida sesión y exige rol `ADMIN`. |
 | `StorageService` | Sube archivos `poster`, `backdrop` y `video` hacia el proveedor configurado y retorna la URL pública. |
-| `catalog-service` | Persiste contenido, temporadas, episodios, géneros, estados de publicación y auditoría. |
+| `catalog-service` | Persiste contenido, temporadas, episodios, géneros, clasificación de edad, estados de publicación y auditoría. |
 | PostgreSQL Catálogo | Ejecuta triggers de auditoría sobre `contenido` y tablas relacionadas del catálogo. |
 
 | Ruta | Método | Caso de uso |
@@ -679,9 +687,9 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 | Descripción | El administrador registra una película o serie con metadatos editoriales, géneros y URLs multimedia iniciales. |
 | Precondiciones | El administrador está autenticado con rol `ADMIN`. Los géneros seleccionados existen en el catálogo. |
 | PostCondiciones | El nuevo título queda registrado en `contenido` y relacionado con sus géneros. |
-| Flujo principal | 1. El administrador abre el formulario de nuevo contenido. 2. Ingresa título, sinopsis, tipo, año, duración, clasificación, poster, backdrop, video y géneros. 3. El panel envía `POST /api/admin/content`. 4. El `api-gateway` agrega `admin_user_id` desde la sesión validada. 5. El `catalog-service` inserta el contenido y sus relaciones de género. 6. El trigger registra la acción `CREATE` en `auditoria_contenido`. |
-| Flujo alterno | A1: datos incompletos, el sistema rechaza la solicitud o retorna error de creación. A2: género no existente, el contenido se crea solo con las relaciones válidas por base de datos. A3: fallo de catálogo, la transacción se revierte y retorna error controlado. |
-| Reglas de negocio | `tipo_contenido` debe ser `pelicula` o `serie`. Si se envía `fecha_estreno_disponible`, el contenido queda `programado`; de lo contrario queda `publicado`. El administrador responsable se propaga mediante `admin_user_id`. |
+| Flujo principal | 1. El administrador abre el formulario de nuevo contenido. 2. Ingresa título, sinopsis, tipo, año, duración, `clasificacion_edad`, poster, backdrop, video y géneros. 3. El panel envía `POST /api/admin/content`. 4. El `api-gateway` agrega `admin_user_id` desde la sesión validada. 5. El `catalog-service` valida clasificación e inserta el contenido y sus relaciones de género. 6. El trigger registra la acción `CREATE` en `auditoria_contenido`. |
+| Flujo alterno | A1: datos incompletos, el sistema rechaza la solicitud o retorna error de creación. A2: género no existente, el contenido se crea solo con las relaciones válidas por base de datos. A3: `clasificacion_edad` inválida, se rechaza valor fuera de `G`, `PG`, `PG-13` o `R`. A4: fallo de catálogo, la transacción se revierte y retorna error controlado. |
+| Reglas de negocio | `tipo_contenido` debe ser `pelicula` o `serie`. `clasificacion_edad` debe pertenecer a `G | PG | PG-13 | R`. Si se envía `fecha_estreno_disponible`, el contenido queda `programado`; de lo contrario queda `publicado`. El administrador responsable se propaga mediante `admin_user_id`. |
 | Reglas de calidad | La creación debe ejecutarse dentro de una transacción. La respuesta debe devolver el contenido normalizado con fechas serializadas. La auditoría no debe depender de acciones manuales del frontend. |
 
 #### Tabla CDU08.2.2 - Editar Metadatos
@@ -694,9 +702,9 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 | Descripción | El administrador actualiza datos editoriales, géneros, URLs multimedia o estado de publicación de un contenido existente. |
 | Precondiciones | El contenido existe y no está eliminado. El administrador cuenta con rol `ADMIN`. |
 | PostCondiciones | El contenido queda actualizado y el cambio queda auditado. |
-| Flujo principal | 1. El administrador selecciona un título existente. 2. Modifica los campos necesarios desde el panel. 3. El panel envía `PUT /api/admin/content/:id`. 4. El `api-gateway` valida rol y propaga `admin_user_id`. 5. El `catalog-service` actualiza campos modificados y reemplaza géneros cuando se envían. 6. El trigger registra acción `UPDATE`, `SCHEDULE`, `PUBLISH` o `DELETE` según la transición. |
-| Flujo alterno | A1: contenido no encontrado, el sistema retorna error de contenido inexistente o eliminado. A2: sin campos modificables, la operación conserva el registro y retorna el estado actual. A3: error de base de datos, la transacción se revierte. |
-| Reglas de negocio | No se edita contenido con `eliminado_en` definido. Las relaciones de género se reemplazan solo cuando el campo `generos` viene en la solicitud. Las transiciones de publicación se auditan con estado anterior y nuevo. |
+| Flujo principal | 1. El administrador selecciona un título existente. 2. Modifica los campos necesarios desde el panel. 3. El panel envía `PUT /api/admin/content/:id`. 4. El `api-gateway` valida rol y propaga `admin_user_id`. 5. El `catalog-service` valida `clasificacion_edad` cuando viene en la solicitud, actualiza campos modificados y reemplaza géneros cuando se envían. 6. El trigger registra acción `UPDATE`, `SCHEDULE`, `PUBLISH` o `DELETE` según la transición. |
+| Flujo alterno | A1: contenido no encontrado, el sistema retorna error de contenido inexistente o eliminado. A2: sin campos modificables, la operación conserva el registro y retorna el estado actual. A3: `clasificacion_edad` inválida, se rechaza valor fuera de `G`, `PG`, `PG-13` o `R`. A4: error de base de datos, la transacción se revierte. |
+| Reglas de negocio | No se edita contenido con `eliminado_en` definido. Las relaciones de género se reemplazan solo cuando el campo `generos` viene en la solicitud. Si se modifica `clasificacion_edad`, debe pertenecer a `G | PG | PG-13 | R`. Las transiciones de publicación se auditan con estado anterior y nuevo. |
 | Reglas de calidad | La actualización debe ser parcial para no sobrescribir campos no enviados. El sistema debe preservar trazabilidad del usuario administrador. Las fechas deben retornarse en formato serializable para el cliente. |
 
 #### Tabla CDU08.2.3 - Eliminar Título
@@ -821,7 +829,7 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 
 #### Persistencia y Auditoría del Módulo
 
-El catálogo usa la tabla `contenido` para películas y series, junto con `generos`, `contenido_generos`, `temporadas`, `episodios`, `personas` y `reparto_contenido`. Para el panel administrativo, los campos más relevantes son `estado_publicacion`, `fecha_estreno_disponible`, `publicado_en`, `eliminado_en`, `url_poster`, `url_backdrop` y `url_video`.
+El catálogo usa la tabla `contenido` para películas y series, junto con `generos`, `contenido_generos`, `temporadas`, `episodios`, `personas` y `reparto_contenido`. Para el panel administrativo, los campos más relevantes son `clasificacion_edad`, `estado_publicacion`, `fecha_estreno_disponible`, `publicado_en`, `eliminado_en`, `url_poster`, `url_backdrop` y `url_video`. `clasificacion_edad` usa dominio estricto `G | PG | PG-13 | R`; no requiere tabla adicional.
 
 La auditoría principal del CDU08 se registra en `auditoria_contenido`, donde se almacena `tabla_afectada`, `contenido_id`, `usuario_admin_id`, `accion`, `estado_anterior`, `estado_nuevo`, `resumen_cambios` y `creado_en`.
 
@@ -906,7 +914,8 @@ El **API Gateway** (`api-gateway`, puerto 3000) es el único punto de entrada pa
 1. Recibir solicitudes HTTP/REST desde el frontend (client).
 2. Validar la sesión del usuario mediante JWT.
 3. Traducir las solicitudes HTTP a llamadas gRPC hacia los microservicios correspondientes.
-4. Retornar las respuestas al cliente en formato JSON.
+4. Coordinar validaciones transversales como control parental antes de reproducir contenido.
+5. Retornar las respuestas al cliente en formato JSON.
 
 Ningún microservicio backend se expone directamente al cliente; toda comunicación pasa por el gateway.
 
@@ -927,13 +936,18 @@ La seguridad de la plataforma se implementa en múltiples capas:
 **OAuth:**
 - La plataforma soporta delegación de autorización con proveedores externos cuando es necesario (RNF-09).
 
+**Control parental:**
+- El PIN parental pertenece al perfil y se almacena como `pin_parental_hash`.
+- El PIN de 4 dígitos nunca se devuelve al cliente ni se guarda en texto plano.
+- La reproducción consulta `clasificacion_edad` en Catalog Service y valida acceso parental con Auth Service vía API Gateway/gRPC.
+
 ### 5.4 Comunicación gRPC y Contratos Protocol Buffers
 
 Toda la comunicación síncrona interna entre microservicios se realiza mediante **gRPC** con contratos estrictos de **Protocol Buffers** (RNF-04, RNF-05). Los archivos `.proto` se almacenan en `src/protobufs/`:
 
 | Archivo Proto | Servicio gRPC | RPCs | Consumidores |
 |---|---|---|---|
-| `auth.proto` | `AuthService` | RegisterUser, Login, Logout, ValidateToken, UpdateCredentials, ListProfiles, CreateProfile, UpdateProfile, DeleteProfile, SelectProfile, GetUser | api-gateway, notification-service |
+| `auth.proto` | `AuthService` | RegisterUser, Login, Logout, ValidateToken, UpdateCredentials, ListProfiles, CreateProfile, UpdateProfile, DeleteProfile, SelectProfile, SetProfileParentalPin, ClearProfileParentalPin, CheckParentalAccess, GetUser | api-gateway, notification-service |
 | `subscription.proto` | `SubscriptionService` | EnsureAccountSubscription, GetAccountSubscriptionStatus, GetPlans, ProcessPayment, CancelSubscription, ChangePlan, GetSubscriptionDetail | api-gateway, auth-service |
 | `catalog_service.proto` | `CatalogService` | GetGenres, GetFilters, SearchContent, GetContentDetail | api-gateway, history-service |
 | `rating.proto` | `RatingService` | UpsertRating, GetProfileRating, GetContentSummary, GetContentSummaries, DeleteRating | api-gateway |

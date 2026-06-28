@@ -40,10 +40,20 @@
 | **Propósito** | Mostrar información completa de una película o serie seleccionada. |
 | **Precondición** | El usuario ha realizado una búsqueda o filtro previo y selecciona un título. |
 | **Postcondición** | El sistema presenta la ficha técnica y el reparto. |
-| **Flujo principal** | 1. El usuario hace clic en un elemento del catálogo.<br>2. El microservicio de catálogo consulta la vista de "ficha técnica" y la lista de actores.<br>3. El sistema muestra título, año, sinopsis, género, duración, actores/reparto. |
+| **Flujo principal** | 1. El usuario hace clic en un elemento del catálogo.<br>2. El microservicio de catálogo consulta la vista de "ficha técnica" y la lista de actores.<br>3. El sistema muestra título, año, sinopsis, género, duración, actores/reparto y `clasificacion_edad`. |
 |
 
 <br>
+
+## Clasificación de edad y control parental
+
+El catálogo es la fuente de verdad para la clasificación de contenido usada por control parental. El campo `clasificacion_edad` pertenece a la entidad `Contenido` y debe manejarse como dominio estricto:
+
+| Campo | Dominio permitido | Uso |
+|-------|-------------------|-----|
+| `clasificacion_edad` | `G`, `PG`, `PG-13`, `R` | Clasifica contenido multimedia para búsqueda, detalle, administración y validación parental antes de reproducir. |
+
+No se crea tabla adicional para clasificaciones. El ER de búsqueda/catálogo ya contiene `clasificacion_edad`; solo debe documentarse su dominio. Cualquier valor fuera de `G | PG | PG-13 | R` se considera inválido para creación, edición y exposición consistente del catálogo.
 
 ## Diagrama Entidad-realcion
 ![texto alternativo](./ER_busqueda-filtro.svg)
