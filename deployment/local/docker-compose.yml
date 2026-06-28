@@ -32,6 +32,8 @@ services:
       - FX_SERVICE_PORT=50056
       - WATCH_PARTY_SERVICE_HOST=watch-party-service
       - WATCH_PARTY_SERVICE_PORT=50058
+      - RECOMMENDATION_SERVICE_HOST=recommendation-service
+      - RECOMMENDATION_SERVICE_PORT=50059
       - HTTP_PORT=3000
       - SESSION_COOKIE_NAME=qtv_session
       - SESSION_COOKIE_SECURE=false
