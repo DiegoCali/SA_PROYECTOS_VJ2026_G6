@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="cdu08-panel-admin-actividad" name="Diagrama de Actividad">
-        <mxGraphModel dx="1035" dy="606" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2220" pageHeight="1600" background="#ffffff" math="0" shadow="0">
+        <mxGraphModel dx="1071" dy="804" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2220" pageHeight="1600" background="#ffffff" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -103,6 +103,9 @@
                 <mxCell id="gateway-url" value="Adjuntar URL publica&lt;br&gt;al payload administrativo" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="660" y="1030" width="230" height="75" as="geometry"/>
                 </mxCell>
+                <mxCell id="catalog-validate-rating" value="Validar clasificacion_edad&lt;br&gt;G | PG | PG-13 | R" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+                    <mxGeometry x="1585" y="760" width="270" height="65" as="geometry"/>
+                </mxCell>
                 <mxCell id="catalog-persist" value="Persistir CRUD o estreno&lt;br&gt;create, update, delete, schedule, publish" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;strokeWidth=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
                     <mxGeometry x="1585" y="840" width="270" height="85" as="geometry"/>
                 </mxCell>
@@ -184,10 +187,18 @@
                 <mxCell id="e17" value="Si" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dec-upload" target="gateway-url" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="e18" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="dec-files" target="catalog-persist" edge="1">
+                <mxCell id="e18" value="No" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dec-files" target="catalog-validate-rating" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="e19" value="payload + app.user_id" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="gateway-url" target="catalog-persist" edge="1">
+                <mxCell id="e19" value="payload + app.user_id" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="gateway-url" target="catalog-validate-rating" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1550" y="1068"/>
+                            <mxPoint x="1550" y="810"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e-rating-persist" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;" parent="1" source="catalog-validate-rating" target="catalog-persist" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
                 <mxCell id="e20" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#000000;edgeStyle=orthogonalEdgeStyle;" parent="1" source="catalog-persist" target="catalog-triggers" edge="1">
