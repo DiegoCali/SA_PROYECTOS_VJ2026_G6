@@ -52,15 +52,6 @@ export class AdminController {
       admin_user_id: admin.sub,
     });
 
-    if (result.success && result.data) {
-      this.notifyNewContent(
-        body.titulo,
-        body.tipo_contenido,
-        body.anio_estreno,
-        body.sinopsis,
-      ).catch(() => {});
-    }
-
     return result;
   }
 
@@ -161,11 +152,22 @@ export class AdminController {
     @Body() body: { fecha_estreno_disponible: string },
   ) {
     const admin = await this.requireAdmin(request, authorization);
-    return this.catalogClientService.scheduleContent(
+    const result = await this.catalogClientService.scheduleContent(
       id,
       body.fecha_estreno_disponible,
       admin.sub,
     );
+
+    if (result.success && result.data) {
+      this.notifyNewContent(
+        result.data.titulo,
+        result.data.tipo_contenido,
+        result.data.anio_estreno,
+        result.data.sinopsis,
+      ).catch(() => {});
+    }
+
+    return result;
   }
 
   @Post('content/publish-scheduled')
@@ -175,10 +177,24 @@ export class AdminController {
     @Body() body?: { id?: string },
   ) {
     const admin = await this.requireAdmin(request, authorization);
-    return this.catalogClientService.publishScheduledContent(
+    const scheduledContent = await this.getDueScheduledContent(body?.id);
+    const result = await this.catalogClientService.publishScheduledContent(
       body?.id,
       admin.sub,
     );
+
+    if (result.success && (result.affected_count || 0) > 0) {
+      scheduledContent.forEach((content) => {
+        this.notifyNewContent(
+          content.titulo,
+          content.tipo_contenido,
+          content.anio_estreno,
+          content.sinopsis,
+        ).catch(() => {});
+      });
+    }
+
+    return result;
   }
 
   @Get('content')
@@ -331,5 +347,26 @@ export class AdminController {
 
   private async requireAdmin(request: Request, authorization = '') {
     return this.adminAuthService.requireAdmin(request, authorization);
+  }
+
+  private async getDueScheduledContent(contentId?: string) {
+    const response = await this.catalogClientService.listAllContent(
+      1,
+      100,
+      'programado',
+    );
+
+    const now = Date.now();
+    return (response.data || []).filter((content) => {
+      if (contentId && content.id !== contentId) {
+        return false;
+      }
+
+      if (!content.fecha_estreno_disponible) {
+        return false;
+      }
+
+      return new Date(content.fecha_estreno_disponible).getTime() <= now;
+    });
   }
 }
