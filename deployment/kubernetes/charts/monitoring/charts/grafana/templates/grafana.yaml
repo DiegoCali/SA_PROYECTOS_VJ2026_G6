@@ -21,13 +21,6 @@ data:
         url: http://prometheus:9090
         isDefault: true
         editable: true
-      - name: Loki
-        type: loki
-        access: proxy
-        url: http://loki:3100
-        editable: true
-        jsonData:
-          maxLines: 2000
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -55,33 +48,189 @@ data:
     {
       "title": "Quetxal - Platform Overview",
       "uid": "quetxal-overview",
+      "tags": ["quetxal", "platform"],
+      "timezone": "browser",
+      "time": {"from": "now-1h", "to": "now"},
+      "refresh": "30s",
+      "templating": {
+        "list": [
+          {
+            "name": "namespace",
+            "type": "query",
+            "datasource": {"type": "prometheus"},
+            "query": "label_values(up{job=\"quetxal-services\"}, namespace)",
+            "refresh": 2,
+            "includeAll": false,
+            "current": {"text": "quetxal-tv-prod", "value": "quetxal-tv-prod"},
+            "options": [{"text": "quetxal-tv-prod", "value": "quetxal-tv-prod", "selected": true}]
+          },
+          {
+            "name": "service",
+            "type": "query",
+            "datasource": {"type": "prometheus"},
+            "query": "label_values(up{namespace=\"$namespace\"}, service)",
+            "refresh": 2,
+            "includeAll": true,
+            "multi": true
+          }
+        ]
+      },
       "panels": [
         {
-          "title": "Cluster CPU",
+          "id": 1,
+          "title": "Cluster CPU (node-exporter)",
           "type": "timeseries",
-          "targets": [{"expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)"}]
-        },
-        {
-          "title": "Cluster Memory",
-          "type": "timeseries",
-          "targets": [{"expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100"}]
-        },
-        {
-          "title": "Cluster Network",
-          "type": "timeseries",
+          "datasource": {"type": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100
+            }
+          },
           "targets": [
-            {"expr": "rate(node_network_receive_bytes_total[5m])"},
-            {"expr": "rate(node_network_transmit_bytes_total[5m])"}
+            {
+              "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{job=\"node-exporter\", mode=\"idle\"}[5m])) * 100)",
+              "legendFormat": "{{`{{instance}}`}}",
+              "refId": "A"
+            }
           ]
         },
         {
-          "title": "Service Health",
+          "id": 2,
+          "title": "Cluster Memory Used (node-exporter)",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "targets": [
+            {
+              "expr": "(1 - (node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})) * 100",
+              "legendFormat": "{{`{{instance}}`}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Cluster Network (node-exporter)",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus"},
+          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps"
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum by (instance) (rate(node_network_receive_bytes_total{job=\"node-exporter\", device!~\"lo|veth.*|docker.*|br-.*\"}[5m]))",
+              "legendFormat": "RX {{`{{instance}}`}}",
+              "refId": "A"
+            },
+            {
+              "expr": "sum by (instance) (rate(node_network_transmit_bytes_total{job=\"node-exporter\", device!~\"lo|veth.*|docker.*|br-.*\"}[5m]))",
+              "legendFormat": "TX {{`{{instance}}`}}",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Service Health (namespace=$namespace)",
           "type": "stat",
-          "targets": [{"expr": "up{job=~\"quetxal-services|kubernetes-nodes\"}"}]
+          "datasource": {"type": "prometheus"},
+          "gridPos": {"h": 12, "w": 12, "x": 0, "y": 16},
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none",
+            "orientation": "horizontal",
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}
+          },
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}
+              ],
+              "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+            }
+          },
+          "targets": [
+            {
+              "expr": "up{job=\"quetxal-services\", namespace=\"$namespace\"}",
+              "legendFormat": "{{`{{service}}`}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Service CPU (cores)",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus"},
+          "gridPos": {"h": 12, "w": 12, "x": 12, "y": 16},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\", pod=~\"quetxal-.*\", container!=\"\", container!=\"POD\"}[5m]))",
+              "legendFormat": "{{`{{container}}`}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Service Memory (RSS)",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 28},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum by (container) (container_memory_rss{namespace=\"$namespace\", pod=~\"quetxal-.*\", container!=\"\", container!=\"POD\"})",
+              "legendFormat": "{{`{{container}}`}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "title": "Pods Running per Service",
+          "type": "stat",
+          "datasource": {"type": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 28},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+            }
+          },
+          "targets": [
+            {
+              "expr": "count by (container) (kube_pod_container_info{namespace=\"$namespace\", container!=\"\", container!=\"POD\", pod=~\"quetxal-.*\"})",
+              "legendFormat": "{{`{{container}}`}}",
+              "refId": "A"
+            }
+          ]
         }
       ],
       "schemaVersion": 38,
-      "version": 1
+      "version": 2
     }
 ---
 apiVersion: v1
