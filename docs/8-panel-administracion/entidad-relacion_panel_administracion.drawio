@@ -264,7 +264,7 @@
                         <mxRectangle width="76" height="30" as="alternateBounds"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="contenido_r7_v" value="clasificacion_edad: VARCHAR(10)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;align=left;spacingLeft=8;strokeColor=inherit;" parent="contenido_r7" vertex="1">
+                <mxCell id="contenido_r7_v" value="clasificacion_edad: VARCHAR(10) {G | PG | PG-13 | R}" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;align=left;spacingLeft=8;strokeColor=inherit;" parent="contenido_r7" vertex="1">
                     <mxGeometry x="76" width="344" height="30" as="geometry">
                         <mxRectangle width="344" height="30" as="alternateBounds"/>
                     </mxGeometry>
