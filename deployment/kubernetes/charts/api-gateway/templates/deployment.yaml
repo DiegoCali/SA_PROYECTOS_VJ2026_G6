@@ -20,15 +20,16 @@ spec:
       labels:
         app: api-gateway
         component: backend
-      {{- with .Values.global.metrics }}
-      {{- if .enabled }}
       annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.global.metrics }}
+        {{- if .enabled }}
         prometheus.io/scrape: "true"
         prometheus.io/port: "3000"
         prometheus.io/path: "/api/metrics"
         prometheus.io/scheme: {{ .scheme | default "http" | quote }}
-      {{- end }}
-      {{- end }}
+        {{- end }}
+        {{- end }}
     spec:
       containers:
         - name: api-gateway
