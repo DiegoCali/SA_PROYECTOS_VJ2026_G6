@@ -364,6 +364,9 @@ helm
 # Helm values con secretos (auto-generado desde .env para tests locales)
 deployment/kubernetes/values-secret.yaml
 
+# Planes de solución (no se commitea, fases locales)
+planes/
+
 # Test reports
 reports/
 
