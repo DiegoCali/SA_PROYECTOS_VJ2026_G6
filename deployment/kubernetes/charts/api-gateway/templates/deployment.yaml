@@ -33,7 +33,7 @@ spec:
     spec:
       containers:
         - name: api-gateway
-          image: {{ .Values.global.image.repository }}/api-gateway:{{ .Values.global.image.tag | default .Chart.AppVersion }}
+          image: {{ .Values.global.image.repository }}/api-gateway:{{ .Values.image.tag | default .Values.global.image.tag | default .Chart.AppVersion }}
           imagePullPolicy: {{ .Values.global.image.pullPolicy }}
           ports:
             - containerPort: {{ .Values.service.httpPort }}
