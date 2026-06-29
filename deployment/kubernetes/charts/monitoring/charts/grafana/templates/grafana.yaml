@@ -164,8 +164,9 @@ data:
           },
           "targets": [
             {
-              "expr": "up{job=\"quetxal-services\", namespace=\"$namespace\"}",
-              "legendFormat": "{{`{{service}}`}}",
+              "_comment": "Use kube_pod_container_status_ready (sourced from kube-state-metrics) instead of up{job=quetxal-services} so the panel only lists services that currently have a live pod. The 'up' series persists for pods that have been uninstalled or rolled back, which made the panel show stale DOWN entries.",
+              "expr": "min by (container) (kube_pod_container_status_ready{namespace=\"$namespace\", container!=\"\", container!=\"POD\", pod=~\"quetxal-.*\"} == 1)",
+              "legendFormat": "{{`{{container}}`}}",
               "refId": "A"
             }
           ]

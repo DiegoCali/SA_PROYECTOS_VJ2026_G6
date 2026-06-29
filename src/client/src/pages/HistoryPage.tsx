@@ -33,7 +33,7 @@ export default function HistoryPage() {
       console.log('[HistoryPage] history:', JSON.stringify(history))
       setLoading(true)
       const items = history
-        .filter((h) => h.currentTimeSec > 0 || h.progress > 0 || h.completed)
+        .filter((h) => !!h.lastWatched)
         .sort(
           (a, b) =>
             new Date(b.lastWatched).getTime() - new Date(a.lastWatched).getTime()

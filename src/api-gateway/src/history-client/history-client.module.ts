@@ -4,9 +4,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
 import { HistoryClientController } from './controllers/history-client.controller.js';
 import { HistoryClientService } from './services/history-client.service.js';
+import { AuthClientModule } from '../auth-client/auth-client.module.js';
 
 @Module({
   imports: [
+    AuthClientModule,
     ClientsModule.registerAsync([
       {
         name: 'HISTORY_SERVICE',

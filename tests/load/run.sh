@@ -48,5 +48,4 @@ locust \
   -r "${SPAWN_RATE}" \
   --run-time "${RUN_TIME}" \
   --html "${REPORT_DIR}/load-report.html" \
-  --csv "${REPORT_DIR}/load" \
-  --only-summary
+  --csv "${REPORT_DIR}/load"

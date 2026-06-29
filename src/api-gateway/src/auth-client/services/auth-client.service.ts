@@ -196,6 +196,11 @@ export class AuthClientService implements OnModuleInit {
     return firstValueFrom(this.authServiceGrpc.validateToken({ token }));
   }
 
+  async getActiveProfileId(token: string): Promise<string> {
+    const response = await this.validateToken(token);
+    return response.activeProfileId || '';
+  }
+
   updateCredentials(
     token: string,
     currentPassword: string,

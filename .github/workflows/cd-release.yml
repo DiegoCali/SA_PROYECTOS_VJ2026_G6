@@ -103,6 +103,25 @@ jobs:
         run: |
           kubectl create namespace ${NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
+      - name: Clear stuck pending-upgrade state
+        run: |
+          # Si un upgrade anterior quedó en `pending-upgrade` (por timeout
+          # en checks de monitoring), este upgrade falla con "another
+          # operation (install/upgrade/rollback) is in progress".
+          # Solución: detectar la última rev deployed y rollback a esa,
+          # liberando el lock antes de aplicar la nueva.
+          CURRENT_STATUS=$(helm list -n ${NAMESPACE} -o json 2>/dev/null | jq -r '.[0].status // "absent"')
+          if [ "${CURRENT_STATUS}" = "pending-upgrade" ]; then
+            echo "Helm release is in pending-upgrade state, rolling back to free the lock"
+            LAST_DEPLOYED=$(helm history quetxal -n ${NAMESPACE} -o json | jq -r '[.[] | select(.status == "deployed")] | last | .revision')
+            if [ "${LAST_DEPLOYED}" != "null" ] && [ -n "${LAST_DEPLOYED}" ]; then
+              helm rollback quetxal ${LAST_DEPLOYED} -n ${NAMESPACE} --wait --timeout 180s
+            else
+              echo "No deployed revision found, uninstalling"
+              helm uninstall quetxal -n ${NAMESPACE} || true
+            fi
+          fi
+
       - name: Helm upgrade
         run: |
           helm upgrade --install quetxal ./deployment/kubernetes \
@@ -132,7 +151,7 @@ jobs:
             --set "observability.kibana.ingress.host=kibana.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
             --set "certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
             --rollback-on-failure \
-            --timeout 2m30s \
+            --timeout 180s \
             --wait
 
       - name: Verify Helm release

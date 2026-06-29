@@ -32,6 +32,10 @@ services:
       - FX_SERVICE_PORT=50056
       - WATCH_PARTY_SERVICE_HOST=watch-party-service
       - WATCH_PARTY_SERVICE_PORT=50058
+      - RECOMMENDATION_SERVICE_HOST=recommendation-service
+      - RECOMMENDATION_SERVICE_PORT=50059
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50054
       - HTTP_PORT=3000
       - SESSION_COOKIE_NAME=qtv_session
       - SESSION_COOKIE_SECURE=false
@@ -50,6 +54,7 @@ services:
       - catalog-service
       - history-service
       - watch-party-service
+      - recommendation-service
       - minio
     restart: unless-stopped
 
@@ -346,6 +351,54 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  recommendation-service:
+    image: ${IMAGE_REPOSITORY}/recommendation-service:${IMAGE_TAG}
+    container_name: quetxal-recommendation-service
+    env_file: ../../src/recommendation-service/.env.example
+    environment:
+      - DB_HOST=recommendation-service-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=recommendation_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50059
+      - HTTP_PORT=3008
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
+      - RATING_SERVICE_HOST=rating-service
+      - RATING_SERVICE_PORT=50055
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
+    depends_on:
+      recommendation-service-db:
+        condition: service_healthy
+      history-service:
+        condition: service_started
+      rating-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+    restart: unless-stopped
+
+  recommendation-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-recommendation-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: recommendation_service_db
+    volumes:
+      - recommendation_db_data:/var/lib/postgresql/data
+      - ../../src/recommendation-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
   watch-party-redis:
     image: redis:7-alpine
     container_name: quetxal-watch-party-redis
@@ -411,6 +464,7 @@ volumes:
   rating_db_data:
   history_db_data:
   notification_db_data:
+  recommendation_db_data:
   redis_data:
   watch_party_redis_data:
   minio_data:

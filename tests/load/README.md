@@ -45,3 +45,17 @@ tests/load/run.sh https://quetxal.1.2.3.4.nip.io 100 10 3m
 New users self-register on first iteration, log in, and select their
 first profile. `LOAD_TEST_EMAIL` and `LOAD_TEST_PASSWORD` can be
 provided externally to skip the auto-registration path.
+
+## Resultados (Reportes):
+
+### Estadisticas de las peticiones HTTP
+![HTTP Requests Stats](./imgs/report-1.png)
+
+### Tiempo de respuesta de las peticiones HTTP
+![HTTP Requests Response Time](./imgs/report-2.png)
+
+### Charts
+![Charts](./imgs/report-3.png)
+
+### Ratio final
+![Final Ratio](./imgs/report-4.png)
