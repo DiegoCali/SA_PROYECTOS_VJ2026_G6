@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { HistoryClientService } from '../services/history-client.service.js';
+import { AuthClientService } from '../../auth-client/services/auth-client.service.js';
 
 const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || 'qtv_session';
 
@@ -44,7 +45,10 @@ function toEpisodeUuid(episodioId?: string): string | undefined {
 export class HistoryClientController {
   private readonly logger = new Logger(HistoryClientController.name);
 
-  constructor(private readonly historyClientService: HistoryClientService) {}
+  constructor(
+    private readonly historyClientService: HistoryClientService,
+    private readonly authClientService: AuthClientService,
+  ) {}
 
   @Get('history/progress/:contentId')
   async getPlaybackProgress(
@@ -56,11 +60,8 @@ export class HistoryClientController {
     this.logger.log(
       `getPlaybackProgress: contentId=${contentId}, episodioId=${episodioId || '-'}`,
     );
-    const payload = this.extractAuthPayload(request, authorization);
-    this.logger.log(
-      `extractAuthPayload: sub=${payload.sub}, activeProfileId=${payload.activeProfileId || '-'}`,
-    );
-    const profileId = this.requireActiveProfileId(payload);
+    const profileId = await this.requireActiveProfileId(request, authorization);
+    this.logger.log(`activeProfileId(from DB)=${profileId || '-'}`);
     const episodioUuid = toEpisodeUuid(episodioId);
 
     try {
@@ -84,8 +85,7 @@ export class HistoryClientController {
     @Req() request: Request,
     @Query('limit') limit?: number,
   ) {
-    const payload = this.extractAuthPayload(request, authorization);
-    const profileId = this.requireActiveProfileId(payload);
+    const profileId = await this.requireActiveProfileId(request, authorization);
     try {
       const response = await this.historyClientService.listRecentHistory(
         profileId,
@@ -116,11 +116,8 @@ export class HistoryClientController {
     this.logger.log(
       `saveProgress: contentId=${contentId}, body=${JSON.stringify(body)}`,
     );
-    const payload = this.extractAuthPayload(request, authorization);
-    this.logger.log(
-      `extractAuthPayload: sub=${payload.sub}, activeProfileId=${payload.activeProfileId || '-'}`,
-    );
-    const profileId = this.requireActiveProfileId(payload);
+    const profileId = await this.requireActiveProfileId(request, authorization);
+    this.logger.log(`activeProfileId(from DB)=${profileId || '-'}`);
     const episodioUuid = toEpisodeUuid(episodioId);
 
     try {
@@ -141,34 +138,19 @@ export class HistoryClientController {
     }
   }
 
-  private requireActiveProfileId(payload: { activeProfileId?: string }) {
-    if (!payload.activeProfileId) {
+  private async requireActiveProfileId(
+    request: Request,
+    authorization: string,
+  ): Promise<string> {
+    const token = this.extractToken(request, authorization);
+    const activeProfileId = await this.authClientService.getActiveProfileId(token);
+    if (!activeProfileId) {
       throw new HttpException(
         'Debes seleccionar un perfil activo',
         HttpStatus.BAD_REQUEST,
       );
     }
-    return payload.activeProfileId;
-  }
-
-  private extractAuthPayload(
-    request: Request,
-    authorization = '',
-  ): { sub?: string; activeProfileId?: string } {
-    const token = this.extractToken(request, authorization);
-    try {
-      return JSON.parse(
-        Buffer.from(token.split('.')[1], 'base64url').toString(),
-      ) as {
-        sub?: string;
-        activeProfileId?: string;
-      };
-    } catch {
-      throw new HttpException(
-        'Token inválido o expirado',
-        HttpStatus.UNAUTHORIZED,
-      );
-    }
+    return activeProfileId;
   }
 
   private extractToken(request: Request, authorization = ''): string {
