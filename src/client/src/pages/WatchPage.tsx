@@ -92,6 +92,8 @@ export default function WatchPage() {
 
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const progressRef = useRef(0)
+  const currentTimeRef = useRef(0)
+  const durationRef = useRef(0)
   const videoRef = useRef<HTMLVideoElement>(null)
   const pendingSeekRef = useRef<number | null>(null)
 
@@ -398,6 +400,7 @@ export default function WatchPage() {
     const video = videoRef.current
     if (!video) return
     setDuration(video.duration)
+    durationRef.current = video.duration
     if (pendingSeekRef.current !== null) {
       video.currentTime = (pendingSeekRef.current / 100) * video.duration
       pendingSeekRef.current = null
@@ -410,6 +413,8 @@ export default function WatchPage() {
     const pct = (video.currentTime / video.duration) * 100
     setProgress(pct)
     progressRef.current = pct
+    currentTimeRef.current = video.currentTime
+    durationRef.current = video.duration
   }, [])
 
   const handleEnded = useCallback(() => {
@@ -447,33 +452,30 @@ export default function WatchPage() {
 
   useEffect(() => {
     const saveInterval = setInterval(() => {
-      if (movie && progressRef.current > 0) {
-        const currentTimeSec = videoRef.current
-          ? Math.floor(videoRef.current.currentTime)
-          : 0
+      if (movie && progressRef.current > 0 && currentTimeRef.current > 0) {
         updateProgress(
           movie.id,
           progressRef.current,
-          currentTimeSec,
-          videoRef.current?.duration || 0,
+          Math.floor(currentTimeRef.current),
+          durationRef.current || 0,
           movie.type === "series" ? season : undefined,
           movie.type === "series" ? episode : undefined
         )
       }
     }, 5000)
 
-    const videoEl = videoRef.current
     return () => {
       clearInterval(saveInterval)
-      if (movie && progressRef.current > 0) {
-        const currentTimeSec = videoEl
-          ? Math.floor(videoEl.currentTime)
-          : 0
+      if (
+        movie &&
+        progressRef.current > 0 &&
+        currentTimeRef.current > 0
+      ) {
         updateProgress(
           movie.id,
           progressRef.current,
-          currentTimeSec,
-          videoEl?.duration || 0,
+          Math.floor(currentTimeRef.current),
+          durationRef.current || 0,
           movie.type === "series" ? season : undefined,
           movie.type === "series" ? episode : undefined
         )
