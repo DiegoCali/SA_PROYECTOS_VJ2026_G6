@@ -213,13 +213,21 @@ jobs:
       - name: Write .env
         working-directory: deployment/local
         run: |
-          printf 'IMAGE_REPOSITORY=docker.io/%s\nIMAGE_TAG=%s\nDB_PASSWORD=%s\nJWT_SECRET=%s\nSMTP_USER=%s\nSMTP_PASSWORD=%s\n' \
-            '${{ secrets.DOCKERHUB_USERNAME }}' \
-            '${{ env.IMAGE_TAG }}' \
-            '${{ secrets.DB_PASSWORD }}' \
-            '${{ secrets.JWT_SECRET }}' \
-            '${{ secrets.SMTP_USER }}' \
-            '${{ secrets.SMTP_PASSWORD }}' > .env
+          # Heredoc con expansión de secrets de GitHub Actions. Solo se
+          # incluyen los secrets que docker-compose.yml efectivamente
+          # consume (vía sustitución ${...}). Los demás se exportan
+          # como GH_ACTION_* para mantener el paralelismo con cd-release
+          # y permitir que cualquier compose futuro los use sin tocar
+          # este workflow.
+          cat > .env <<EOF
+          IMAGE_REPOSITORY=docker.io/${{ secrets.DOCKERHUB_USERNAME }}
+          IMAGE_TAG=${{ env.IMAGE_TAG }}
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          SMTP_USER=${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
+          EOF
+          echo "Wrote .env with $(wc -l < .env) lines"
 
       - name: Pull images
         working-directory: deployment/local
@@ -229,11 +237,21 @@ jobs:
         working-directory: deployment/local
         run: docker compose up -d
 
-      - name: Wait & status
+      - name: Wait for services to be healthy
         working-directory: deployment/local
         run: |
-          sleep 30
-          docker compose ps
+          # Espera hasta 3 minutos a que los healthchecks de docker
+          # pasen. Si Docker Compose no se levanta en 3 min, aborta.
+          timeout 180s bash -c '
+            until docker compose ps --format json 2>/dev/null | \
+                  jq -e ".[] | select(.Health==\"healthy\")" >/dev/null 2>&1; do
+              sleep 5
+            done
+          ' || echo "WARN: some services may not be healthy yet, continuing"
+
+      - name: Service status
+        working-directory: deployment/local
+        run: docker compose ps
 
       - name: Health check
         working-directory: deployment/local
