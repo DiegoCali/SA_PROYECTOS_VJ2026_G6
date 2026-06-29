@@ -9,6 +9,7 @@ flowchart TD
 
     Trigger -->|"PR → main<br/>o workflow_dispatch"| TestsGate
     Trigger -->|"push → release-*"| Version
+    Trigger -->|"workflow_dispatch<br/>(load-test.yml)"| LT
 
     subgraph CI["ci.yml"]
         TestsGate["Inicio tests"]
@@ -36,6 +37,12 @@ flowchart TD
     end
 
     Smoke --> EndDev(["Staging actualizado"])
+
+    subgraph LoadTest["load-test.yml — Locust"]
+        LT["workflow_dispatch<br/>inputs: target · users · spawn_rate · run_time · env"]
+        LT --> LocustRun["Locust headless<br/>100 users · spawn 10/s · 3 min<br/>catalog · auth · fx · rating · history<br/>runner: ubuntu-latest ó self-hosted (prod)"]
+        LocustRun --> LoadArtifacts(["Artifacts · retención 14d<br/>load-report.html · load_stats.csv<br/>load_failures.csv · stats_history.csv"])
+    end
 
     subgraph CDRelease["cd-release.yml"]
         Version["version<br/>release-X.Y.Z → X.Y.Z"]
@@ -65,6 +72,7 @@ flowchart TD
 - **`helm upgrade --rollback-on-failure --wait`:** si el rollout falla o no alcanza estado `Ready` dentro del timeout, Helm revierte automáticamente al release anterior. Esto garantiza que producción nunca queda en un estado intermedio roto.
 - **13 deployments verificados en rollout:** el job `verify-deployment` hace `kubectl rollout status` sobre los 13 Deployments del chart (9 microservicios + client + api-gateway + 2 Redis), garantizando que todos estén `Ready` antes de marcar el pipeline como exitoso.
 - **`monitoring.enabled=true` y `observability.enabled=true` en deploy de producción:** el Helm upgrade activa los subchart de Prometheus/Grafana (namespace `monitoring`) y la pila ELK con Filebeat (namespace `observability`), que se despliegan junto con los microservicios en el mismo cluster.
+- **`load-test.yml` — pruebas de carga con Locust (`workflow_dispatch`):** workflow independiente disparado manualmente desde GitHub UI con parámetros configurables: URL destino, usuarios concurrentes, spawn rate, duración y entorno (`local`|`prod`). Ejecuta Locust en modo headless simulando 100 usuarios que ejercen los endpoints críticos: navegación de catálogo, tasas FX, planes de suscripción, autenticación, rating e historial. El runner cambia automáticamente a `self-hosted` cuando el entorno es producción. Genera artefactos HTML y CSV con retención de 14 días: stats totales, failures, historial de latencia.
 
 ---
 
