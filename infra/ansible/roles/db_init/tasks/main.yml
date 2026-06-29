@@ -74,6 +74,51 @@
   loop: "{{ postgres.services }}"
   become: true
 
+# Después de aplicar el DDL, TRUNCATE las tablas seed para que futuras
+# re-ejecuciones no acumulen duplicados. La razón: el DDL usa
+# `ON CONFLICT DO NOTHING` que solo evita duplicados si hay UNIQUE
+# constraints. Si por algún motivo se borra un UNIQUE o el DDL se corre
+# con datos preexistentes, este TRUNCATE garantiza un estado limpio
+# ANTES de los seed INSERTs. El TRUNCATE solo se aplica a tablas seed
+# (planes, contenido, generos, temporadas, episodios, contenido_generos,
+# usuarios, perfiles) que no contienen datos de producción.
+# NO trunca: suscripciones, pagos, calificaciones, historial,
+# notificaciones, recomendaciones_cache (datos reales de usuarios).
+- name: Truncar tablas seed (idempotencia)
+  ansible.builtin.shell: |
+    docker exec -i quetxal-{{ item.name }} \
+      psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }} <<'SQL'
+    TRUNCATE TABLE planes CASCADE;
+    TRUNCATE TABLE contenido CASCADE;
+    TRUNCATE TABLE generos CASCADE;
+    TRUNCATE TABLE temporadas CASCADE;
+    TRUNCATE TABLE episodios CASCADE;
+    TRUNCATE TABLE contenido_generos CASCADE;
+    TRUNCATE TABLE usuarios CASCADE;
+    TRUNCATE TABLE perfiles CASCADE;
+    SQL
+  register: seed_truncate
+  changed_when: seed_truncate.rc == 0
+  failed_when: seed_truncate.rc != 0
+  loop: "{{ postgres.services }}"
+  become: true
+
+# Reaplicar DDL para que los INSERTs seed (que vienen después del
+# CREATE TABLE) se ejecuten sobre tablas vacías. El DDL es idempotente
+# (CREATE TABLE IF NOT EXISTS, CREATE OR REPLACE FUNCTION, DROP TRIGGER
+# IF EXISTS) pero los INSERTs de seed ejecutan solo si la tabla está
+# vacía o si la columna UNIQUE lo permite.
+- name: Reaplicar DDL para insertar seeds sobre tablas vacías
+  ansible.builtin.shell: |
+    docker exec -i quetxal-{{ item.name }} \
+      psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }} \
+      < /tmp/{{ item.name }}-init.sql
+  register: ddl_reapply
+  changed_when: ddl_reapply.rc == 0
+  failed_when: ddl_reapply.rc != 0
+  loop: "{{ postgres.services }}"
+  become: true
+
 # El DDL se aplica como superuser (postgres), por lo que las tablas quedan
 # con owner=postgres y app_user no tiene permisos. Este task otorga a
 # app_user los permisos necesarios para SELECT/INSERT/UPDATE/DELETE

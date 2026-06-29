@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE TABLE
   IF NOT EXISTS planes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid (),
-    nombre VARCHAR(50) NOT NULL,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
     descripcion TEXT,
     precio_monto NUMERIC(10, 2) NOT NULL,
     codigo_moneda CHAR(3) NOT NULL DEFAULT 'USD',
@@ -122,7 +122,7 @@ VALUES
     'USD',
     5,
     '4K'
-  ) ON CONFLICT DO NOTHING;
+  ) ON CONFLICT (nombre) DO NOTHING;
 
 -- ============================================================
 -- TRIGGERS
