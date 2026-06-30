@@ -114,15 +114,18 @@ kubernetes/
 │   ├── history-service/
 │   ├── nginx-ingress/
 │   ├── notification-service/
-│   ├── postgresql/
 │   ├── rating-service/
 │   └── subscription-service/
 └── templates/                 # Recursos del chart principal
     ├── secrets.yaml
+    ├── db-secrets.yaml         # Secret con credenciales de BD por servicio
     ├── cluster-issuer.yaml    # ClusterIssuer Let's Encrypt
     ├── redis-deployment.yaml
-    └── redis-service.yaml
+    ├── redis-service.yaml
+    └── ingress.yaml
 ```
+
+> **Las bases de datos NO se despliegan en Kubernetes.** Viven en la **db-vm** aprovisionada con Terraform y configurada con Ansible. Ver `infra/ansible/README.md`.
 
 ## Componentes Desplegados
 
@@ -130,6 +133,7 @@ kubernetes/
 |---|---|---|---|
 | api-gateway | Deployment | 2-3 | API Gateway (HTTP/REST) |
 | auth-service | Deployment | 2-3 | Autenticacion y sesiones |
+| auth-service-cleanup | CronJob | Bajo demanda programada | Purga permanente de cuentas inactivas |
 | catalog-service | Deployment | 2-3 | Catalogo de contenido |
 | subscription-service | Deployment | 2-3 | Suscripciones de usuarios |
 | fx-service | Deployment | 2-3 | Tasas de cambio (usa Redis) |
@@ -138,8 +142,8 @@ kubernetes/
 | rating-service | Deployment | 2-3 | Calificaciones |
 | client | Deployment | 2-3 | Frontend (nginx) |
 | redis | Deployment | 1 | Cache para fx-service |
-| postgresql (x6) | StatefulSet | 1 c/u | Bases de datos por servicio |
 | nginx-ingress | Deployment | 2 | Ingress Controller + TLS |
+| **db-vm (externa)** | VM | n/a | 6 PostgreSQL vía docker compose + Ansible |
 
 ## Recursos del Cluster
 
@@ -150,9 +154,9 @@ kubernetes/
 | 8 backend services (2 replicas c/u) | 1600m | 2048Mi |
 | client (2 replicas) | 100m | 128Mi |
 | nginx-ingress (2 replicas) | 200m | 256Mi |
-| postgresql (6 x 1 replica) | 600m | 1536Mi |
 | redis (1 replica) | 50m | 64Mi |
-| **Total** | **2550m** | **~4 GB** |
+| **Total** | **1950m** | **~2.5 GB** |
+| _db-vm (6 Postgres externos)_ | _no cuenta para GKE_ | _no cuenta para GKE_ |
 
 ### HPA (Autoescalado)
 
@@ -160,6 +164,16 @@ Todos los servicios tienen HPA configurado:
 - **Min:** 2 replicas
 - **Max:** 3 replicas (limitado para caber en 3 nodos)
 - **Target CPU:** 70%
+
+### CronJob de mantenimiento
+
+El chart de `auth-service` incluye un `CronJob` llamado `auth-service-cleanup`. Ejecuta la misma imagen del microservicio con `node dist/maintenance/run-inactive-user-cleanup.js`, usa el `ConfigMap` y `Secret` del servicio, y llama la función PostgreSQL `purgar_usuarios_inactivos` para purgar cuentas no administradoras cuya última actividad excede `AUTH_CLEANUP_INACTIVE_DAYS`.
+
+Valores base:
+- Schedule: `*/5 * * * *`
+- Ventana de inactividad: `7` días
+- Batch: `100` cuentas por ejecución
+- Concurrencia: `Forbid`
 
 ## Secrets Requeridos
 

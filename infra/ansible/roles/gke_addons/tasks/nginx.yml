@@ -1,0 +1,92 @@
+---
+- name: Descargar helm 3.x compatible con kubernetes.core.helm
+  ansible.builtin.unarchive:
+    src: https://get.helm.sh/helm-v3.16.4-linux-amd64.tar.gz
+    dest: "{{ role_path }}/files"
+    remote_src: true
+    creates: "{{ role_path }}/files/helm"
+    extra_opts:
+      - --strip-components=1
+      - --wildcards
+      - "linux-amd64/helm"
+  delegate_to: localhost
+  run_once: true
+
+- name: helm 3.x listo
+  ansible.builtin.command: "{{ role_path }}/files/helm version --short"
+  register: helm_version
+  changed_when: false
+  failed_when: helm_version.rc != 0
+  delegate_to: localhost
+  run_once: true
+
+- name: kubectl configurado contra el clúster
+  ansible.builtin.command: kubectl cluster-info
+  register: kubectl_info
+  changed_when: false
+  failed_when: kubectl_info.rc != 0
+  delegate_to: localhost
+  run_once: true
+
+- name: Asegurar namespace ingress-nginx
+  kubernetes.core.k8s:
+    name: ingress-nginx
+    api_version: v1
+    kind: Namespace
+    state: present
+  delegate_to: localhost
+  run_once: true
+
+- name: Añadir repo helm ingress-nginx
+  kubernetes.core.helm_repository:
+    name: ingress-nginx
+    repo_url: https://kubernetes.github.io/ingress-nginx
+  delegate_to: localhost
+  run_once: true
+
+- name: Instalar/actualizar ingress-nginx
+  kubernetes.core.helm:
+    binary_path: "{{ role_path }}/files/helm"
+    name: ingress-nginx
+    chart_ref: ingress-nginx/ingress-nginx
+    chart_version: "4.10.1"
+    release_namespace: ingress-nginx
+    create_namespace: false
+    values:
+      controller:
+        service:
+          type: LoadBalancer
+          loadBalancerIP: "{{ gke.ingress_static_ip }}"
+          annotations:
+            networking.gke.io/load-balancer-type: "External"
+        replicaCount: 2
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: ingress-nginx
+                topologyKey: kubernetes.io/hostname
+        resources:
+          requests:
+            cpu: 100m
+            memory: 90Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+  delegate_to: localhost
+  run_once: true
+
+- name: Esperar a que ingress-nginx esté listo
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    name: ingress-nginx-controller
+    namespace: ingress-nginx
+    wait: true
+    wait_condition:
+      type: Available
+      status: "True"
+    wait_timeout: 300
+  delegate_to: localhost
+  run_once: true

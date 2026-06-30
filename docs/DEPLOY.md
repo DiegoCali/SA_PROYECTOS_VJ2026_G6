@@ -1,223 +1,106 @@
-# Deploy en 3 VMs - Guía Completa
+# Guía de Deploy
+
+Quetxal TV usa dos ambientes de despliegue automatizados por GitHub Actions:
+
+| Ambiente | Branch trigger | Destino | Workflow |
+|---|---|---|---|
+| **develop** (staging local) | `develop` | Runner self-hosted local (DockerHub) | `.github/workflows/ci.yml` |
+| **release** (producción) | `release-*` | GKE (Google Kubernetes Engine) | `.github/workflows/cd-release.yml` |
+
+---
 
 ## Arquitectura
 
 ```
-Internet → [VM1 Presentación] → Red privada → [VM2 Negocio] → Red privada → [VM3 Datos]
-            IP pública                        gRPC expuesto                   Solo TCP
+develop (push)
+    │
+    ▼
+CI Pipeline (.github/workflows/ci.yml)
+    ├── Tests (node + python + go, con coverage)
+    ├── Build & Push 11 imágenes → DockerHub
+    └── Deploy al runner self-hosted
+            ├── docker compose pull
+            ├── docker compose up -d
+            └── Health check (api-gateway :3000, client :80)
+
+release-* (push)
+    │
+    ▼
+CD Release (.github/workflows/cd-release.yml)
+    ├── Build & Push 11 imágenes → GAR (Artifact Registry)
+    └── Helm upgrade --atomic en GKE
+            ├── Namespace: quetxal-tv-prod
+            ├── 11 Deployments (8 backends + api-gateway + watch-party + watch-party-redis + client + redis)
+            │   Las BDs NO están en K8s: viven en la db-vm externa (Terraform + Ansible).
+            └── NGINX Ingress + cert-manager + HPA + PDB
 ```
 
-### Distribución de servicios
+### Servicios y puertos (develop / runner local)
 
-| Capa | VM | Servicios | Puertos expuestos |
-|---|---|---|---|
-| Presentación | VM1 | client, api-gateway | 80, 3000 |
-| Negocio | VM2 | auth, subscription, catalog, rating, fx, notification, history, redis | 50051-50057, 3001, 3002, 3004, 6379 |
-| Datos | VM3 | 6× PostgreSQL | 5432-5437 |
+| Capa | Servicios | Puerto host |
+|---|---|---|
+| Presentación | `client` | 80 |
+| API | `api-gateway` | 3000 |
+| Almacenamiento | `minio` (+ `minio-setup`) | 9000, 9001 |
+| Negocio | auth, subscription, catalog, rating, fx, notification, history, watch-party | sólo red interna |
+| Datos | 6× PostgreSQL | sólo red interna |
+| Cache | 2× Redis (fx, watch-party) | sólo red interna |
 
 ---
 
-## 1. Requisitos previos
+## GitHub Secrets Requeridos
 
-- [gcloud CLI](https://cloud.google.com/sdk/docs/install) instalado y autenticado
-- Proyecto de GCP con billing habilitado
-- Artifact Registry habilitado
+### develop — runner self-hosted (consumido por `ci.yml`)
 
-```bash
-gcloud auth login
-gcloud config set project TU_PROYECTO_ID
-gcloud config set compute/region us-central1
-gcloud config set compute/zone us-central1-a
-gcloud auth configure-docker us-central1-docker.pkg.dev
-```
+| Secret | Descripción |
+|---|---|
+| `DOCKERHUB_USERNAME` | Usuario de DockerHub |
+| `DOCKERHUB_TOKEN` | Access Token de DockerHub (no la password) |
+| `DB_PASSWORD` | Password único para los 6 PostgreSQL del stack |
+| `JWT_SECRET` | Secret para firma de JWT |
+| `SMTP_USER` | Usuario SMTP (Gmail) |
+| `SMTP_PASSWORD` | App password SMTP |
 
----
+> **Faltan por crear**: `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN`. Los otros seis (`DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`) ya están en el repo.
 
-## 2. Crear infraestructura en GCP
+### release — Kubernetes GKE (consumido por `cd-release.yml`)
 
-### 2.1 Red y firewall
+| Secret | Descripción |
+|---|---|
+| `GCP_PROJECT_ID` | ID del proyecto GCP |
+| `GCP_CLUSTER` | Nombre del cluster GKE |
+| `GCP_ZONE` | Zona del cluster |
+| `GCP_WIF_PROVIDER` | URL del Workload Identity Provider (OIDC) |
+| `GCP_SERVICE_ACCOUNT` | Email del Service Account para WIF |
+| `STORAGE_ENDPOINT` | Endpoint del bucket (GCS) |
+| `STORAGE_REGION` | Región del bucket |
+| `STORAGE_ACCESS_KEY` | HMAC access key |
+| `STORAGE_SECRET_KEY` | HMAC secret |
+| `STORAGE_BUCKET` | Nombre del bucket |
+| `STORAGE_PUBLIC_BASE_URL` | URL pública del bucket |
+| `CERT_MANAGER_EMAIL` | Email para cert-manager (Let's Encrypt) |
+| `DB_PASSWORD` | Reusado |
+| `JWT_SECRET` | Reusado |
+| `SMTP_USER` | Reusado |
+| `SMTP_PASSWORD` | Reusado |
+| `DB_VM_HOST` | IP de la db-vm (output de Terraform) |
+| `DB_VM_SSH_KEY` | Llave SSH de la db-vm (output TF, sensitive) |
+| `INGRESS_STATIC_IP` | IP estática del ingress (output TF) |
 
-```bash
-# Crear VPC dedicada
-gcloud compute networks create quetxal-vpc --subnet-mode=custom
+Los 6 secrets `STORAGE_*` se generan con `gcloud` (ver [docs/SECRETS.md](./SECRETS.md)). Los demás vienen de `terraform output` (Grupo 1) o son fijos del equipo.
 
-# Crear subred privada
-gcloud compute networks subnets create quetxal-subnet \
-  --network=quetxal-vpc \
-  --region=us-central1 \
-  --range=10.0.0.0/24
-
-# Firewall: permitir tráfico interno entre VMs (todos los puertos en la subred)
-gcloud compute firewall-rules create quetxal-internal \
-  --network=quetxal-vpc \
-  --allow=tcp:0-65535,udp:0-65535 \
-  --source-ranges=10.0.0.0/24
-
-# Firewall: acceso SSH desde cualquier IP (gcloud usa claves SSH, no password)
-gcloud compute firewall-rules create quetxal-ssh \
-  --network=quetxal-vpc \
-  --allow=tcp:22 \
-  --source-ranges=0.0.0.0/0
-```
-
-### 2.2 Crear las 3 VMs
-
-```bash
-# VM1 - Presentación (con IP pública)
-gcloud compute instances create vm1-presentation \
-  --network=quetxal-vpc \
-  --subnet=quetxal-subnet \
-  --zone=us-central1-a \
-  --machine-type=e2-medium \
-  --boot-disk-size=20GB \
-  --boot-disk-type=pd-standard \
-  --image-family=ubuntu-2204-lts \
-  --image-project=ubuntu-os-cloud \
-  --tags=http-server
-
-# VM2 - Negocio (solo IP privada)
-gcloud compute instances create vm2-business \
-  --network=quetxal-vpc \
-  --subnet=quetxal-subnet \
-  --zone=us-central1-a \
-  --machine-type=e2-medium \
-  --boot-disk-size=20GB \
-  --boot-disk-type=pd-standard \
-  --image-family=ubuntu-2204-lts \
-  --image-project=ubuntu-os-cloud \
-  --no-address
-
-# VM3 - Datos (solo IP privada)
-gcloud compute instances create vm3-data \
-  --network=quetxal-vpc \
-  --subnet=quetxal-subnet \
-  --zone=us-central1-a \
-  --machine-type=e2-medium \
-  --boot-disk-size=30GB \
-  --boot-disk-type=pd-ssd \
-  --image-family=ubuntu-2204-lts \
-  --image-project=ubuntu-os-cloud \
-  --no-address
-```
-
-### 2.3 Obtener IPs privadas
-
-```bash
-VM2_IP=$(gcloud compute instances describe vm2-business \
-  --zone=us-central1-a \
-  --format='get(networkInterfaces[0].networkIP)')
-
-VM3_IP=$(gcloud compute instances describe vm3-data \
-  --zone=us-central1-a \
-  --format='get(networkInterfaces[0].networkIP)')
-
-echo "VM2 Private IP: $VM2_IP"
-echo "VM3 Private IP: $VM3_IP"
-```
-
-### 2.4 Firewall: HTTP/HTTPS externo para VM1
-
-```bash
-gcloud compute firewall-rules create quetxal-http \
-  --network=quetxal-vpc \
-  --allow=tcp:80,tcp:3000 \
-  --target-tags=http-server \
-  --source-ranges=0.0.0.0/0
-```
+> **Nota:** el bucket de backups (`quetxal-db-backups`) y su secret `BACKUP_BUCKET` ya no se usan: el job de backup fue removido del workflow en Iteración 5 del refactor `refactor/k8s-external-db`. El bucket sigue existiendo en GCP (creado por Terraform, en `infra/terraform/storage/backups.tf`) para backups manuales.
 
 ---
 
-## 3. Construir y subir imágenes a Artifact Registry
+## Setup del runner self-hosted (develop)
+
+Una sola vez, en la máquina que correrá el stack de staging.
+
+### 1. Instalar Docker
 
 ```bash
-chmod +x scripts/build-and-push.sh
-./scripts/build-and-push.sh --project-id TU_PROYECTO_ID --tag latest --api-url http://IP_PUBLICA_VM1:3000
-```
-
-> `--api-url` es la URL pública del API Gateway (IP de VM1 o dominio). Si no se pasa, el client se construye apuntando a `localhost:3000`.
-
-Esto subirá las 9 imágenes a `us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal/`:
-- `client:latest`
-- `api-gateway:latest`
-- `auth-service:latest`
-- `subscription-service:latest`
-- `catalog-service:latest`
-- `rating-service:latest`
-- `fx-service:latest`
-- `history-service:latest`
-- `notification-service:latest`
-
----
-
-## 4. Configurar variables de entorno
-
-### 4.1 VM1 - Presentación
-
-```bash
-# Desde deployment/staging/vm1-presentation/
-cp .env.example .env  # o crear manualmente
-```
-
-Variables necesarias:
-
-```bash
-IMAGE_REPOSITORY=us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal
-IMAGE_TAG=latest
-VM2_PRIVATE_IP=<IP de VM2 del paso 2.3>
-CORS_ALLOWED_ORIGINS=https://tudominio.com   # o * para probar
-```
-
-### 4.2 VM2 - Negocio
-
-```bash
-# Desde deployment/staging/vm2-business/
-cp .env.example .env  # o crear manualmente
-```
-
-Variables necesarias:
-
-```bash
-IMAGE_REPOSITORY=us-central1-docker.pkg.dev/TU_PROYECTO_ID/quetxal
-IMAGE_TAG=latest
-VM2_PRIVATE_IP=<IP de VM2>
-VM3_PRIVATE_IP=<IP de VM3>
-DB_PASSWORD=<password_seguro>
-JWT_SECRET=<generar_un_secret_seguro>
-SMTP_USER=correo@gmail.com
-SMTP_PASSWORD=<gmail_app_password>
-```
-
-### 4.3 VM3 - Datos
-
-```bash
-# Desde deployment/staging/vm3-data/
-cp .env.example .env  # o crear manualmente
-```
-
-Variables necesarias:
-
-```bash
-DB_USER=postgres
-DB_PASSWORD=<el_mismo_password_que_en_VM2>
-```
-
----
-
-## 5. Instalar Docker en las VMs
-
-### Conectar a cada VM
-
-```bash
-gcloud compute ssh vm1-presentation --zone=us-central1-a
-gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip
-gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip
-```
-
-### En cada VM ejecutar:
-
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y ca-certificates curl gnupg
+sudo apt update && sudo apt install -y ca-certificates curl gnupg
 sudo install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 sudo chmod a+r /etc/apt/keyrings/docker.gpg
@@ -226,184 +109,151 @@ sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo usermod -aG docker $USER
 newgrp docker
+docker --version
+docker compose version
+```
+
+### 2. Registrar el runner en GitHub
+
+1. Repo → Settings → Actions → Runners → **New self-hosted runner**
+2. OS: Linux, Arquitectura: x64
+3. Ejecutar los comandos que muestra GitHub. Label sugerido: `self-hosted` (el workflow usa `runs-on: self-hosted`).
+4. Recomendado: correr el runner como servicio systemd con `./svc.sh install && ./svc.sh start`.
+
+Verificar:
+
+```bash
+sudo ./svc.sh status
+# En GitHub: el runner aparece Idle con label "self-hosted"
+```
+
+### 3. Login a DockerHub en el runner
+
+```bash
+docker login -u <DOCKERHUB_USERNAME>
+# pega el Access Token cuando pida password
+```
+
+Esto persiste en `~/.docker/config.json`. El runner lo usa para `docker compose pull`.
+
+### 4. Crear los secrets faltantes
+
+En GitHub → Settings → Secrets and variables → Actions → **New repository secret**:
+
+- `DOCKERHUB_USERNAME` = tu usuario de DockerHub
+- `DOCKERHUB_TOKEN` = Access Token (DockerHub → Account Settings → Security → New Access Token; scope: Read & Write)
+
+Los otros seis (`DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`) ya están.
+
+---
+
+## Flujo de deploy a develop
+
+1. Push (o merge) a la rama `develop`.
+2. CI corre:
+   - `test-node`, `test-python`, `test-go` en paralelo.
+   - `build-push` construye 11 imágenes con tag `<github.sha>` y `develop`; las sube a DockerHub.
+   - `deploy-local` corre **en el runner self-hosted**:
+     - Escribe `deployment/local/.env` con `IMAGE_REPOSITORY`, `IMAGE_TAG`, `DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`.
+     - `docker compose pull` baja las 11 imágenes nuevas.
+     - `docker compose up -d` reinicia el stack.
+     - Espera 30s y corre `docker compose ps`.
+     - Hace health check a `http://localhost:3000/health` (api-gateway) y `http://localhost:80` (client).
+     - Si falla, dump de `docker compose logs --tail=200`.
+
+3. El runner queda con el stack corriendo. `http://<ip-del-runner>:80` y `:3000` quedan expuestos al host.
+
+---
+
+## Operaciones en el runner
+
+```bash
+cd deployment/local
+
+# Ver estado
+docker compose ps
+
+# Logs en vivo
+docker compose logs -f api-gateway
+docker compose logs -f auth-service
+
+# Reiniciar un servicio
+docker compose restart notification-service
+
+# Re-aplicar el stack (re-pull + recreate)
+docker compose pull && docker compose up -d
+
+# Bajar todo (conserva volúmenes)
+docker compose down
+
+# Bajar todo y borrar volúmenes (DESTRUCTIVO)
+docker compose down -v
 ```
 
 ---
 
-## 6. Transferir archivos a las VMs
+## Estructura del repo (relevante para deploy)
 
-### 6.1 Crear estructura de deploy
-
-```bash
-mkdir -p deploy/presentation deploy/business deploy/data
+```
+deployment/
+  local/
+    docker-compose.yml        # stack único, pull-only (sin build)
+  kubernetes/                 # manifests + Helm para GKE (release)
+docs/
+  DEPLOY.md                   # este archivo
+.github/workflows/
+  ci.yml                      # develop → runner local
+  cd-release.yml              # release-* → GKE
+src/
+  <service>/
+    Dockerfile
+    .env.example              # defaults, pisados por environment en el compose
+    ddl/init.sql              # bind-mount a los PostgreSQL del compose
 ```
 
-### 6.2 VM1 - Presentación
+### Política de env en el compose local
 
-```bash
-cp deployment/staging/vm1-presentation/docker-compose.yml deploy/presentation/docker-compose.yml
-cp deploy/presentation/.env   # crear con las variables del paso 4.1
+- `env_file: ../../src/<service>/.env.example` provee los defaults (DBs, puertos, etc.).
+- El bloque `environment:` del compose pisa los campos sensibles y de interconexión (hosts, `DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`).
+- El workflow escribe el `.env` final con las 6 variables de runtime (`IMAGE_REPOSITORY`, `IMAGE_TAG`, `DB_PASSWORD`, `JWT_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`).
+- `STORAGE_*` queda hardcoded apuntando al MinIO local del stack; en release se inyectan desde secrets en el values de Helm.
 
-gcloud compute scp --recurse deploy/presentation/ vm1-presentation:~/quetxal/ \
-  --zone=us-central1-a
-```
-
-### 6.3 VM2 - Negocio
-
-```bash
-cp deployment/staging/vm2-business/docker-compose.yml deploy/business/docker-compose.yml
-cp deploy/business/.env       # crear con las variables del paso 4.2
-
-gcloud compute scp --recurse deploy/business/ vm2-business:~/quetxal/ \
-  --zone=us-central1-a --internal-ip
-```
-
-### 6.4 VM3 - Datos
-
-```bash
-cp deployment/staging/vm3-data/docker-compose.yml deploy/data/docker-compose.yml
-cp deployment/staging/vm3-data/ddl/ deploy/data/ddl/  # DDL scripts para inicialización de BDs
-cp deploy/data/.env           # crear con las variables del paso 4.3
-
-gcloud compute scp --recurse deploy/data/ vm3-data:~/quetxal/ \
-  --zone=us-central1-a --internal-ip
-```
+> **Importante:** en `develop` las 6 bases de datos PostgreSQL viven dentro del compose local (bind-mount del DDL de cada servicio). En `release` las BDs están en una **db-vm externa** provisionada con Terraform (`infra/terraform/compute/`) y configurada con Ansible (`infra/ansible/`). El chart de k8s no despliega Postgres; los pods de GKE apuntan a la db-vm a través de la variable `global.dbVmHost` (configurada con el secret `DB_VM_HOST` en GitHub).
 
 ---
 
-## 7. Desplegar servicios
+## Troubleshooting
 
-### Orden: VM3 (Datos) → VM2 (Negocio) → VM1 (Presentación)
+### El job `deploy-local` queda en cola
 
-### 7.1 VM3 - Datos
-
-```bash
-gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
-  "cd ~/quetxal && docker compose --env-file .env up -d"
-
-# Verificar
-gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
-  "docker compose ps"
-```
-
-### 7.2 VM2 - Negocio
+El runner self-hosted está ocupado, offline, o no registrado con el label `self-hosted`. Verificar:
 
 ```bash
-gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
-  "cd ~/quetxal && docker compose --env-file .env up -d"
-
-# Verificar
-gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
-  "docker compose ps"
+sudo ./svc.sh status
+docker ps
 ```
 
-### 7.3 VM1 - Presentación
+### `docker compose pull` falla con 401/403
+
+El `docker login` en el runner expiró o el token se rotó. Repetir el paso 3 del setup.
+
+### Las imágenes en DockerHub no aparecen
+
+Confirmar que el secret `DOCKERHUB_USERNAME` coincide exactamente con el owner del repo público en DockerHub. Tags creados: `<sha>` y `develop`.
+
+### Health check falla
 
 ```bash
-gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
-  "cd ~/quetxal && docker compose --env-file .env up -d"
-
-# Verificar
-gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
-  "docker compose ps"
+cd deployment/local
+docker compose ps
+docker compose logs api-gateway
+docker compose logs <servicio-que-falla>
 ```
 
----
+Si una DB no quedó `healthy`, el DDL no se aplicó. Confirmar que `./src/<service>/ddl/init.sql` existe y que el volumen nombrado no quedó con datos corruptos de un intento previo (`docker compose down -v` y reintentar).
 
-## 8. Verificar despliegue
+> En **release** el DDL lo aplica **Ansible** (`playbooks/db-secure.yml`, rol `db_init`) sobre la db-vm externa. Para verificarlo: `playbooks/ddl-verify.yml` (en este repo). Si las tablas esperadas no están, el release falla en el primer arranque del pod.
 
-### 8.1 Obtener IP pública de VM1
+### Revertir a un commit anterior
 
-```bash
-VM1_IP=$(gcloud compute instances describe vm1-presentation \
-  --zone=us-central1-a \
-  --format='get(networkInterfaces[0].accessConfigs[0].natIP)')
-
-echo "Frontend: http://${VM1_IP}:80"
-echo "API Gateway: http://${VM1_IP}:3000"
-```
-
-### 8.2 Health checks
-
-```bash
-# Frontend
-curl -I http://${VM1_IP}:80
-
-# API Gateway
-curl http://${VM1_IP}:3000/health
-```
-
-### 8.3 Logs
-
-```bash
-# Ver logs de cualquier servicio en cualquier VM
-gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
-  "cd ~/quetxal && docker compose logs -f api-gateway"
-
-gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
-  "cd ~/quetxal && docker compose logs -f auth-service"
-```
-
----
-
-## 9. Actualizar servicios
-
-Cuando haya nuevas versiones:
-
-```bash
-# 1. Rebuild y push
-./scripts/build-and-push.sh --project-id TU_PROYECTO_ID --tag v1.1.0 --api-url http://IP_PUBLICA_VM1:3000
-
-# 2. En cada VM, pull y restart (en orden: VM3 → VM2 → VM1)
-gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- \
-  "cd ~/quetxal && docker compose pull && docker compose up -d"
-
-gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- \
-  "cd ~/quetxal && docker compose pull && docker compose up -d"
-
-gcloud compute ssh vm1-presentation --zone=us-central1-a -- \
-  "cd ~/quetxal && docker compose pull && docker compose up -d"
-```
-
----
-
-## 10. Limpieza
-
-```bash
-# Detener servicios
-gcloud compute ssh vm1-presentation --zone=us-central1-a -- "cd ~/quetxal && docker compose down"
-gcloud compute ssh vm2-business --zone=us-central1-a --internal-ip -- "cd ~/quetxal && docker compose down"
-gcloud compute ssh vm3-data --zone=us-central1-a --internal-ip -- "cd ~/quetxal && docker compose down"
-
-# Eliminar VMs
-gcloud compute instances delete vm1-presentation vm2-business vm3-data \
-  --zone=us-central1-a --quiet
-
-# Eliminar firewall y red
-gcloud compute firewall-rules delete quetxal-internal quetxal-ssh quetxal-http --quiet
-gcloud compute networks subnets delete quetxal-subnet --region=us-central1 --quiet
-gcloud compute networks delete quetxal-vpc --quiet
-```
-
----
-
-## Estructura de archivos
-
-```
-├── scripts/build-and-push.sh                    # Build + push a Artifact Registry
-├── deployment/
-│   ├── staging/
-│   │   ├── vm1-presentation/
-│   │   │   └── docker-compose.yml               # VM1 compose
-│   │   ├── vm2-business/
-│   │   │   └── docker-compose.yml               # VM2 compose
-│   │   ├── vm3-data/
-│   │   │   ├── docker-compose.yml               # VM3 compose
-│   │   │   └── ddl/                             # DDL scripts por servicio
-│   │   └── README.md                            # Documentacion staging
-│   └── kubernetes/                              # Deploy GKE (release)
-└── docs/DEPLOY.md                               # Esta guía
-```
-
-> **Nota**: El deploy automatico a staging se ejecuta via GitHub Actions cuando se hace push a `develop`.
-> Ver `.github/workflows/ci.yml` job `deploy-staging` y `deployment/staging/README.md`.
+Push con revert a `develop` (CI reconstruye y redespliega), o forzar el `.env` con un `IMAGE_TAG` viejo y `docker compose up -d` en el runner.

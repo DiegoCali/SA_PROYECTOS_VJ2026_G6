@@ -1,0 +1,4 @@
+project_id   = "sa-proyecto-498704"
+region       = "us-central1"
+zone         = "us-central1-a"
+name_prefix  = "quetxal"

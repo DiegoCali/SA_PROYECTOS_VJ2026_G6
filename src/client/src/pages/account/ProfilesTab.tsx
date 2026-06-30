@@ -15,15 +15,27 @@ import { isImageAvatar, getInitialLetter } from "@/types/auth"
 import AvatarSelector from "@/components/features/AvatarSelector"
 
 export default function ProfilesTab() {
-  const { profiles, maxProfilesAllowed, addProfile, editProfile, deleteProfile } = useAuth()
+  const {
+    profiles,
+    maxProfilesAllowed,
+    addProfile,
+    editProfile,
+    deleteProfile,
+    setProfileParentalPin,
+    clearProfileParentalPin,
+  } = useAuth()
 
   const [newProfileName, setNewProfileName] = useState("")
   const [newProfileAvatar, setNewProfileAvatar] = useState("")
+  const [newProfileIsKids, setNewProfileIsKids] = useState(false)
+  const [newProfilePin, setNewProfilePin] = useState("")
   const [showAddProfile, setShowAddProfile] = useState(false)
 
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null)
   const [editName, setEditName] = useState("")
   const [editAvatar, setEditAvatar] = useState("")
+  const [editIsKids, setEditIsKids] = useState(false)
+  const [editPin, setEditPin] = useState("")
 
   const [profileMsg, setProfileMsg] = useState("")
 
@@ -32,10 +44,21 @@ export default function ProfilesTab() {
       setProfileMsg("El nombre es obligatorio")
       return
     }
-    const result = await addProfile(newProfileName.trim(), newProfileAvatar, false)
+    if (newProfilePin && !/^\d{4}$/.test(newProfilePin)) {
+      setProfileMsg("El PIN debe tener 4 digitos")
+      return
+    }
+    const result = await addProfile(
+      newProfileName.trim(),
+      newProfileAvatar,
+      newProfileIsKids,
+      newProfilePin || undefined
+    )
     if (result.success) {
       setNewProfileName("")
       setNewProfileAvatar("")
+      setNewProfileIsKids(false)
+      setNewProfilePin("")
       setShowAddProfile(false)
       setProfileMsg("")
     } else {
@@ -48,19 +71,43 @@ export default function ProfilesTab() {
     if (p) {
       setEditName(p.name)
       setEditAvatar(p.avatar)
+      setEditIsKids(p.isKids)
+      setEditPin("")
       setEditingProfileId(id)
     }
   }
 
   const handleEditProfile = async () => {
     if (!editingProfileId || !editName.trim()) return
-    const result = await editProfile(editingProfileId, editName.trim(), editAvatar)
+    if (editPin && !/^\d{4}$/.test(editPin)) {
+      setProfileMsg("El PIN debe tener 4 digitos")
+      return
+    }
+    const result = await editProfile(editingProfileId, editName.trim(), editAvatar, editIsKids)
     if (!result.success) {
       setProfileMsg(result.error ?? "Error")
       return
     }
+    if (editPin) {
+      const pinResult = await setProfileParentalPin(editingProfileId, editPin)
+      if (!pinResult.success) {
+        setProfileMsg(pinResult.error ?? "Error")
+        return
+      }
+    }
     setEditingProfileId(null)
+    setEditPin("")
     setProfileMsg("Perfil actualizado")
+    setTimeout(() => setProfileMsg(""), 2000)
+  }
+
+  const handleClearPin = async (id: string) => {
+    const result = await clearProfileParentalPin(id)
+    if (!result.success) {
+      setProfileMsg(result.error ?? "Error")
+      return
+    }
+    setProfileMsg("PIN parental eliminado")
     setTimeout(() => setProfileMsg(""), 2000)
   }
 
@@ -119,6 +166,21 @@ export default function ProfilesTab() {
                       size="sm"
                       maxAvatars={6}
                     />
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={editIsKids}
+                        onChange={(e) => setEditIsKids(e.target.checked)}
+                      />
+                      Perfil infantil
+                    </label>
+                    <Input
+                      value={editPin}
+                      onChange={(e) => setEditPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      inputMode="numeric"
+                      placeholder={profile.hasParentalPin ? "Nuevo PIN parental" : "PIN parental de 4 digitos"}
+                      className="h-8 text-sm"
+                    />
                     <div className="flex gap-1">
                       <Button
                         size="sm"
@@ -134,6 +196,15 @@ export default function ProfilesTab() {
                       >
                         Cancelar
                       </Button>
+                      {profile.hasParentalPin && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleClearPin(profile.id)}
+                        >
+                          Quitar PIN
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -158,6 +229,11 @@ export default function ProfilesTab() {
                       {profile.isKids && (
                         <Badge variant="secondary" className="mt-0.5 text-xs">
                           Ninos
+                        </Badge>
+                      )}
+                      {profile.hasParentalPin && (
+                        <Badge variant="outline" className="ml-1 mt-0.5 text-xs">
+                          PIN
                         </Badge>
                       )}
                     </div>
@@ -206,6 +282,20 @@ export default function ProfilesTab() {
                 value={newProfileAvatar}
                 onChange={setNewProfileAvatar}
                 name={newProfileName}
+              />
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={newProfileIsKids}
+                  onChange={(e) => setNewProfileIsKids(e.target.checked)}
+                />
+                Perfil infantil
+              </label>
+              <Input
+                value={newProfilePin}
+                onChange={(e) => setNewProfilePin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                inputMode="numeric"
+                placeholder="PIN parental de 4 digitos"
               />
               <div className="flex gap-2">
                 <Button onClick={handleAddProfile} className="flex-1">

@@ -22,6 +22,7 @@ export interface ProfileRecord {
   nombre_visible: string;
   url_avatar: string | null;
   nivel_madurez: string;
+  pin_parental_hash: string | null;
   create_at: Date;
 }
 

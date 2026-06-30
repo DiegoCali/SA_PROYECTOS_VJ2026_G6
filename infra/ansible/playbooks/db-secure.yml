@@ -1,0 +1,6 @@
+---
+- name: Crear roles, verificar acceso y programar backups
+  hosts: db_servers
+  become: true
+  roles:
+    - role: db_init

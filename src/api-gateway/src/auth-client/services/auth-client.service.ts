@@ -35,6 +35,7 @@ export interface Profile {
   displayName: string;
   avatarUrl: string;
   maturityLevel: string;
+  hasParentalPin: boolean;
   createdAt: number;
 }
 
@@ -58,9 +59,23 @@ export interface SelectProfileResponse {
   errorMessage: string;
 }
 
+export interface ParentalAccessResponse {
+  success: boolean;
+  allowed: boolean;
+  requiresPin: boolean;
+  errorMessage: string;
+}
+
 interface AuthServiceGrpc {
-  registerUser(request: { name: string; email: string; password: string }): Observable<AuthSessionResponse>;
-  login(request: { email: string; password: string }): Observable<AuthSessionResponse>;
+  registerUser(request: {
+    name: string;
+    email: string;
+    password: string;
+  }): Observable<AuthSessionResponse>;
+  login(request: {
+    email: string;
+    password: string;
+  }): Observable<AuthSessionResponse>;
   logout(request: { token: string }): Observable<OperationResponse>;
   validateToken(request: { token: string }): Observable<TokenResponse>;
   updateCredentials(request: {
@@ -83,10 +98,39 @@ interface AuthServiceGrpc {
     avatarUrl: string;
     maturityLevel: string;
   }): Observable<ProfileResponse>;
-  deleteProfile(request: { token: string; profileId: string }): Observable<OperationResponse>;
-  selectProfile(request: { token: string; profileId: string }): Observable<SelectProfileResponse>;
-  getUser(request: { userId: string }): Observable<{ userId: string; name: string; email: string; errorMessage: string; rol: string }>;
-  listUsers(request: {}): Observable<{ users: { userId: string; name: string; email: string; rol: string }[]; errorMessage: string }>;
+  setProfileParentalPin(request: {
+    token: string;
+    profileId: string;
+    pin: string;
+  }): Observable<OperationResponse>;
+  clearProfileParentalPin(request: {
+    token: string;
+    profileId: string;
+  }): Observable<OperationResponse>;
+  checkParentalAccess(request: {
+    token: string;
+    contentRating: string;
+    pin: string;
+  }): Observable<ParentalAccessResponse>;
+  deleteProfile(request: {
+    token: string;
+    profileId: string;
+  }): Observable<OperationResponse>;
+  selectProfile(request: {
+    token: string;
+    profileId: string;
+  }): Observable<SelectProfileResponse>;
+  getUser(request: { userId: string }): Observable<{
+    userId: string;
+    name: string;
+    email: string;
+    errorMessage: string;
+    rol: string;
+  }>;
+  listUsers(request: {}): Observable<{
+    users: { userId: string; name: string; email: string; rol: string }[];
+    errorMessage: string;
+  }>;
   getAuthAuditLog(request: {
     accion?: string;
     desde?: string;
@@ -126,11 +170,18 @@ export class AuthClientService implements OnModuleInit {
   constructor(@Inject('AUTH_SERVICE') private readonly client: ClientGrpc) {}
 
   onModuleInit() {
-    this.authServiceGrpc = this.client.getService<AuthServiceGrpc>('AuthService');
+    this.authServiceGrpc =
+      this.client.getService<AuthServiceGrpc>('AuthService');
   }
 
-  registerUser(name: string, email: string, password: string): Promise<AuthSessionResponse> {
-    return firstValueFrom(this.authServiceGrpc.registerUser({ name, email, password }));
+  registerUser(
+    name: string,
+    email: string,
+    password: string,
+  ): Promise<AuthSessionResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.registerUser({ name, email, password }),
+    );
   }
 
   login(email: string, password: string): Promise<AuthSessionResponse> {
@@ -145,9 +196,24 @@ export class AuthClientService implements OnModuleInit {
     return firstValueFrom(this.authServiceGrpc.validateToken({ token }));
   }
 
-  updateCredentials(token: string, currentPassword: string, newEmail = '', newPassword = ''): Promise<OperationResponse> {
+  async getActiveProfileId(token: string): Promise<string> {
+    const response = await this.validateToken(token);
+    return response.activeProfileId || '';
+  }
+
+  updateCredentials(
+    token: string,
+    currentPassword: string,
+    newEmail = '',
+    newPassword = '',
+  ): Promise<OperationResponse> {
     return firstValueFrom(
-      this.authServiceGrpc.updateCredentials({ token, currentPassword, newEmail, newPassword }),
+      this.authServiceGrpc.updateCredentials({
+        token,
+        currentPassword,
+        newEmail,
+        newPassword,
+      }),
     );
   }
 
@@ -155,9 +221,19 @@ export class AuthClientService implements OnModuleInit {
     return firstValueFrom(this.authServiceGrpc.listProfiles({ token }));
   }
 
-  createProfile(token: string, displayName: string, avatarUrl = '', maturityLevel = 'GENERAL'): Promise<ProfileResponse> {
+  createProfile(
+    token: string,
+    displayName: string,
+    avatarUrl = '',
+    maturityLevel = 'GENERAL',
+  ): Promise<ProfileResponse> {
     return firstValueFrom(
-      this.authServiceGrpc.createProfile({ token, displayName, avatarUrl, maturityLevel }),
+      this.authServiceGrpc.createProfile({
+        token,
+        displayName,
+        avatarUrl,
+        maturityLevel,
+      }),
     );
   }
 
@@ -169,19 +245,78 @@ export class AuthClientService implements OnModuleInit {
     maturityLevel = 'GENERAL',
   ): Promise<ProfileResponse> {
     return firstValueFrom(
-      this.authServiceGrpc.updateProfile({ token, profileId, displayName, avatarUrl, maturityLevel }),
+      this.authServiceGrpc.updateProfile({
+        token,
+        profileId,
+        displayName,
+        avatarUrl,
+        maturityLevel,
+      }),
+    );
+  }
+
+  setProfileParentalPin(
+    token: string,
+    profileId: string,
+    pin: string,
+  ): Promise<OperationResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.setProfileParentalPin({
+        token,
+        profileId,
+        pin,
+      }),
+    );
+  }
+
+  clearProfileParentalPin(
+    token: string,
+    profileId: string,
+  ): Promise<OperationResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.clearProfileParentalPin({
+        token,
+        profileId,
+      }),
+    );
+  }
+
+  checkParentalAccess(
+    token: string,
+    contentRating: string,
+    pin = '',
+  ): Promise<ParentalAccessResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.checkParentalAccess({
+        token,
+        contentRating,
+        pin,
+      }),
     );
   }
 
   deleteProfile(token: string, profileId: string): Promise<OperationResponse> {
-    return firstValueFrom(this.authServiceGrpc.deleteProfile({ token, profileId }));
+    return firstValueFrom(
+      this.authServiceGrpc.deleteProfile({ token, profileId }),
+    );
   }
 
-  selectProfile(token: string, profileId: string): Promise<SelectProfileResponse> {
-    return firstValueFrom(this.authServiceGrpc.selectProfile({ token, profileId }));
+  selectProfile(
+    token: string,
+    profileId: string,
+  ): Promise<SelectProfileResponse> {
+    return firstValueFrom(
+      this.authServiceGrpc.selectProfile({ token, profileId }),
+    );
   }
 
-  getUser(userId: string): Promise<{ userId: string; name: string; email: string; errorMessage: string; rol: string }> {
+  getUser(userId: string): Promise<{
+    userId: string;
+    name: string;
+    email: string;
+    errorMessage: string;
+    rol: string;
+  }> {
     return firstValueFrom(this.authServiceGrpc.getUser({ userId }));
   }
 

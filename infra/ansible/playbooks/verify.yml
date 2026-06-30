@@ -1,0 +1,50 @@
+---
+- name: Health checks de la infraestructura completa
+  hosts: all
+  become: true
+  tasks:
+    - name: Verificar conectividad SSH
+      ansible.builtin.ping:
+
+    - name: Verificar que las BDs responden
+      ansible.builtin.command: >
+        docker exec quetxal-{{ item.name }} pg_isready -U postgres
+      register: pg_ready
+      changed_when: false
+      failed_when: pg_ready.rc != 0
+      loop: "{{ postgres.services }}"
+      when: inventory_hostname in groups['db_servers']
+
+    - name: Mostrar resumen
+      ansible.builtin.debug:
+        msg: "Todas las BDs responden correctamente en {{ inventory_hostname }}."
+      when: inventory_hostname in groups['db_servers']
+
+- name: Health checks del clúster GKE
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Listar nodos
+      kubernetes.core.k8s_info:
+        kind: Node
+      register: nodes
+      failed_when: nodes.resources | length == 0
+
+    - name: Listar pods ingress-nginx
+      kubernetes.core.k8s_info:
+        kind: Pod
+        namespace: ingress-nginx
+      register: ingress_pods
+      failed_when: ingress_pods.resources | length == 0
+
+    - name: Listar pods cert-manager
+      kubernetes.core.k8s_info:
+        kind: Pod
+        namespace: cert-manager
+      register: cm_pods
+      failed_when: cm_pods.resources | length == 0
+
+    - name: Resumen
+      ansible.builtin.debug:
+        msg: "Cluster: {{ nodes.resources | length }} nodos, ingress: {{ ingress_pods.resources | length }} pods, cert-manager: {{ cm_pods.resources | length }} pods."

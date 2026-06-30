@@ -13,13 +13,22 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     metadata:
       labels:
         app: catalog-service
         component: backend
+      {{- with .Values.global.metrics }}
+      {{- if .enabled }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3003"
+        prometheus.io/path: {{ .path | default "/metrics" | quote }}
+        prometheus.io/scheme: {{ .scheme | default "http" | quote }}
+      {{- end }}
+      {{- end }}
     spec:
       containers:
         - name: catalog-service
@@ -33,12 +42,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-catalog-service-config
-          env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
+            - secretRef:
+                name: quetxal-catalog-db-conn
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:

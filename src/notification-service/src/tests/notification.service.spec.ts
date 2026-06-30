@@ -1,113 +1,245 @@
-import { MailService } from '../mail/mail.service';
-import { NotificationRepository } from '../notification/repositories/notification.repository';
 import { NotificationService } from '../notification/services/notification.service';
 import { NotificationTemplateService } from '../notification/services/notification-template.service';
 import { NotificationValidationService } from '../notification/services/notification-validation.service';
 import { NotificationWorkflowService } from '../notification/services/notification-workflow.service';
 import { AuthClientService } from '../notification/services/auth-client.service';
-
-// notification.service.spec.ts - Versión corregida
+import {
+  BulkNotificationResponse,
+  NotificationResponse,
+  PurchaseReceiptRequest,
+  RegistrationConfirmationRequest,
+  NewContentAlertRequest,
+  NotificationRecipient,
+} from '../notification/entities/types';
+import { MailService } from '../mail/mail.service';
+import { NotificationRepository } from '../notification/repositories/notification.repository';
 
 describe('NotificationService', () => {
-  let mockAuthClient: jest.Mocked<AuthClientService>;
-  let mockWorkflow: jest.Mocked<NotificationWorkflowService>;
-  let mockRepository: jest.Mocked<NotificationRepository>;
-  let mockMailService: jest.Mocked<MailService>;
   let service: NotificationService;
+  let workflow: jest.Mocked<NotificationWorkflowService>;
+  let authClient: jest.Mocked<AuthClientService>;
+
+  const validRegistration: RegistrationConfirmationRequest = {
+    userId: 'user-1',
+    email: 'user@example.com',
+    name: 'User',
+  };
+
+  const validPurchase: PurchaseReceiptRequest = {
+    userId: 'user-2',
+    email: 'purchaser@example.com',
+    name: 'Purchaser',
+    planName: 'Premium',
+    amountPaid: 100,
+    currency: 'USD',
+    paymentId: 'pay-1',
+  };
+
+  const validAlert: NewContentAlertRequest = {
+    recipients: [
+      { userId: 'user-3', email: 'r@example.com', name: 'Recipient' },
+    ],
+    title: 'New Show',
+    contentType: 'Serie',
+    releaseYear: 2026,
+    description: 'desc',
+  };
 
   beforeEach(() => {
-    // 1. Crear mocks
-    mockAuthClient = {
-      getUser: jest.fn(),
-    } as any;
-
-    mockRepository = {
-      createAttempt: jest.fn().mockResolvedValue('notification-id-1'),
+    const repository = {
+      createAttempt: jest.fn().mockResolvedValue('notif-id'),
       markSent: jest.fn().mockResolvedValue(undefined),
       markFailed: jest.fn().mockResolvedValue(undefined),
-      recordFailure: jest.fn().mockResolvedValue('notification-id-fail'),
-    } as any;
+      recordFailure: jest.fn().mockResolvedValue('fail-id'),
+    } as unknown as jest.Mocked<NotificationRepository>;
 
-    mockMailService = {
+    const mailService = {
       send: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    } as unknown as jest.Mocked<MailService>;
 
-    // 2. Workflow usa los mocks de repository y mailService
-    mockWorkflow = new NotificationWorkflowService(
-      mockRepository,
-      mockMailService,
+    workflow = new NotificationWorkflowService(
+      repository,
+      mailService,
     ) as jest.Mocked<NotificationWorkflowService>;
 
-    // Espiar métodos del workflow
-    jest.spyOn(mockWorkflow, 'sendSingle').mockImplementation(async () => ({
+    jest.spyOn(workflow, 'sendSingle').mockImplementation(async () => ({
       success: true,
-      notificationId: 'mock-id',
+      notificationId: 'notif-id',
       errorMessage: '',
     }));
-    
-    jest.spyOn(mockWorkflow, 'sendBulk').mockImplementation(async () => ({
+    jest.spyOn(workflow, 'sendBulk').mockResolvedValue({
       success: true,
-      sentCount: 2,
+      sentCount: 1,
       failedCount: 0,
-      notificationIds: ['id1', 'id2'],
+      notificationIds: ['notif-id'],
       errorMessage: '',
-    }));
+    });
+    jest.spyOn(workflow, 'recordBulkFailures').mockResolvedValue({
+      success: false,
+      sentCount: 0,
+      failedCount: 1,
+      notificationIds: ['fail-id'],
+      errorMessage: 'validation error',
+    });
+    jest.spyOn(workflow, 'emptyBulkFailure').mockReturnValue({
+      success: false,
+      sentCount: 0,
+      failedCount: 0,
+      notificationIds: [],
+      errorMessage: 'validation error',
+    });
 
-    // 3. Crear el servicio con TODOS los mocks
+    authClient = {
+      getUser: jest.fn(),
+      onModuleInit: jest.fn(),
+    } as unknown as jest.Mocked<AuthClientService>;
+
     service = new NotificationService(
-      mockWorkflow,
-      new NotificationTemplateService(), // Este puede ser real (no hace llamadas externas)
-      new NotificationValidationService(), // Este también puede ser real
-      mockAuthClient, // ✅ ¡AHORA SÍ incluimos el mock!
+      workflow,
+      new NotificationTemplateService(),
+      new NotificationValidationService(),
+      authClient,
     );
   });
 
-  it('envia confirmacion de registro', async () => {
-    const result = await service.sendRegistrationConfirmation({
-      userId: 'user-123',
-      email: 'test@example.com',
-      name: 'Test User',
+  describe('sendRegistrationConfirmation', () => {
+    it('delega al workflow con el tipo de notificacion de registro', async () => {
+      const result: NotificationResponse = await service.sendRegistrationConfirmation(
+        validRegistration,
+      );
+
+      expect(result.success).toBe(true);
+      expect(workflow.sendSingle).toHaveBeenCalled();
+      const call = (workflow.sendSingle as jest.Mock).mock.calls[0][0];
+      expect(call.type).toBe('REGISTRO_CONFIRMACION');
+      expect(call.failureSubject).toBe('Bienvenido a Quetxal TV');
     });
 
-    expect(result.success).toBe(true);
-    expect(mockWorkflow.sendSingle).toHaveBeenCalled();
+    it('rechaza registros con email invalido registrando el fallo en el workflow', async () => {
+      (workflow.sendSingle as jest.Mock).mockImplementationOnce(async () => ({
+        success: false,
+        notificationId: 'fail-id',
+        errorMessage: 'El correo destino es invalido',
+      }));
+
+      const result = await service.sendRegistrationConfirmation({
+        userId: 'u',
+        email: 'correo-malo',
+        name: 'A',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.errorMessage).toBe('El correo destino es invalido');
+    });
   });
 
-  it('consulta auth-service cuando falta email en recibo', async () => {
-    // Configurar el mock para que retorne un usuario
-    mockAuthClient.getUser.mockResolvedValue({
-      name: 'Usuario encontrado',
-      email: 'found@example.com',
+  describe('sendPurchaseReceipt', () => {
+    it('delega al workflow sin consultar auth-service cuando hay email y nombre', async () => {
+      const result = await service.sendPurchaseReceipt(validPurchase);
+
+      expect(result.success).toBe(true);
+      expect(authClient.getUser).not.toHaveBeenCalled();
     });
 
-    const result = await service.sendPurchaseReceipt({
-      userId: 'user-123',
-      email: '', // ❌ Email vacío
-      name: '',  // ❌ Nombre vacío
-      planName: 'Premium',
-      amountPaid: 100,
-      currency: 'USD',
-      paymentId: 'pay-123',
+    it('consulta auth-service cuando falta email y completa los datos', async () => {
+      authClient.getUser.mockResolvedValue({
+        name: 'Found Name',
+        email: 'found@example.com',
+      });
+
+      await service.sendPurchaseReceipt({
+        ...validPurchase,
+        email: '',
+        name: '',
+      });
+
+      expect(authClient.getUser).toHaveBeenCalledWith('user-2');
     });
 
-    // Verificar que llamó a auth-service
-    expect(mockAuthClient.getUser).toHaveBeenCalledWith('user-123');
-    expect(result.success).toBe(true);
+    it('continua sin email cuando auth-service no devuelve datos', async () => {
+      authClient.getUser.mockResolvedValue(null);
+
+      await service.sendPurchaseReceipt({
+        ...validPurchase,
+        email: '',
+        name: '',
+      });
+
+      expect(authClient.getUser).toHaveBeenCalledWith('user-2');
+      const call = (workflow.sendSingle as jest.Mock).mock.calls[0][0];
+      expect(call.request.email).toBe('');
+      expect(call.request.name).toBe('');
+    });
+
+    it('consulta auth-service cuando solo falta el email', async () => {
+      authClient.getUser.mockResolvedValue({
+        name: 'From Auth',
+        email: 'auth@example.com',
+      });
+
+      await service.sendPurchaseReceipt({
+        ...validPurchase,
+        email: '',
+      });
+
+      expect(authClient.getUser).toHaveBeenCalled();
+    });
   });
 
-  it('NO consulta auth-service cuando ya tiene email', async () => {
-    const result = await service.sendPurchaseReceipt({
-      userId: 'user-123',
-      email: 'existing@example.com', // ✅ Ya tiene email
-      name: 'Existing User',          // ✅ Ya tiene nombre
-      planName: 'Premium',
-      amountPaid: 100,
-      currency: 'USD',
-      paymentId: 'pay-123',
+  describe('sendNewContentAlert', () => {
+    it('envia alerta a multiples destinatarios', async () => {
+      const recipients: NotificationRecipient[] = [
+        { userId: 'a', email: 'a@example.com', name: 'A' },
+        { userId: 'b', email: 'b@example.com', name: 'B' },
+      ];
+      const alert: NewContentAlertRequest = {
+        ...validAlert,
+        recipients,
+      };
+
+      (workflow.sendBulk as jest.Mock).mockResolvedValueOnce({
+        success: true,
+        sentCount: 2,
+        failedCount: 0,
+        notificationIds: ['id-1', 'id-2'],
+        errorMessage: '',
+      });
+
+      const result: BulkNotificationResponse = await service.sendNewContentAlert(alert);
+
+      expect(result.success).toBe(true);
+      expect(result.sentCount).toBe(2);
     });
 
-    // NO debería llamar a auth-service
-    expect(mockAuthClient.getUser).not.toHaveBeenCalled();
-    expect(result.success).toBe(true);
+    it('registra fallos en bloque cuando la alerta es invalida pero tiene destinatarios', async () => {
+      const alert: NewContentAlertRequest = {
+        ...validAlert,
+        title: '',
+        recipients: [
+          { userId: 'a', email: 'a@example.com', name: 'A' },
+        ],
+      };
+
+      const result = await service.sendNewContentAlert(alert);
+
+      expect(workflow.recordBulkFailures).toHaveBeenCalled();
+      expect(result.success).toBe(false);
+    });
+
+    it('retorna fallo vacio cuando no hay destinatarios y la alerta es invalida', async () => {
+      const alert: NewContentAlertRequest = {
+        recipients: [],
+        title: '',
+        contentType: '',
+        releaseYear: 0,
+        description: '',
+      };
+
+      const result = await service.sendNewContentAlert(alert);
+
+      expect(workflow.emptyBulkFailure).toHaveBeenCalled();
+      expect(workflow.recordBulkFailures).not.toHaveBeenCalled();
+      expect(result.failedCount).toBe(0);
+    });
   });
 });

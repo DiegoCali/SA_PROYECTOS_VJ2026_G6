@@ -2,6 +2,9 @@ import json
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
+from app.common.logger import logger
+from app.metrics import content_type, metrics_response
+
 
 class _HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -13,6 +16,12 @@ class _HealthHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(body.encode())
+        elif self.path == "/metrics":
+            body, status = metrics_response()
+            self.send_response(status)
+            self.send_header("Content-Type", content_type())
+            self.end_headers()
+            self.wfile.write(body)
         else:
             self.send_response(404)
             self.end_headers()
@@ -25,4 +34,4 @@ def start_health_server(host: str, port: int) -> None:
     server = HTTPServer((host, port), _HealthHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    print(f"Rating health server running on {host}:{port}")
+    logger.info("rating-service health server running", {"host": host, "port": port})

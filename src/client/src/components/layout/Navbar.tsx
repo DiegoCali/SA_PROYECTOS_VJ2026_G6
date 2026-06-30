@@ -11,6 +11,7 @@ import {
   Tv,
   Film,
   History,
+  Download,
   LogOut,
   Settings,
   ChevronDown,
@@ -20,6 +21,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { useTheme } from "@/components/theme-provider"
 import { useAuth } from "@/contexts/AuthContext"
+import { usePremiumStatus } from "@/hooks/usePremiumStatus"
 import { isImageAvatar, getInitialLetter } from "@/types/auth"
 
 export default function Navbar() {
@@ -28,6 +30,7 @@ export default function Navbar() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const { activeProfile, profiles, selectProfile, logout } = useAuth()
+  const { isPremium } = usePremiumStatus()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -42,11 +45,15 @@ export default function Navbar() {
     }
   }
 
-  const navLinks = [
+  const baseNavLinks = [
     { to: "/peliculas", label: "Peliculas", icon: Film },
     { to: "/series", label: "Series", icon: Tv },
     { to: "/historial", label: "Historial", icon: History },
+    { to: "/descargas", label: "Descargas", icon: Download },
   ]
+  const navLinks = isPremium
+    ? baseNavLinks
+    : baseNavLinks.filter((l) => l.to !== "/descargas")
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/"

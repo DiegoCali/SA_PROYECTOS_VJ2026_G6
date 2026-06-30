@@ -3,9 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { logger } from './common/logger/logger';
+import { JsonNestLogger } from './common/logger/nest-logger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(new JsonNestLogger());
   const configService = app.get(ConfigService);
 
   const grpcHost = configService.get<string>('grpc.host') || '0.0.0.0';
@@ -24,8 +27,9 @@ async function bootstrap() {
   await app.startAllMicroservices();
   await app.listen(httpPort);
 
-  console.log(`notification-service HTTP escuchando en puerto ${httpPort}`);
-  console.log(`notification-service gRPC escuchando en ${grpcHost}:${grpcPort}`);
+  logger.setContext('Bootstrap');
+  logger.info('notification-service listening', { httpPort, grpcHost, grpcPort });
 }
 
 bootstrap();
+

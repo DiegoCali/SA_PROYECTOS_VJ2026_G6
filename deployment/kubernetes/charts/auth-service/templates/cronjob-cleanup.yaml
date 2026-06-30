@@ -1,0 +1,45 @@
+{{- if .Values.maintenance.cleanup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-auth-service-cleanup
+  labels:
+    app: auth-service
+    component: maintenance
+spec:
+  schedule: {{ .Values.maintenance.cleanup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.maintenance.cleanup.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.maintenance.cleanup.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: {{ .Values.maintenance.cleanup.backoffLimit }}
+      template:
+        metadata:
+          labels:
+            app: auth-service
+            component: maintenance
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: inactive-user-cleanup
+              image: "{{ .Values.global.image.repository }}/auth-service:{{ .Values.global.image.tag | default .Chart.AppVersion }}"
+              imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+              command:
+                - node
+                - dist/maintenance/run-inactive-user-cleanup.js
+              envFrom:
+                - configMapRef:
+                    name: {{ .Release.Name }}-auth-service-config
+                - secretRef:
+                    name: quetxal-auth-db-conn
+              env:
+                - name: AUTH_CLEANUP_INACTIVE_DAYS
+                  value: {{ .Values.maintenance.cleanup.inactiveDays | quote }}
+                - name: AUTH_CLEANUP_BATCH_SIZE
+                  value: {{ .Values.maintenance.cleanup.batchSize | quote }}
+                - name: AUTH_CLEANUP_DRY_RUN
+                  value: {{ .Values.maintenance.cleanup.dryRun | quote }}
+              resources:
+                {{- toYaml .Values.maintenance.cleanup.resources | nindent 16 }}
+{{- end }}

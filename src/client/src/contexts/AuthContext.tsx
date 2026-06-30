@@ -1,5 +1,6 @@
 import * as React from "react"
 import {
+  clearProfileParentalPin as clearProfileParentalPinRequest,
   createProfile as createProfileRequest,
   deleteProfile as deleteProfileRequest,
   listProfiles as listProfilesRequest,
@@ -7,12 +8,14 @@ import {
   logoutUser,
   registerUser,
   selectProfile as selectProfileRequest,
+  setProfileParentalPin as setProfileParentalPinRequest,
   updateCredentials as updateCredentialsRequest,
   updateProfile as updateProfileRequest,
   validateSession as validateSessionRequest,
   type GatewayProfile,
 } from "@/api/auth.api"
 import { getSubscriptionStatus } from "@/api/subscription.api"
+import { clearPremiumCache } from "@/hooks/usePremiumStatus"
 import type { User, Profile } from "@/types/auth"
 import { getColorForName, getInitialLetter, isImageAvatar } from "@/types/auth"
 import { STORAGE_KEYS } from "@/lib/storage"
@@ -31,9 +34,11 @@ interface AuthContextState {
   register: (name: string, email: string, password: string) => AuthActionResult
   logout: () => Promise<void>
   selectProfile: (profileId: string) => AuthActionResult
-  addProfile: (name: string, avatar: string, isKids: boolean) => AuthActionResult
-  editProfile: (profileId: string, name: string, avatar: string) => AuthActionResult
+  addProfile: (name: string, avatar: string, isKids: boolean, parentalPin?: string) => AuthActionResult
+  editProfile: (profileId: string, name: string, avatar: string, isKids?: boolean) => AuthActionResult
   deleteProfile: (profileId: string) => AuthActionResult
+  setProfileParentalPin: (profileId: string, pin: string) => AuthActionResult
+  clearProfileParentalPin: (profileId: string) => AuthActionResult
   updateCredentials: (
     currentPassword: string,
     email?: string,
@@ -76,6 +81,8 @@ function mapGatewayProfile(profile: GatewayProfile): Profile {
     avatar: hasImageAvatar ? profile.avatarUrl : getInitialLetter(name || "P"),
     avatarColor: getColorForName(name || "Perfil"),
     isKids: maturityLevel === "ADOLESCENTE",
+    maturityLevel,
+    hasParentalPin: Boolean(profile.hasParentalPin),
   }
 }
 
@@ -256,7 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const addProfile = React.useCallback(
-    async (name: string, avatar: string, isKids: boolean) => {
+    async (name: string, avatar: string, isKids: boolean, parentalPin?: string) => {
       if (profiles.length >= maxProfilesAllowed) {
         return {
           success: false,
@@ -270,6 +277,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           isImageAvatar(avatar) ? avatar : undefined,
           mapUiMaturityLevel(isKids)
         )
+        if (parentalPin) {
+          await setProfileParentalPinRequest(response.profile.id, parentalPin)
+          response.profile.hasParentalPin = true
+        }
         setProfiles((prev) => [...prev, mapGatewayProfile(response.profile)])
         return { success: true }
       } catch (error) {
@@ -283,14 +294,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 
   const editProfile = React.useCallback(
-    async (profileId: string, name: string, avatar: string) => {
+    async (profileId: string, name: string, avatar: string, isKids?: boolean) => {
       try {
         const existingProfile = profiles.find((profile) => profile.id === profileId)
         const response = await updateProfileRequest(
           profileId,
           name,
           isImageAvatar(avatar) ? avatar : undefined,
-          mapUiMaturityLevel(Boolean(existingProfile?.isKids))
+          mapUiMaturityLevel(isKids ?? Boolean(existingProfile?.isKids))
         )
 
         setProfiles((prev) =>
@@ -309,6 +320,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
     [profiles]
   )
+
+  const setProfileParentalPin = React.useCallback(async (profileId: string, pin: string) => {
+    try {
+      await setProfileParentalPinRequest(profileId, pin)
+      setProfiles((prev) =>
+        prev.map((profile) =>
+          profile.id === profileId ? { ...profile, hasParentalPin: true } : profile
+        )
+      )
+      return { success: true }
+    } catch (error) {
+      return {
+        success: false,
+        error: normalizeError(error, "No se pudo guardar el PIN parental"),
+      }
+    }
+  }, [])
+
+  const clearProfileParentalPin = React.useCallback(async (profileId: string) => {
+    try {
+      await clearProfileParentalPinRequest(profileId)
+      setProfiles((prev) =>
+        prev.map((profile) =>
+          profile.id === profileId ? { ...profile, hasParentalPin: false } : profile
+        )
+      )
+      return { success: true }
+    } catch (error) {
+      return {
+        success: false,
+        error: normalizeError(error, "No se pudo eliminar el PIN parental"),
+      }
+    }
+  }, [])
 
   const deleteProfile = React.useCallback(async (profileId: string) => {
     try {
@@ -329,6 +374,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!user) return
       setUser({ ...user, plan: planId })
       if (maxProfiles !== undefined) setMaxProfilesAllowed(maxProfiles)
+      clearPremiumCache()
     },
     [user]
   )
@@ -378,12 +424,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       addProfile,
       editProfile,
       deleteProfile,
+      setProfileParentalPin,
+      clearProfileParentalPin,
       updateCredentials,
       updatePlan,
     }),
     [
       activeProfile,
       addProfile,
+      clearProfileParentalPin,
       deleteProfile,
       editProfile,
       isAuthenticated,
@@ -394,6 +443,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profiles,
       register,
       selectProfile,
+      setProfileParentalPin,
       updateCredentials,
       updatePlan,
       user,

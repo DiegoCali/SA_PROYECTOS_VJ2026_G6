@@ -1,0 +1,26 @@
+# Build artefacts
+node_modules/
+dist/
+coverage/
+htmlcov/
+.coverage
+*.lcov
+*.log
+
+# Test artefacts
+reports/
+.pytest_cache/
+.venv/
+venv/
+
+# Local config
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

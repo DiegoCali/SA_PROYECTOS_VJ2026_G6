@@ -38,9 +38,13 @@ CREATE TABLE IF NOT EXISTS perfiles (
     nombre_visible VARCHAR(80) NOT NULL,
     url_avatar VARCHAR(500) NULL,
     nivel_madurez VARCHAR(30) NOT NULL DEFAULT 'GENERAL',
+    pin_parental_hash VARCHAR(255) NULL,
     create_at TIMESTAMP NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_perfiles_nivel_madurez CHECK (nivel_madurez IN ('GENERAL', 'ADOLESCENTE', 'ADULTO'))
 );
+
+ALTER TABLE perfiles
+    ADD COLUMN IF NOT EXISTS pin_parental_hash VARCHAR(255) NULL;
 
 ALTER TABLE sesiones_usuario
     DROP CONSTRAINT IF EXISTS fk_sesiones_active_profile;
@@ -194,6 +198,11 @@ BEGIN
     v_estado_anterior := CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ELSE NULL END;
     v_estado_nuevo := to_jsonb(NEW);
 
+    IF TG_TABLE_NAME = 'perfiles' THEN
+        v_estado_anterior := CASE WHEN v_estado_anterior IS NULL THEN NULL ELSE v_estado_anterior - 'pin_parental_hash' END;
+        v_estado_nuevo := v_estado_nuevo - 'pin_parental_hash';
+    END IF;
+
     BEGIN
         v_usuario_responsable_text := NULLIF(current_setting('app.user_id', true), '');
     EXCEPTION WHEN others THEN
@@ -289,5 +298,76 @@ BEGIN
     INSERT INTO perfiles (usuario_id, nombre_visible, nivel_madurez)
     VALUES (p_usuario_id, p_nombre_perfil, 'GENERAL')
     RETURNING id INTO p_perfil_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION purgar_usuarios_inactivos(
+    p_inactive_days INTEGER DEFAULT 7,
+    p_batch_size INTEGER DEFAULT 100,
+    p_dry_run BOOLEAN DEFAULT FALSE
+)
+RETURNS TABLE (
+    candidates INTEGER,
+    deleted INTEGER,
+    sessions_found INTEGER
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_candidate_ids UUID[];
+    v_candidates INTEGER;
+    v_deleted INTEGER := 0;
+    v_sessions_found INTEGER := 0;
+BEGIN
+    IF p_inactive_days <= 0 THEN
+        RAISE EXCEPTION 'p_inactive_days debe ser mayor a 0';
+    END IF;
+
+    IF p_batch_size <= 0 THEN
+        RAISE EXCEPTION 'p_batch_size debe ser mayor a 0';
+    END IF;
+
+    SELECT COALESCE(array_agg(id), ARRAY[]::UUID[])
+    INTO v_candidate_ids
+    FROM (
+        WITH actividad_usuario AS (
+            SELECT
+                u.id,
+                COALESCE(MAX(s.create_at), u.create_at) AS last_activity
+            FROM usuarios u
+            LEFT JOIN sesiones_usuario s ON s.usuario_id = u.id
+            WHERE u.rol <> 'ADMIN'
+              AND u.estado IN ('ACTIVO', 'INACTIVO')
+            GROUP BY u.id, u.create_at
+        )
+        SELECT id
+        FROM actividad_usuario
+        WHERE last_activity < NOW() - (p_inactive_days * INTERVAL '1 day')
+        ORDER BY last_activity ASC
+        LIMIT p_batch_size
+    ) candidatos;
+
+    v_candidates := COALESCE(array_length(v_candidate_ids, 1), 0);
+
+    IF v_candidates = 0 THEN
+        RETURN QUERY SELECT 0, 0, 0;
+        RETURN;
+    END IF;
+
+    SELECT COUNT(*)::INTEGER
+    INTO v_sessions_found
+    FROM sesiones_usuario
+    WHERE usuario_id = ANY(v_candidate_ids);
+
+    IF NOT p_dry_run THEN
+        DELETE FROM usuarios
+        WHERE id = ANY(v_candidate_ids);
+
+        GET DIAGNOSTICS v_deleted = ROW_COUNT;
+    END IF;
+
+    RETURN QUERY SELECT v_candidates, v_deleted, v_sessions_found;
 END;
 $$;

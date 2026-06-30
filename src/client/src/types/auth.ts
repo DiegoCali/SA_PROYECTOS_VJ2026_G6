@@ -14,6 +14,8 @@ export interface Profile {
   avatar: string
   avatarColor: string
   isKids: boolean
+  maturityLevel: string
+  hasParentalPin: boolean
 }
 
 export interface AuthState {

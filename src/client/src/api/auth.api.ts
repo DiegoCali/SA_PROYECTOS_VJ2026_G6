@@ -48,7 +48,15 @@ export interface GatewayProfile {
   displayName: string
   avatarUrl: string
   maturityLevel: string
+  hasParentalPin: boolean
   createdAt: number
+}
+
+export interface ParentalAccessResponse {
+  success: boolean
+  allowed: boolean
+  requiresPin: boolean
+  errorMessage: string
 }
 
 export function registerUser(name: string, email: string, password: string) {
@@ -112,10 +120,26 @@ export function updateProfile(
   })
 }
 
+export function setProfileParentalPin(profileId: string, pin: string) {
+  return apiPatch<AuthOperationResponse>(API_ROUTES.profiles.parentalPin(profileId), {
+    pin,
+  })
+}
+
+export function clearProfileParentalPin(profileId: string) {
+  return apiDelete<AuthOperationResponse>(API_ROUTES.profiles.parentalPin(profileId))
+}
+
 export function deleteProfile(profileId: string) {
   return apiDelete<AuthOperationResponse>(API_ROUTES.profiles.remove(profileId))
 }
 
 export function selectProfile(profileId: string) {
   return apiPost<SelectProfileResponse>(API_ROUTES.profiles.select(profileId), {})
+}
+
+export function checkParentalAccess(contentId: string, pin?: string) {
+  return apiPost<ParentalAccessResponse>(API_ROUTES.catalog.parentalCheck(contentId), {
+    pin,
+  })
 }

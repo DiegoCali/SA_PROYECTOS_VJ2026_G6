@@ -1,0 +1,59 @@
+---
+ansible_user: ansible
+ansible_ssh_private_key_file: ~/.ssh/quetxal_gcp
+ansible_python_interpreter: /usr/bin/python3
+
+# Configuración del cluster PostgreSQL
+postgres:
+  image: postgres:15-alpine
+  data_root: /var/lib/quetxal/postgres
+  # Raíz del repo en el controller (donde está el playbook).
+  # db_init arma la ruta DDL como: {{ postgres.ddl_root }}/src/<svc>/ddl/init.sql
+  ddl_root: "{{ playbook_dir | dirname | dirname | dirname }}"
+  services:
+    - name: auth-db
+      port: 5432
+      database: auth_service_db
+    - name: subscription-db
+      port: 5433
+      database: subscription_service_db
+    - name: catalog-db
+      port: 5434
+      database: catalog_service_db
+    - name: rating-db
+      port: 5435
+      database: rating_service_db
+    - name: history-db
+      port: 5436
+      database: history_service_db
+    - name: notification-db
+      port: 5437
+      database: notification_service_db
+    - name: recommendation-db
+      port: 5438
+      database: recommendation_service_db
+  # Rango de pods del GKE (VPC-native alias IPs) que puede acceder a las BDs.
+  allowed_cidr: "10.20.0.0/14"
+  # usuario de aplicación (no root)
+  app_user: app_user
+
+# Configuración del cluster GKE
+gke:
+  project_id: sa-proyecto-498704
+  region: us-central1
+  cluster_name: quetxal-gke
+  # IP estática reservada por Terraform (output ingress_static_ip de
+  # infra/terraform/compute/outputs.tf). Se inyecta al controller de
+  # ingress-nginx vía values.controller.service.loadBalancerIP para que
+  # el Service de tipo LoadBalancer use esa IP en lugar de una efímera.
+  # WORKAROUND: dynamic_inventory.sh solo lee db_vm_public_ip; este valor
+  # se setea manualmente. TODO: extender dynamic_inventory.sh para que
+  # también lea el output ingress_static_ip y lo escriba aquí.
+  ingress_static_ip: "35.202.160.234"
+  cert_manager_email: "diegocali123@gmail.com"
+
+# Backup
+backup:
+  bucket_name: quetxal-db-backups
+  cron_schedule: "0 */6 * * *"
+  retention_days: 30

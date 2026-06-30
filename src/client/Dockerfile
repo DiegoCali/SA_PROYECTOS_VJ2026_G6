@@ -2,6 +2,12 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# Vite inyecta las variables VITE_* en tiempo de build (quedan fijas en el bundle).
+# .env/.env.* están excluidos del contexto de build (.dockerignore), así que hay
+# que pasarlas explícitamente como build-arg.
+ARG VITE_API_GATEWAY_URL
+ENV VITE_API_GATEWAY_URL=$VITE_API_GATEWAY_URL
+
 COPY src/client/package*.json ./
 RUN npm install
 
@@ -26,6 +32,6 @@ USER appuser
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:80/ || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:80/ || exit 1
 
 CMD ["/entrypoint.sh"]

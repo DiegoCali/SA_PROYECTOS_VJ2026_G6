@@ -1,0 +1,7 @@
+# Forzar LF en scripts y archivos de configuración que se ejecutan dentro de
+# contenedores Linux. En Windows, el CRLF causa errores como
+# "exec: /entrypoint.sh: not found" o nginx "invalid number of arguments".
+*.sh text eol=lf
+entrypoint.sh text eol=lf
+*.template text eol=lf
+nginx.conf.template text eol=lf

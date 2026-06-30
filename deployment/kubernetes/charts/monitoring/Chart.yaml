@@ -1,0 +1,23 @@
+apiVersion: v2
+name: monitoring
+description: Prometheus + Grafana + Alertmanager self-hosted observability stack
+type: application
+version: 2.0.0
+appVersion: "0.74.0"
+
+dependencies:
+  - name: prometheus
+    version: 2.0.0
+    condition: prometheus.enabled
+  - name: grafana
+    version: 2.0.0
+    condition: grafana.enabled
+  - name: alertmanager
+    version: 2.0.0
+    condition: alertmanager.enabled
+  - name: kube-state-metrics
+    version: 2.0.0
+    condition: kube-state-metrics.enabled
+  - name: node-exporter
+    version: 2.0.0
+    condition: node-exporter.enabled

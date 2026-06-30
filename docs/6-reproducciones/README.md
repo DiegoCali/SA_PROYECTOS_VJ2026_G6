@@ -22,13 +22,28 @@
 | **Nombre** | Reproducir Contenido |
 | **Codigo** | CDU 6.1 |
 | **Actores** | Usuario |
-| **Descripcion** | El usuario inicia la visualización de un contenido. El sistema se encarga de reanudar la reproducción desde el último punto guardado o desde el inicio si es la primera vez que se visualiza. |
-| **Precondiciones** | El usuario ha seleccionado un contenido válido dentro del catálogo para reproducir. |
-| **PostCondiciones** | El reproductor inicia la transmisión del video y comienza el ciclo de guardado de progreso. |
-| **Flujo principal** | 1. El usuario presiona "Reproducir Contenido".<br>2. El Reproductor envía la solicitud al API Gateway para iniciar el contenido.<br>3. Se ejecuta el flujo de **CDU 6.3 Consultar Progreso** para saber de dónde partir.<br>4. El Reproductor recibe el punto de reproducción y la metadata.<br>5. El Reproductor inicia la reproducción del video mostrando la información al usuario.<br>6. El usuario finaliza la reproducción (o sale del contenido). |
-| **Flujo alterno** | **A1 - Fallo en catálogo**: El servicio de catálogo no responde con la metadata; se notifica al usuario un error de disponibilidad.<br>**A2 - Cierre abrupto**: El usuario cierra el reproductor antes de terminar de cargar el punto de reproducción. |
-| **Reglas de negocio** | RN01: Si no hay historial previo del contenido para el perfil, la reproducción comienza en el segundo 0 (Principio del contenido).<br>RN02: Si existe un historial, el reproductor debe construir la reproducción para reanudar desde el tiempo exacto guardado. |
-| **Reglas de calidad** | RC01: La obtención del punto de reproducción a través del API Gateway y Servicio Historial debe ser asíncrona pero inmediata para no demorar la carga del video usando protocolos eficientes (gRPC). |
+| **Descripcion** | El usuario inicia la visualización de un contenido. Antes de transmitir video, el sistema valida clasificación de edad y control parental del perfil activo; luego reanuda desde el último punto guardado o desde el inicio. |
+| **Precondiciones** | El usuario ha seleccionado un contenido válido dentro del catálogo para reproducir y mantiene un perfil activo en la sesión. |
+| **PostCondiciones** | Si el acceso parental es válido, el reproductor inicia la transmisión del video y comienza el ciclo de guardado de progreso. Si falla, la reproducción queda bloqueada. |
+| **Flujo principal** | 1. El usuario presiona "Reproducir Contenido".<br>2. El Reproductor envía la solicitud al API Gateway para iniciar el contenido.<br>3. El API Gateway consulta al Servicio Catálogo la metadata y `clasificacion_edad` del contenido.<br>4. El API Gateway solicita al Servicio Auth validar control parental para el perfil activo.<br>5. Si el contenido es apto o el PIN parental ingresado es correcto, se ejecuta **CDU 6.3 Consultar Progreso** para saber de dónde partir.<br>6. El Reproductor recibe el punto de reproducción y la metadata.<br>7. El Reproductor inicia la reproducción del video mostrando la información al usuario.<br>8. El usuario finaliza la reproducción (o sale del contenido). |
+| **Flujo alterno** | **A1 - Fallo en catálogo**: El servicio de catálogo no responde con la metadata; se notifica al usuario un error de disponibilidad.<br>**A2 - PIN requerido**: El perfil tiene PIN parental y el contenido no es apto; el reproductor solicita PIN antes de reproducir.<br>**A3 - PIN incorrecto o ausente**: El API Gateway bloquea la reproducción y no inicia stream.<br>**A4 - Cierre abrupto**: El usuario cierra el reproductor antes de terminar de cargar el punto de reproducción. |
+| **Reglas de negocio** | RN01: Si no hay historial previo del contenido para el perfil, la reproducción comienza en el segundo 0 (Principio del contenido).<br>RN02: Si existe un historial, el reproductor debe construir la reproducción para reanudar desde el tiempo exacto guardado.<br>RN03: Contenido con `clasificacion_edad` restringida para el perfil requiere validación parental antes de reproducir.<br>RN04: La decisión parental se resuelve antes de guardar o consultar progreso de reproducción. |
+| **Reglas de calidad** | RC01: La obtención del punto de reproducción a través del API Gateway y Servicio Historial debe ser asíncrona pero inmediata para no demorar la carga del video usando protocolos eficientes (gRPC).<br>RC02: La validación parental debe centralizarse por API Gateway y servicios internos, sin exponer hash de PIN al cliente. |
+
+### CDU 6.1.1: Validar Control Parental
+
+| Campo | Detalle |
+| ----- | ------- |
+| **Nombre** | Validar Control Parental |
+| **Codigo** | CDU 6.1.1 |
+| **Actores** | Sistema, API Gateway, Servicio Catálogo, Servicio Auth |
+| **Descripcion** | Subflujo incluido por **CDU 6.1 Reproducir Contenido** para decidir si el perfil activo puede reproducir contenido según `clasificacion_edad` y PIN parental. |
+| **Precondiciones** | Existe sesión válida, perfil activo y contenido con clasificación documentada por catálogo. |
+| **PostCondiciones** | El API Gateway recibe decisión de acceso permitido o bloqueado antes de iniciar reproducción. |
+| **Flujo principal** | 1. El Reproductor solicita reproducir contenido.<br>2. El API Gateway consulta clasificación en Servicio Catálogo.<br>3. El API Gateway envía perfil, contenido, clasificación y PIN opcional al Servicio Auth.<br>4. Auth valida sesión y pertenencia del perfil.<br>5. Auth compara PIN si el contenido lo requiere.<br>6. Se retorna resultado de acceso al API Gateway. |
+| **Flujo alterno** | **A1 - Contenido apto**: El sistema permite reproducción sin pedir PIN.<br>**A2 - Perfil sin PIN parental**: Se aplica política de acceso configurada para perfil y clasificación.<br>**A3 - PIN incorrecto**: El sistema bloquea reproducción. |
+| **Reglas de negocio** | RN01: El control parental se evalúa por perfil activo.<br>RN02: El PIN nunca viaja ni se guarda como texto plano fuera de la solicitud de validación. |
+| **Reglas de calidad** | RC01: La comparación del PIN ocurre en backend contra hash almacenado. |
 
 ### CDU 6.2: Mostrar Historial
 | Campo | Detalle |
@@ -71,3 +86,15 @@
 | **Flujo alterno** | **A1 - Falla de red intermitente**: Si no se obtiene el 200 en la solicitud, el Reproductor reintentará almacenar el progreso en su próximo ciclo sin interrumpir la reproducción. |
 | **Reglas de negocio** | RN01: El guardado se realiza de forma silenciosa e imperceptible para el usuario.<br>RN02: Al terminar el contenido al 100%, el progreso se debe limpiar o marcar como completado. |
 | **Reglas de calidad** | RC01: La comunicación implica que las invocaciones gRPC no deben bloquear el hilo principal de renderizado de video en el cliente. |
+
+## Control parental en reproducción
+
+La reproducción no agrega tablas al Servicio de Historial. El control parental usa metadata del Servicio Catálogo (`clasificacion_edad`) y datos del perfil en Servicio Auth (`pin_parental_hash`). Por eso el ER de historial no cambia.
+
+Flujo esperado antes de iniciar video:
+
+1. Reproductor solicita reproducción al API Gateway.
+2. API Gateway consulta clasificación en Catalog Service.
+3. API Gateway valida acceso parental con Auth Service.
+4. Si el acceso es permitido, continúa consulta de progreso y stream.
+5. Si el acceso es bloqueado, el reproductor muestra solicitud de PIN o error controlado.

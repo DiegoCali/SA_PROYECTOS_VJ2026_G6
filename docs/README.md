@@ -104,7 +104,8 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
     - [6.1 Resumen de Objetos de Base de Datos](#61-resumen-de-objetos-de-base-de-datos)
       - [Triggers destacados](#triggers-destacados)
       - [Stored Procedures](#stored-procedures)
-    - [6.2 Diagramas ER por Servicio](#62-diagramas-er-por-servicio)
+    - [6.2 Mantenimiento programado de cuentas](#62-mantenimiento-programado-de-cuentas)
+    - [6.3 Diagramas ER por Servicio](#63-diagramas-er-por-servicio)
   - [7. Mockups](#7-mockups)
   - [8. Despliegue](#8-despliegue)
   - [9. Toma y Justificación de Decisiones](#9-toma-y-justificación-de-decisiones)
@@ -117,8 +118,14 @@ Este directorio consolida la documentación de análisis, diseño y arquitectura
     - [9.7 Automatización CI/CD: GitHub Actions + Docker Hub + Helm](#97-automatización-cicd-github-actions--docker-hub--helm)
     - [9.8 Servicios de nube utilizados: Google Cloud Platform + GKE](#98-servicios-de-nube-utilizados-google-cloud-platform--gke)
     - [9.9 Seguridad: JWT, bcrypt, cookies seguras, TLS y Secrets](#99-seguridad-jwt-bcrypt-cookies-seguras-tls-y-secrets)
+    - [9.10 Aprovisionamiento de infraestructura: Terraform](#910-aprovisionamiento-de-infraestructura-terraform)
+    - [9.11 Automatización de VMs: Ansible](#911-automatización-de-vms-ansible)
+    - [9.12 Observabilidad de Logs: ELK Stack](#912-observabilidad-de-logs-elk-stack)
+    - [9.13 Observabilidad de Métricas: Prometheus + Grafana](#913-observabilidad-de-métricas-prometheus--grafana)
+    - [9.14 Pruebas de Carga Distribuida: Locust](#914-pruebas-de-carga-distribuida-locust)
     - [Tabla resumen](#tabla-resumen)
   - [10. Conclusiones](#10-conclusiones)
+  - [11. Documentación Complementaria](#11-documentación-complementaria)
 
 ---
 
@@ -211,6 +218,9 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | RF-42 | Consulta de auditoría administrativa | El sistema debe permitir consultar registros de auditoría con filtros por contenido, acción, fecha y paginación. | Media |
 | RF-43 | Exportación de reportes administrativos | El sistema debe permitir exportar la auditoría administrativa en formatos CSV y PDF desde el cliente web. | Media |
 | RF-44 | Publicación de URLs multimedia | El sistema debe retornar URLs públicas de los archivos cargados para asociarlas al contenido del catálogo. | Alta |
+| RF-45 | Clasificación estricta de contenido | El sistema debe clasificar todo contenido multimedia con `clasificacion_edad` dentro del dominio `G`, `PG`, `PG-13` o `R`. | Alta |
+| RF-46 | PIN parental por perfil | El sistema debe permitir configurar o eliminar un PIN parental restrictivo de 4 dígitos para perfiles específicos. | Alta |
+| RF-47 | Validación parental antes de reproducir | El sistema debe validar control parental antes de iniciar reproducción y bloquear contenido no apto hasta recibir PIN correcto cuando aplique. | Alta |
 
 ### 2.4 Requisitos No Funcionales (RNF)
 
@@ -254,6 +264,11 @@ El core se descompone en los siguientes módulos de negocio, cada uno implementa
 | RNF-36 | TLS administrado | El tráfico externo debe cifrarse mediante TLS gestionado por `cert-manager` y un `ClusterIssuer` compatible con Let's Encrypt. | Seguridad | Alta |
 | RNF-37 | CI/CD cloud | Los releases productivos deben construirse, publicarse y desplegarse mediante GitHub Actions, Docker Hub, autenticación contra GCP y Helm. | DevOps | Alta |
 | RNF-38 | Almacenamiento multimedia cloud | Los archivos multimedia del catálogo deben almacenarse mediante un proveedor compatible con Cloud Storage, configurado por variables `STORAGE_*` y credenciales inyectadas como secretos. | Almacenamiento | Alta |
+| RNF-39 | Descargar Contenido | El sistema debe permitir al usuario Premium descargar contenido multimedia (videos) y almacenarlo localmente en su dispositivo de forma cifrada  para su visualización sin conexión.  | Alta |
+| RNF-40 | Ver Contenido Descargado | El sistema debe permitir al usuario visualizar la lista de contenido multimedia que ha descargado previamente. | Media |
+| RNF-41 | Eliminar Contenido Descargado | El sistema debe permitir al usuario eliminar contenido multimedia que haya descargado previamente.| Media |
+| RNF-42 | Protección de PIN parental | El PIN parental debe almacenarse únicamente como hash y nunca debe exponerse en respuestas del API Gateway ni en contratos cliente. | Seguridad | Alta |
+| RNF-43 | Validación parental centralizada | La validación parental debe coordinarse desde API Gateway usando Catalog Service para clasificación y Auth Service para sesión, perfil y PIN vía gRPC. | Seguridad | Alta |
 
 ---
 
@@ -292,6 +307,7 @@ Este módulo cubre el ciclo de acceso a la plataforma, la persistencia de sesion
 | CDU01.6 | Crear perfil | El usuario crea un nuevo perfil dentro de su cuenta (máximo 5 por plan). |
 | CDU01.7 | Modificar o eliminar perfil | El usuario actualiza datos de un perfil o lo elimina de su cuenta. |
 | CDU01.8 | Seleccionar perfil | El usuario elige el perfil activo para navegar, calificar y reproducir contenido. |
+| CDU01.18 | Configurar PIN parental | El usuario configura o elimina un PIN parental restrictivo de 4 dígitos para un perfil específico. |
 
 #### Subcasos
 
@@ -305,6 +321,7 @@ Este módulo cubre el ciclo de acceso a la plataforma, la persistencia de sesion
 | CDU01.14 | Validar límite de perfiles | CDU01.6 |
 | CDU01.15 | Validar pertenencia de perfil | CDU01.7, CDU01.8 |
 | CDU01.16 | Activar perfil en sesión | CDU01.8 |
+| CDU01.19 | Validar acceso parental | CDU06.1 |
 
 #### Diagramas de Secuencia
 
@@ -330,7 +347,7 @@ Este módulo cubre el ciclo de acceso a la plataforma, la persistencia de sesion
 
 ![ER Auth Service](./1-autenticacion-sesiones-multiperfil/entidad-relacion.svg)
 
-El ER del microservicio se limita a las entidades propias de CDU01: `usuarios`, `sesiones_usuario` y `perfiles`. La suscripción se mantiene como dependencia externa de CDU02, por lo que no se modela como tabla interna de este microservicio.
+El ER del microservicio se limita a las entidades propias de CDU01: `usuarios`, `sesiones_usuario` y `perfiles`. La tabla `perfiles` incluye `pin_parental_hash` como valor opcional para control parental; el PIN de 4 dígitos se almacena únicamente como hash y nunca se expone al cliente. La suscripción se mantiene como dependencia externa de CDU02, por lo que no se modela como tabla interna de este microservicio.
 
 #### Detalles de Flujos (extracto)
 
@@ -406,7 +423,7 @@ Este módulo permite la visualización del catálogo, búsqueda por palabras cla
 |---|---|---|
 | CDU03.1 | Realizar búsqueda de contenido | El usuario ingresa texto (título, actor, género) y el sistema retorna resultados coincidentes desde el catalog-service vía API Gateway. |
 | CDU03.2 | Filtrar catálogo por categorías y géneros | El usuario selecciona filtros (categoría: película/serie; género: acción, comedia, etc.) y el catálogo se actualiza. |
-| CDU03.3 | Visualizar detalle de contenido | Muestra la ficha técnica completa: título, año, sinopsis, género, duración, actores/reparto. |
+| CDU03.3 | Visualizar detalle de contenido | Muestra la ficha técnica completa: título, año, sinopsis, género, duración, actores/reparto y `clasificacion_edad`. |
 
 **Actor:** Usuario autenticado con perfil activo.
 
@@ -422,7 +439,7 @@ Este módulo permite la visualización del catálogo, búsqueda por palabras cla
 
 ![ER CDU03](./3-Busqueda-filtros/ER_busqueda-filtro.svg)
 
-El catálogo incluye las entidades `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas` y `episodios`.
+El catálogo incluye las entidades `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas` y `episodios`. `contenido.clasificacion_edad` usa dominio estricto `G | PG | PG-13 | R` y alimenta control parental antes de reproducir; no se modela tabla adicional de clasificaciones.
 
 ---
 
@@ -476,6 +493,7 @@ Este módulo gestiona la reproducción de contenido, el seguimiento de progreso 
 | Código | Nombre | Descripción |
 |---|---|---|
 | CDU 6.1 | Reproducir Contenido | El usuario inicia la visualización. El sistema reanuda desde el último punto guardado o desde el inicio si es la primera vez. |
+| CDU 6.1.1 | Validar Control Parental | Subflujo previo a reproducir: consulta `clasificacion_edad` en catálogo y valida PIN parental con Auth Service cuando aplica. |
 | CDU 6.2 | Mostrar Historial | Muestra la lista "Seguir Viendo" con las últimas 5 reproducciones y barra de progreso. Excluye contenido completado al 100%. |
 | CDU 6.3 | Consultar Progreso | Sub-flujo invocado por el reproductor: verifica si existe progreso guardado y obtiene metadata del catálogo vía gRPC. |
 | CDU 6.4 | Guardar Progreso | El reproductor actualiza periódicamente el tiempo de visualización de forma silenciosa vía gRPC. Precisión mínima: 1 minuto. |
@@ -492,7 +510,7 @@ Este módulo gestiona la reproducción de contenido, el seguimiento de progreso 
 
 ![ER CDU06](./6-reproducciones/entidad-relacion.svg)
 
-La comunicación entre history-service y catalog-service se realiza exclusivamente por gRPC. El historial tiene un índice parcial optimizado para consultas "Seguir Viendo" (`WHERE completado = FALSE`).
+La comunicación entre history-service y catalog-service se realiza exclusivamente por gRPC. Antes de iniciar reproducción, el API Gateway consulta `clasificacion_edad` en Catalog Service y valida acceso parental con Auth Service. El historial no agrega tablas para control parental; solo registra progreso cuando el acceso fue permitido. El historial tiene un índice parcial optimizado para consultas "Seguir Viendo" (`WHERE completado = FALSE`).
 
 ---
 
@@ -555,8 +573,8 @@ Este módulo permite que usuarios con rol `ADMIN` gestionen el catálogo desde l
 | CDU08 | Gestionar panel de administración | Caso general que agrupa la gestión administrativa de contenido, estrenos, auditoría y reportes. |
 | CDU08.1 | Validar sesión y rol ADMIN | `AdminAuthService` valida token Bearer o cookie `qtv_session` y exige rol administrador antes de ejecutar rutas `/api/admin/*`. |
 | CDU08.2 | Gestionar contenido | El administrador consulta y mantiene películas o series del catálogo desde la vista administrativa. |
-| CDU08.2.1 | Agregar contenido | El administrador registra películas o series con metadatos, géneros, poster, backdrop y video. |
-| CDU08.2.2 | Editar metadatos | El administrador actualiza datos editoriales, géneros, URLs multimedia o estado de publicación del contenido existente. |
+| CDU08.2.1 | Agregar contenido | El administrador registra películas o series con metadatos, géneros, `clasificacion_edad`, poster, backdrop y video. |
+| CDU08.2.2 | Editar metadatos | El administrador actualiza datos editoriales, géneros, `clasificacion_edad`, URLs multimedia o estado de publicación del contenido existente. |
 | CDU08.2.3 | Eliminar título | El administrador marca contenido como eliminado mediante baja lógica para que no se exponga como contenido activo. |
 | CDU08.2.4 | Subir archivos multimedia | El API Gateway recibe archivos `poster`, `backdrop` o `video` y los publica mediante `StorageService`. |
 | CDU08.3 | Gestionar estrenos | El administrador y el sistema controlan contenidos con fecha de estreno y estado de publicación. |
@@ -597,7 +615,7 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 | `api-gateway` | Expone las rutas `/api/admin/*`, valida rol administrador y orquesta llamadas a catálogo, autenticación y almacenamiento. |
 | `AdminAuthService` | Extrae token Bearer o cookie `qtv_session`, valida sesión y exige rol `ADMIN`. |
 | `StorageService` | Sube archivos `poster`, `backdrop` y `video` hacia el proveedor configurado y retorna la URL pública. |
-| `catalog-service` | Persiste contenido, temporadas, episodios, géneros, estados de publicación y auditoría. |
+| `catalog-service` | Persiste contenido, temporadas, episodios, géneros, clasificación de edad, estados de publicación y auditoría. |
 | PostgreSQL Catálogo | Ejecuta triggers de auditoría sobre `contenido` y tablas relacionadas del catálogo. |
 
 | Ruta | Método | Caso de uso |
@@ -669,9 +687,9 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 | Descripción | El administrador registra una película o serie con metadatos editoriales, géneros y URLs multimedia iniciales. |
 | Precondiciones | El administrador está autenticado con rol `ADMIN`. Los géneros seleccionados existen en el catálogo. |
 | PostCondiciones | El nuevo título queda registrado en `contenido` y relacionado con sus géneros. |
-| Flujo principal | 1. El administrador abre el formulario de nuevo contenido. 2. Ingresa título, sinopsis, tipo, año, duración, clasificación, poster, backdrop, video y géneros. 3. El panel envía `POST /api/admin/content`. 4. El `api-gateway` agrega `admin_user_id` desde la sesión validada. 5. El `catalog-service` inserta el contenido y sus relaciones de género. 6. El trigger registra la acción `CREATE` en `auditoria_contenido`. |
-| Flujo alterno | A1: datos incompletos, el sistema rechaza la solicitud o retorna error de creación. A2: género no existente, el contenido se crea solo con las relaciones válidas por base de datos. A3: fallo de catálogo, la transacción se revierte y retorna error controlado. |
-| Reglas de negocio | `tipo_contenido` debe ser `pelicula` o `serie`. Si se envía `fecha_estreno_disponible`, el contenido queda `programado`; de lo contrario queda `publicado`. El administrador responsable se propaga mediante `admin_user_id`. |
+| Flujo principal | 1. El administrador abre el formulario de nuevo contenido. 2. Ingresa título, sinopsis, tipo, año, duración, `clasificacion_edad`, poster, backdrop, video y géneros. 3. El panel envía `POST /api/admin/content`. 4. El `api-gateway` agrega `admin_user_id` desde la sesión validada. 5. El `catalog-service` valida clasificación e inserta el contenido y sus relaciones de género. 6. El trigger registra la acción `CREATE` en `auditoria_contenido`. |
+| Flujo alterno | A1: datos incompletos, el sistema rechaza la solicitud o retorna error de creación. A2: género no existente, el contenido se crea solo con las relaciones válidas por base de datos. A3: `clasificacion_edad` inválida, se rechaza valor fuera de `G`, `PG`, `PG-13` o `R`. A4: fallo de catálogo, la transacción se revierte y retorna error controlado. |
+| Reglas de negocio | `tipo_contenido` debe ser `pelicula` o `serie`. `clasificacion_edad` debe pertenecer a `G | PG | PG-13 | R`. Si se envía `fecha_estreno_disponible`, el contenido queda `programado`; de lo contrario queda `publicado`. El administrador responsable se propaga mediante `admin_user_id`. |
 | Reglas de calidad | La creación debe ejecutarse dentro de una transacción. La respuesta debe devolver el contenido normalizado con fechas serializadas. La auditoría no debe depender de acciones manuales del frontend. |
 
 #### Tabla CDU08.2.2 - Editar Metadatos
@@ -684,9 +702,9 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 | Descripción | El administrador actualiza datos editoriales, géneros, URLs multimedia o estado de publicación de un contenido existente. |
 | Precondiciones | El contenido existe y no está eliminado. El administrador cuenta con rol `ADMIN`. |
 | PostCondiciones | El contenido queda actualizado y el cambio queda auditado. |
-| Flujo principal | 1. El administrador selecciona un título existente. 2. Modifica los campos necesarios desde el panel. 3. El panel envía `PUT /api/admin/content/:id`. 4. El `api-gateway` valida rol y propaga `admin_user_id`. 5. El `catalog-service` actualiza campos modificados y reemplaza géneros cuando se envían. 6. El trigger registra acción `UPDATE`, `SCHEDULE`, `PUBLISH` o `DELETE` según la transición. |
-| Flujo alterno | A1: contenido no encontrado, el sistema retorna error de contenido inexistente o eliminado. A2: sin campos modificables, la operación conserva el registro y retorna el estado actual. A3: error de base de datos, la transacción se revierte. |
-| Reglas de negocio | No se edita contenido con `eliminado_en` definido. Las relaciones de género se reemplazan solo cuando el campo `generos` viene en la solicitud. Las transiciones de publicación se auditan con estado anterior y nuevo. |
+| Flujo principal | 1. El administrador selecciona un título existente. 2. Modifica los campos necesarios desde el panel. 3. El panel envía `PUT /api/admin/content/:id`. 4. El `api-gateway` valida rol y propaga `admin_user_id`. 5. El `catalog-service` valida `clasificacion_edad` cuando viene en la solicitud, actualiza campos modificados y reemplaza géneros cuando se envían. 6. El trigger registra acción `UPDATE`, `SCHEDULE`, `PUBLISH` o `DELETE` según la transición. |
+| Flujo alterno | A1: contenido no encontrado, el sistema retorna error de contenido inexistente o eliminado. A2: sin campos modificables, la operación conserva el registro y retorna el estado actual. A3: `clasificacion_edad` inválida, se rechaza valor fuera de `G`, `PG`, `PG-13` o `R`. A4: error de base de datos, la transacción se revierte. |
+| Reglas de negocio | No se edita contenido con `eliminado_en` definido. Las relaciones de género se reemplazan solo cuando el campo `generos` viene en la solicitud. Si se modifica `clasificacion_edad`, debe pertenecer a `G | PG | PG-13 | R`. Las transiciones de publicación se auditan con estado anterior y nuevo. |
 | Reglas de calidad | La actualización debe ser parcial para no sobrescribir campos no enviados. El sistema debe preservar trazabilidad del usuario administrador. Las fechas deben retornarse en formato serializable para el cliente. |
 
 #### Tabla CDU08.2.3 - Eliminar Título
@@ -811,7 +829,7 @@ El módulo se ejecuta desde el cliente React bajo rutas `/admin/*`, pasa por `ap
 
 #### Persistencia y Auditoría del Módulo
 
-El catálogo usa la tabla `contenido` para películas y series, junto con `generos`, `contenido_generos`, `temporadas`, `episodios`, `personas` y `reparto_contenido`. Para el panel administrativo, los campos más relevantes son `estado_publicacion`, `fecha_estreno_disponible`, `publicado_en`, `eliminado_en`, `url_poster`, `url_backdrop` y `url_video`.
+El catálogo usa la tabla `contenido` para películas y series, junto con `generos`, `contenido_generos`, `temporadas`, `episodios`, `personas` y `reparto_contenido`. Para el panel administrativo, los campos más relevantes son `clasificacion_edad`, `estado_publicacion`, `fecha_estreno_disponible`, `publicado_en`, `eliminado_en`, `url_poster`, `url_backdrop` y `url_video`. `clasificacion_edad` usa dominio estricto `G | PG | PG-13 | R`; no requiere tabla adicional.
 
 La auditoría principal del CDU08 se registra en `auditoria_contenido`, donde se almacena `tabla_afectada`, `contenido_id`, `usuario_admin_id`, `accion`, `estado_anterior`, `estado_nuevo`, `resumen_cambios` y `creado_en`.
 
@@ -847,11 +865,15 @@ La vista de desarrollo (o de implementación) describe la organización del cód
 
 ![Vista de Desarrollo - Componentes](./diagramas/diagrama_componentes.svg)
 
+El mantenimiento de cuentas se implementa como script dentro de `auth-service` y delega la selección/eliminación a la función PostgreSQL `purgar_usuarios_inactivos()`.
+
 ### 4.5 Vista Física
 
 La vista física describe el mapeo de los componentes de software hacia la infraestructura de hardware, incluyendo la topología de red, nodos de despliegue y comunicación.
 
 ![Vista Física](./diagramas/vistaFisica.svg)
+
+En GKE, la purga se despliega como `CronJob` de Kubernetes que reutiliza la imagen de `auth-service`, recibe configuración por `ConfigMap`/`Secret` y opera sobre `auth-service-db`.
 
 ---
 
@@ -892,7 +914,8 @@ El **API Gateway** (`api-gateway`, puerto 3000) es el único punto de entrada pa
 1. Recibir solicitudes HTTP/REST desde el frontend (client).
 2. Validar la sesión del usuario mediante JWT.
 3. Traducir las solicitudes HTTP a llamadas gRPC hacia los microservicios correspondientes.
-4. Retornar las respuestas al cliente en formato JSON.
+4. Coordinar validaciones transversales como control parental antes de reproducir contenido.
+5. Retornar las respuestas al cliente en formato JSON.
 
 Ningún microservicio backend se expone directamente al cliente; toda comunicación pasa por el gateway.
 
@@ -913,13 +936,18 @@ La seguridad de la plataforma se implementa en múltiples capas:
 **OAuth:**
 - La plataforma soporta delegación de autorización con proveedores externos cuando es necesario (RNF-09).
 
+**Control parental:**
+- El PIN parental pertenece al perfil y se almacena como `pin_parental_hash`.
+- El PIN de 4 dígitos nunca se devuelve al cliente ni se guarda en texto plano.
+- La reproducción consulta `clasificacion_edad` en Catalog Service y valida acceso parental con Auth Service vía API Gateway/gRPC.
+
 ### 5.4 Comunicación gRPC y Contratos Protocol Buffers
 
 Toda la comunicación síncrona interna entre microservicios se realiza mediante **gRPC** con contratos estrictos de **Protocol Buffers** (RNF-04, RNF-05). Los archivos `.proto` se almacenan en `src/protobufs/`:
 
 | Archivo Proto | Servicio gRPC | RPCs | Consumidores |
 |---|---|---|---|
-| `auth.proto` | `AuthService` | RegisterUser, Login, Logout, ValidateToken, UpdateCredentials, ListProfiles, CreateProfile, UpdateProfile, DeleteProfile, SelectProfile, GetUser | api-gateway, notification-service |
+| `auth.proto` | `AuthService` | RegisterUser, Login, Logout, ValidateToken, UpdateCredentials, ListProfiles, CreateProfile, UpdateProfile, DeleteProfile, SelectProfile, SetProfileParentalPin, ClearProfileParentalPin, CheckParentalAccess, GetUser | api-gateway, notification-service |
 | `subscription.proto` | `SubscriptionService` | EnsureAccountSubscription, GetAccountSubscriptionStatus, GetPlans, ProcessPayment, CancelSubscription, ChangePlan, GetSubscriptionDetail | api-gateway, auth-service |
 | `catalog_service.proto` | `CatalogService` | GetGenres, GetFilters, SearchContent, GetContentDetail | api-gateway, history-service |
 | `rating.proto` | `RatingService` | UpsertRating, GetProfileRating, GetContentSummary, GetContentSummaries, DeleteRating | api-gateway |
@@ -947,14 +975,14 @@ La plataforma consta de 6 bases de datos PostgreSQL independientes (una por micr
 
 | Servicio | Tablas | Triggers | Vistas | Funciones/Procedures |
 |---|---|---|---|---|
-| auth-service | `usuarios`, `sesiones_usuario`, `perfiles`, `auditoria_credenciales` | `trg_validar_limite_perfiles`, `trg_auditar_cambio_credenciales` | `vw_cuentas_perfiles` | `contar_perfiles_usuario()`, `registrar_usuario_con_perfil_inicial()` |
+| auth-service | `usuarios`, `sesiones_usuario`, `perfiles`, `auditoria_credenciales` | `trg_validar_limite_perfiles`, `trg_auditar_cambio_credenciales` | `vw_cuentas_perfiles` | `contar_perfiles_usuario()`, `registrar_usuario_con_perfil_inicial()`, `purgar_usuarios_inactivos()` |
 | subscription-service | `planes`, `suscripciones`, `pagos_suscripcion` | `trg_validar_plan_activo`, `trg_calcular_proximo_cobro`, `trg_auditar_cambio_estado_suscripcion` | `vw_suscripciones_activas`, `vw_resumen_pagos`, `vw_planes_estadisticas` | `activar_suscripcion()`, `cancelar_suscripcion()`, `registrar_pago_suscripcion()`, `obtener_suscripcion_activa_usuario()` |
 | catalog-service | `contenido`, `generos`, `contenido_generos`, `personas`, `reparto_contenido`, `temporadas`, `episodios` | `trg_validar_generos_contenido`, `trg_validar_temporada_episodios` | `vw_catalogo_contenido`, `vw_series_con_episodios`, `vw_generos_populares` | `obtener_contenido_con_generos()`, `buscar_contenido_por_genero()`, `obtener_reparto_contenido()`, `obtener_serie_completa()` |
 | rating-service | `calificaciones` | `trg_calificaciones_set_metadata` | `vw_resumen_calificaciones` | `calcular_promedio_estrellas()`, `calcular_porcentaje_recomendacion()`, `upsertCalificacion()` |
 | history-service | `historial_reproduccion` | `trg_historial_created_at`, `trg_historial_updated_at` | `vw_historial_por_perfil`, `vw_contenido_mas_reproducido`, `vw_progreso_global_contenido` | `upsert_historial_reproduccion()`, `consultar_progreso()`, `listar_historial_reciente()`, `marcar_como_completado()` |
 | notification-service | `notificaciones_correo` | `trg_set_enviado_en_notificacion_correo` | `vw_notificaciones_correo_resumen` | `fn_registrar_notificacion_correo()`, `fn_actualizar_estado_notificacion_correo()`, `fn_normalizar_uuid_notificacion()` |
 
-**Totales:** 14 tablas, 10 triggers, 13 vistas, 18 funciones/procedimientos almacenados.
+**Totales:** 14 tablas, 10 triggers, 13 vistas, 19 funciones/procedimientos almacenados.
 
 #### Triggers destacados
 
@@ -975,12 +1003,19 @@ La plataforma consta de 6 bases de datos PostgreSQL independientes (una por micr
 | Procedimiento | Servicio | Propósito |
 |---|---|---|
 | `registrar_usuario_con_perfil_inicial()` | auth-service | Crea usuario y perfil inicial en una transacción atómica. |
+| `purgar_usuarios_inactivos()` | auth-service | Purga permanentemente cuentas no administradoras sin actividad reciente. |
 | `activar_suscripcion()` | subscription-service | Crea suscripción activa y registra primer pago. |
 | `cancelar_suscripcion()` | subscription-service | Cancela suscripción si está activa o pendiente de cancelación. |
 | `upsert_historial_reproduccion()` | history-service | INSERT-or-UPDATE del progreso de reproducción. |
 | `upsertCalificacion()` | rating-service | INSERT-or-UPDATE de calificación por perfil/contenido. |
 
-### 6.2 Diagramas ER por Servicio
+### 6.2 Mantenimiento programado de cuentas
+
+El `auth-service` incluye un `CronJob` de Kubernetes para depurar cuentas de usuario inactivas. La tarea ejecuta `node dist/maintenance/run-inactive-user-cleanup.js` y llama la función PostgreSQL `purgar_usuarios_inactivos`, que calcula la última actividad con `MAX(sesiones_usuario.create_at)` o `usuarios.create_at` cuando no existen sesiones, y elimina permanentemente cuentas `USER` que superan el umbral configurado.
+
+La ventana por defecto es de 7 días (`AUTH_CLEANUP_INACTIVE_DAYS=7`) y el job se agenda cada 5 minutos para facilitar la calificación. Los usuarios `ADMIN` quedan excluidos de la purga.
+
+### 6.3 Diagramas ER por Servicio
 
 **Auth Service:**
 
@@ -1049,8 +1084,33 @@ Internet --> [VM1 Presentación] --> Red privada --> [VM2 Negocio] --> Red priva
 | Datos | VM3 | 6x PostgreSQL | 5432-5437 |
 
 > Ver guía completa de despliegue: [docs/DEPLOY.md](./DEPLOY.md)
-> 
+>
 > Ver diagrama de flujo CI/CD y arquitectura de bloques: [docs/flujo_y_bloques.md](./flujo_y_bloques.md)
+
+### 8.1 Cadena de aprovisionamiento IaC
+
+La fase de despliegue se ejecuta en tres pasos con responsabilidades separadas:
+
+| Paso | Herramienta | Directorio | Responsabilidad | Documentación |
+|---|---|---|---|---|
+| 1 | Terraform | `infra/terraform/` | Levantar topología de GCP (VPC, GKE, VMs, buckets) | [docs/infra/TERRAFORM.md](./infra/TERRAFORM.md) |
+| 2 | Ansible | `infra/ansible/` | Aprovisionar software dentro de las VMs (PostgreSQL, add-ons de K8s) | [docs/infra/ANSIBLE.md](./infra/ANSIBLE.md) |
+| 3 | Helm + kubectl | `deployment/kubernetes/` | Desplegar microservicios, observabilidad y monitoring | [docs/DEPLOY.md](./DEPLOY.md) |
+
+### 8.2 Observabilidad post-deploy
+
+Una vez desplegada la plataforma, los dos stacks de observabilidad entran en operación automática:
+
+| Stack | Directorio | Función | Documentación |
+|---|---|---|---|
+| ELK | `deployment/kubernetes/charts/observability/` | Logs transaccionales y auditoría | [docs/observability/ELK.md](./observability/ELK.md) |
+| Prometheus + Grafana | `deployment/kubernetes/charts/monitoring/` | Métricas en tiempo real (CPU, RAM, latencia, RPS) | [docs/observability/PROMETHEUS.md](./observability/PROMETHEUS.md) |
+
+Las pruebas de carga con Locust se ejecutan bajo demanda o por CI contra la stack desplegada:
+
+| Suite | Directorio | Función | Documentación |
+|---|---|---|---|
+| Locust | `tests/load/` | 100 usuarios / 3 min con reporte HTML | [docs/observability/LOAD-TESTING.md](./observability/LOAD-TESTING.md) |
 
 ---
 
@@ -1290,7 +1350,7 @@ La seguridad de Quetxal TV se implementa en varias capas: autenticación con **J
 | Servicio | Lenguaje / Framework | Base de datos / Almacén | Justificación breve |
 |---|---|---|---|
 | api-gateway | NestJS 11 / TypeScript | (sin BD) | Único entrypoint REST; traduce REST a gRPC al resto de servicios. |
-| auth-service | NestJS 11 / TypeScript | PostgreSQL 15 | Datos relacionales de usuarios/perfiles; JWT + bcrypt para auth segura. |
+| auth-service | NestJS 11 / TypeScript | PostgreSQL 15 | Datos relacionales de usuarios/perfiles; JWT + bcrypt para auth segura; CronJob de purga de cuentas inactivas. |
 | subscription-service | NestJS 11 / TypeScript | PostgreSQL 15 | Planes y suscripciones; orquesta fx y notificaciones por gRPC. |
 | notification-service | NestJS 11 / TypeScript (pnpm) | PostgreSQL 15 | Envío de correos con nodemailer; pnpm para instalaciones rápidas. |
 | fx-service | NestJS 11 / TypeScript | Redis 7 | Cachea tasas de cambio externas con TTL + fallback; datos volátiles. |
@@ -1298,6 +1358,123 @@ La seguridad de Quetxal TV se implementa en varias capas: autenticación con **J
 | history-service | Go 1.22 | PostgreSQL 15 | Alta concurrencia y rendimiento; SQL crudo sin ORM. |
 | rating-service | Python | PostgreSQL 15 | Lógica de cálculo dinámico de calificaciones; ecosistema de datos. |
 | client | React 19 + Vite 7 / TypeScript | --- | SPA rápida con shadcn/ui, Radix, Tailwind 4 y framer-motion. |
+
+### 9.10 Aprovisionamiento de infraestructura: Terraform
+
+**¿Qué?**
+
+Toda la topología de Google Cloud Platform que soporta la plataforma —VPC, subredes, NAT, firewalls, instancias de base de datos externas, balanceadores y el clúster de GKE— se define como **Infrastructure as Code (IaC)** en archivos `.tf` versionados en `infra/terraform/`. La separación por dominio se hace en módulos (`network/`, `compute/`, `gke/`, `storage/`, `envs/`), con un backend remoto en GCS que guarda el `terraform.tfstate`.
+
+**¿Por qué Terraform?**
+
+- Es el estándar de facto para IaC declarativa en GCP, comparte estado a través del archivo `tfstate` y permite revertir cambios con un solo `terraform destroy`.
+- La principal alternativa (Pulumi) requiere mantener un lenguaje de programación completo (TypeScript/Python) en lugar de archivos HCL declarativos, lo que complica las revisiones y la auditoría.
+- Terraform entrega visibilidad inmediata del plan de cambios (`terraform plan`) antes de cualquier `apply`, característica invaluable cuando las decisiones de infraestructura deben revisarse antes de ejecutarse.
+- El versionado estricto de providers (constraint en `versions.tf`) previene que una actualización automática rompa un plan en producción.
+- La estructura modular coincide con el dominio de GCP, lo que mantiene un equipo trabajando en red sin tocar storage, y viceversa.
+
+**¿Para qué?**
+
+- Replicar exactamente la misma topología de nube en staging y producción.
+- Auditar quién cambió qué recurso y cuándo (cada `apply` queda en el histórico del bucket GCS).
+- Evitar el "snowflake infrastructure": ninguna VM existe sin pasar por código.
+- Permitir la destrucción total del entorno (`terraform destroy`) para demos o re-creaciones.
+
+> **Documentación detallada:** [docs/infra/TERRAFORM.md](./infra/TERRAFORM.md) con screenshots de cada recurso GCP levantado.
+
+### 9.11 Automatización de VMs: Ansible
+
+**¿Qué?**
+
+Una vez que Terraform levanta la topología de cómputo, **Ansible** aprovisiona el software dentro de las VMs: PostgreSQL, roles de base de datos, DDLs, add-ons de Kubernetes (`nginx-ingress`, `cert-manager`), y las herramientas base en VMs de desarrollo (Docker, gcloud, kubectl). Los playbooks viven en `infra/ansible/playbooks/` y los roles reutilizables en `infra/ansible/roles/` (common, docker, postgres_stack, db_init, gke_addons, backup).
+
+**¿Por qué Ansible y no Chef/Puppet/Salt?**
+
+- **Modelo agentless:** Ansible no instala un daemon en los nodos administrados, sólo necesita SSH y Python 3 (presentes en cualquier VM Linux moderna). Esto reduce drásticamente la superficie de ataque y simplifica el setup inicial.
+- **Sintaxis declarativa en YAML:** los playbooks son legibles como documentación, lo que encaja con la disciplina de IaC que el proyecto ya tiene en Terraform. Chef y Puppet requieren Ruby; Salt requiere aprender su DSL.
+- **Estructura de Roles estandarizada** (`tasks/`, `handlers/`, `templates/`, `files/`, `vars/`, `defaults/`, `meta/`) que permite reusar código entre playbooks sin escribir módulos de cero.
+- **Handlers** (`notify` + `handlers/main.yml`) que sólo ejecutan tareas cuando hay cambios (ej. reiniciar PostgreSQL sólo si `postgresql.conf` cambió).
+- **Idempotencia nativa:** ejecutar el mismo playbook dos veces produce el mismo estado, no un error.
+
+**¿Para qué?**
+
+- Aprovisionar las VMs de base de datos en minutos, repetible y sin intervención manual.
+- Cargar las DDLs de cada servicio tras cualquier reinicio de la base.
+- Reconfigurar roles de PostgreSQL cuando se añaden permisos.
+- Instalar los add-ons críticos del cluster GKE tras un upgrade.
+
+> **Documentación detallada:** [docs/infra/ANSIBLE.md](./infra/ANSIBLE.md) con logs de ejecución y screenshots de los recursos aprovisionados.
+
+### 9.12 Observabilidad de Logs: ELK Stack
+
+**¿Qué?**
+
+Quetxal TV despliega el **ELK Stack** (Elasticsearch + Logstash + Kibana) con un **Filebeat DaemonSet** que recolecta los logs de `stdout`/`stderr` de cada pod. El chart `deployment/kubernetes/charts/observability/` activa/desactiva todo el stack con `--set observability.enabled=true`. Para desarrollo local, `infra/observability/elk/docker-compose.elk.yml` levanta la misma arquitectura vía Docker Compose.
+
+**¿Por qué ELK y no Loki/Promtail o una solución comercial?**
+
+- Kibana ofrece **queries KQL y ES|QL** más expresivas que Promtail/Loki, lo que es crítico para la auditoría transaccional de credenciales (cambios de contraseña, intentos de login, registro de pagos).
+- Cada servicio emite **un documento JSON por línea** con un esquema compartido (`ts`, `level`, `msg`, `context`, `service`, `host`, `pid`) garantizado por el logger centralizado en `src/common/logger/`, lo que Kibana parsea sin reglas complicadas.
+- Elasticsearch soporta **agregaciones** y **visualizaciones** más potentes que la mayoría de alternativas, adecuado para auditoría con millones de eventos.
+- Es **self-hosted y open source**, lo que evita el costo por GB-ingested de Datadog o New Relic, especialmente relevante en un proyecto académico.
+- **Persistencia volátil** (`emptyDir` por defecto) en el chart Helm, intercambiable por `PersistentVolumeClaim` para producción.
+
+**¿Para qué?**
+
+- Buscar errores de login con un query como `service: "auth-service" AND level: "error"` y ver el stack trace parseado.
+- Auditar quién compró qué plan y cuándo, filtrado por `profile_id`, fecha o plan.
+- Visualizar el flujo de un usuario (registro → login → calificación) correlacionando `msg` entre servicios.
+- Cumplir el RNF-19 (auditoría de credenciales) con un visor de queries nativo.
+
+> **Documentación detallada:** [docs/observability/ELK.md](./observability/ELK.md).
+
+### 9.13 Observabilidad de Métricas: Prometheus + Grafana
+
+**¿Qué?**
+
+Quetxal TV despliega **Prometheus + Alertmanager + Grafana + node-exporter + kube-state-metrics** como subchart de Helm (`deployment/kubernetes/charts/monitoring/`). Cada servicio expone un endpoint `/metrics` con `prom-client` (Node), `prometheus_client` (Python) o `promhttp` (Go), y Prometheus los scrapea vía anotaciones de Kubernetes (`prometheus.io/scrape`, `prometheus.io/port`, `prometheus.io/path`).
+
+**¿Por qué Prometheus + Grafana?**
+
+- Prometheus es el **estándar de facto en monitorización basada en series temporales** sobre Kubernetes, con descubrimiento automático de pods y un lenguaje de queries (PromQL) maduro.
+- El modelo de **scraping activo (pull)** encaja con GKE, donde los pods son efímeros pero el endpoint `/metrics` siempre es alcanzable desde el mismo namespace.
+- **node-exporter** (DaemonSet) provee métricas de hardware del nodo (CPU, memoria, disco, red) con un solo binario.
+- **kube-state-metrics** traduce el estado de objetos Kubernetes (deployments, pods, HPA) a métricas Prometheus consultables.
+- Grafana es open source, soporta **datasources múltiples** (Prometheus + Elasticsearch/Loki) y permite **provisionar dashboards via ConfigMap**, lo que hace la configuración reproducible.
+- La alternativa comercial (Datadog, New Relic) entrega el 90% del valor al 10% del costo.
+
+**¿Para qué?**
+
+- Visualizar CPU, memoria, latencia HTTP y RPS por servicio en tableros interactivos.
+- Detectar pod crash loops automáticamente vía `kube_pod_container_status_restarts_total` y `CrashLoopBackOff`.
+- Alertar cuando el p95 de latencia HTTP supere el SLO del RNF-12/RNF-13.
+- Monitorear la salud de los nodos GKE con métricas de hardware en tiempo real (CPU por nodo, RAM, disco, throughput de red).
+- Visualizar la telemetría viva del cluster en tableros de Grafana accesibles vía Ingress con basic auth.
+
+> **Documentación detallada:** [docs/observability/PROMETHEUS.md](./observability/PROMETHEUS.md) con los dashboards provisionados.
+
+### 9.14 Pruebas de Carga Distribuida: Locust
+
+**¿Qué?**
+
+Quetxal TV incluye una suite de pruebas de carga con **Locust 2.32.6** definida en `tests/load/locustfile.py` que simula usuarios concurrentes ejecutando los flujos críticos (registro, login, navegación, calificación). El plan por defecto es **100 usuarios durante 3 minutos**, configurable vía Make o workflow de CI. La suite se ejecuta en cada release a través de `.github/workflows/load-test.yml` y produce reportes HTML + CSV.
+
+**¿Por qué Locust y no JMeter/k6/Gatling?**
+
+- **Basado en código Python real:** los flujos de usuario son clases (`QuetxalUser`) que heredan de `HttpUser`, no XML pesado ni DSL gráfico, lo que los hace versionables, revisables y ejecutables en CI.
+- **Escala de 1 a millones de usuarios** en una sola máquina, sin necesidad de slaves externos para el rango del proyecto.
+- **UI web opcional** (en `localhost:8089`) para debugging interactivo + modo headless para CI.
+- **k6** (JavaScript) y **Gatling** (Scala) son alternativas excelentes pero requieren herramientas extra al equipo.
+- **JMeter** requiere XML pesado y su dashboard no es open source.
+
+**¿Para qué?**
+
+- Validar los SLOs del RNF-12 (catálogo ≤ 3s) y RNF-13 (auth ≤ 2s) bajo carga representativa.
+- Detectar regresiones de performance entre releases (artifact `load-report-{env}.html`).
+- Identificar endpoints lentos antes de que lleguen a producción.
+- Probar el comportamiento del sistema ante eventos simultáneos (registro masivo, login concurrente).
+
+> **Documentación detallada:** [docs/observability/LOAD-TESTING.md](./observability/LOAD-TESTING.md) con el perfil de usuario, los resultados esperados y los artefactos generados.
 
 ---
 
@@ -1308,7 +1485,41 @@ La arquitectura de microservicios de Quetxal TV cumple con todos los principios 
 1. **Backend políglota:** Se utilizan TypeScript (6 servicios), Go (history-service) y Python (rating-service), comunicándose todos mediante gRPC y Protocol Buffers.
 2. **Comunicación desacoplada:** El API Gateway actúa como único punto de entrada (RNF-06), y toda comunicación interna es síncrona vía gRPC (RNF-04).
 3. **Seguridad multinivel:** JWT para propagación de identidad, cookies seguras (`HttpOnly`, `Secure`, `SameSite`) y auditoría automática de credenciales mediante triggers de base de datos (RNF-19).
-4. **Persistencia robusta:** 14 tablas, 10 triggers, 13 vistas y 18 funciones/procedimientos almacenados distribuidos en 6 bases de datos PostgreSQL independientes, con procedimientos para transacciones, vistas para consultas optimizadas, funciones para cálculos y triggers para auditoría (RNF-18).
+4. **Persistencia robusta:** 14 tablas, 10 triggers, 13 vistas y 19 funciones/procedimientos almacenados distribuidos en 6 bases de datos PostgreSQL independientes, con procedimientos para transacciones, vistas para consultas optimizadas, funciones para cálculos y triggers para auditoría (RNF-18).
 5. **Portabilidad:** Despliegue automatizado mediante Docker Compose, con entornos diferenciados para desarrollo local (`docker-compose.local.yml`) y cloud (`docker-compose.cloud.*.yml`) (RNF-22, RNF-23).
 6. **Tolerancia a fallos:** FX-Service implementa caché de 3 niveles (Redis + API externa + Redis backup) para garantizar disponibilidad incluso ante fallos de la API externa de divisas (RNF-17).
 7. **Trazabilidad:** El notification-service registra cada intento de envío con estado, y el auth-service audita todo cambio de credenciales, cumpliendo con los requisitos de observabilidad y cumplimiento.
+8. **Infraestructura como código:** Toda la topología de GCP se declara con Terraform y se aprovisiona con Ansible, replicable entre staging y producción.
+9. **Observabilidad operativa:** ELK centraliza logs transaccionales y de auditoría; Prometheus + Grafana monitorean hardware y red en tiempo real; Locust valida los SLOs bajo carga.
+
+---
+
+## 11. Documentación Complementaria
+
+Esta sección agrupa las guías detalladas de las herramientas de infraestructura y observabilidad mencionadas en la sección 8.1 y 8.2. Cada documento sigue el formato **marco teórico → configuración paso a paso → capturas de evidencia → justificación de la elección**.
+
+### 11.1 Infraestructura como código
+
+| Documento | Contenido | Capturas |
+|---|---|---|
+| [infra/terraform/README.md](../infra/terraform/README.md) | Aprovisionamiento declarativo de GCP (VPC, subredes, NAT, firewalls, GKE, bases externas, VMs, buckets). Marco teórico del `tfstate` y flujo `init → plan → apply`. Walkthrough completo con `init` / `plan` / `apply` y screenshots de cada recurso GCP levantado. | `imgs/00-gcloud-auth.png` → `imgs/11-gcp-buckets.png` |
+| [infra/ansible/README.md](../infra/ansible/README.md) | Automatización sin agentes vía SSH, estructura de Playbooks y Roles, ejecución de los 6 playbooks principales (bootstrap, db-stack, db-secure, verify, cluster-addons, ddl-verify). Logs de ejecución completos. | `imgs/01-ansible-ping.png` → `imgs/07-cert-manager.png` |
+
+### 11.2 Observabilidad
+
+| Documento | Contenido | Capturas |
+|---|---|---|
+| [infra/observability/README.md](../infra/observability/README.md) — **sección 1** | Arquitectura de recolección de logs (Filebeat → Logstash → Elasticsearch → Kibana). Pipeline de Logstash con JSON parse, enriquecimiento de Kubernetes, índice diario `quetxal-YYYY.MM.dd`. Capturas de Discover y dashboards en Kibana. | `imgs/kibana-01-discover-overview.png`, `kibana-02-transactional-logs.png`, `kibana-03-audit-logs.png`, `kibana-04-data-views.png` |
+| [infra/observability/README.md](../infra/observability/README.md) — **sección 2** | Modelo de series temporales y scraping activo. Endpoint `/metrics` por servicio (prom-client, prometheus_client, promhttp). Subcharts de Prometheus, Grafana, Alertmanager, node-exporter, kube-state-metrics. Reglas de alerta y dashboards provisionados. | `imgs/grafana-01-cluster-cpu.png` → `grafana-07-prometheus-targets.png` |
+| [docs/observability/LOAD-TESTING.md](./observability/LOAD-TESTING.md) | Teoría de pruebas de carga distribuida con Locust. Perfil de usuario QuetxalUser, plan por defecto 100 usuarios / 3 min, artefactos HTML y CSV. | (provistas por Locust en runtime) |
+
+### 11.3 Documentación operativa complementaria
+
+| Documento | Contenido |
+|---|---|
+| [docs/DEPLOY.md](./DEPLOY.md) | Guía paso a paso para levantar la plataforma en 3 VMs y en GKE. |
+| [docs/SECRETS.md](./SECRETS.md) | Inventario de secretos requeridos y cómo inyectarlos. |
+| [docs/STORAGE.md](./STORAGE.md) | Configuración de GCS/MinIO para contenido multimedia. |
+| [docs/flujo_y_bloques.md](./flujo_y_bloques.md) | Diagrama de bloques y flujo CI/CD. |
+| [docs/diagramas/](./diagramas/) | Vistas arquitectónicas 4+1 (escenarios, procesos, lógica, desarrollo, física). |
+| [docs/mockups/](./mockups/) | Mockups de interfaz del cliente React. |

@@ -13,13 +13,22 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     metadata:
       labels:
         app: rating-service
         component: backend
+      {{- with .Values.global.metrics }}
+      {{- if .enabled }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3005"
+        prometheus.io/path: {{ .path | default "/metrics" | quote }}
+        prometheus.io/scheme: {{ .scheme | default "http" | quote }}
+      {{- end }}
+      {{- end }}
     spec:
       securityContext:
         fsGroup: 1000
@@ -35,12 +44,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-rating-service-config
-          env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: quetxal-secrets
-                  key: db-password
+            - secretRef:
+                name: quetxal-rating-db-conn
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:

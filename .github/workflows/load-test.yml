@@ -1,0 +1,60 @@
+name: Load Test (Locust)
+
+on:
+  workflow_run:
+    workflows: ["CD Release"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    name: Locust prod (50 users, 2m)
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: self-hosted
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python venv
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip --version
+          echo "VIRTUAL_ENV=$GITHUB_WORKSPACE/.venv" >> $GITHUB_ENV
+
+      - name: Install Locust
+        working-directory: tests/load
+        run: .venv/bin/pip install -r requirements.txt
+
+      - name: Run load test
+        working-directory: tests/load
+        env:
+          LOAD_TEST_TARGET: https://quetxal.${{ secrets.INGRESS_STATIC_IP }}.nip.io
+        run: |
+          mkdir -p reports/load
+          .venv/bin/locust \
+            -f locustfile.py \
+            --host="https://quetxal.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
+            --headless \
+            -u 50 \
+            -r 10 \
+            --run-time 2m \
+            --html reports/load/load-report.html \
+            --csv reports/load/load \
+            --only-summary
+
+      - name: Upload load report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-report-prod
+          path: |
+            tests/load/reports/load/load-report.html
+            tests/load/reports/load/load_stats.csv
+            tests/load/reports/load/load_failures.csv
+            tests/load/reports/load/load_exceptions.csv
+            tests/load/reports/load/load_stats_history.csv
+          retention-days: 14

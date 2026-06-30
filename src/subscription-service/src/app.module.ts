@@ -4,6 +4,7 @@ import configuration from './config/configuration.js';
 import { DatabaseModule } from './database/database.module.js';
 import { SubscriptionModule } from './subscription/subscription.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MetricsModule } from './common/metrics/metrics.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { HealthModule } from './health/health.module.js';
     DatabaseModule,
     SubscriptionModule,
     HealthModule,
+    MetricsModule,
   ],
 })
 export class AppModule {}

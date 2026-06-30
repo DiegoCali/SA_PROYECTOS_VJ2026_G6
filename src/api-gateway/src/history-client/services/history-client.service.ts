@@ -66,17 +66,31 @@ export class HistoryClientService implements OnModuleInit {
   constructor(@Inject('HISTORY_SERVICE') private readonly client: ClientGrpc) {}
 
   onModuleInit() {
-    this.historyGrpc = this.client.getService<HistoryServiceGrpc>('HistoryService');
+    this.historyGrpc =
+      this.client.getService<HistoryServiceGrpc>('HistoryService');
   }
 
-  getPlaybackProgress(perfilId: string, contenidoId: string, episodioId?: string): Promise<PlaybackPoint> {
+  getPlaybackProgress(
+    perfilId: string,
+    contenidoId: string,
+    episodioId?: string,
+  ): Promise<PlaybackPoint> {
     return firstValueFrom(
-      this.historyGrpc.getPlaybackProgress({ perfil_id: perfilId, contenido_id: contenidoId, episodio_id: episodioId }),
+      this.historyGrpc.getPlaybackProgress({
+        perfil_id: perfilId,
+        contenido_id: contenidoId,
+        episodio_id: episodioId,
+      }),
     );
   }
 
-  listRecentHistory(perfilId: string, limit: number): Promise<ListRecentHistoryResponse> {
-    return firstValueFrom(this.historyGrpc.listRecentHistory({ perfil_id: perfilId, limit }));
+  listRecentHistory(
+    perfilId: string,
+    limit: number,
+  ): Promise<ListRecentHistoryResponse> {
+    return firstValueFrom(
+      this.historyGrpc.listRecentHistory({ perfil_id: perfilId, limit }),
+    );
   }
 
   saveProgress(
@@ -88,7 +102,14 @@ export class HistoryClientService implements OnModuleInit {
     episodioId?: string,
   ): Promise<SaveProgressResponse> {
     return firstValueFrom(
-      this.historyGrpc.saveProgress({ perfil_id: perfilId, contenido_id: contenidoId, episodio_id: episodioId, progreso_segundos: progresoSegundos, duracion_total_segundos: duracionTotalSegundos, completado }),
+      this.historyGrpc.saveProgress({
+        perfil_id: perfilId,
+        contenido_id: contenidoId,
+        episodio_id: episodioId,
+        progreso_segundos: progresoSegundos,
+        duracion_total_segundos: duracionTotalSegundos,
+        completado,
+      }),
     );
   }
 }

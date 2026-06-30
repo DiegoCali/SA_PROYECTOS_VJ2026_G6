@@ -28,8 +28,11 @@ deployment/kubernetes/
     rating-service/
     client/
     nginx-ingress/
-    postgresql/
 ```
+
+> Las bases de datos **ya no** se despliegan en este chart. Viven en la **db-vm** externa
+> (Terraform + Ansible). La sección "Por que StatefulSet para PostgreSQL" más abajo se conserva
+> como referencia histórica de la arquitectura previa.
 
 Cada microservicio stateless usa la misma estructura base:
 
@@ -397,7 +400,6 @@ Valores sensibles administrados:
 
 | Clave | Uso |
 |---|---|
-| `db-password` | Password de PostgreSQL. |
 | `jwt-secret` | Firma de tokens JWT. |
 | `smtp-user` | Usuario SMTP para correos. |
 | `smtp-password` | Password SMTP. |
@@ -429,7 +431,6 @@ metadata:
     app: quetxal-tv
 type: Opaque
 stringData:
-  db-password: "<DB_PASSWORD>"
   jwt-secret: "<JWT_SECRET>"
   smtp-user: "<SMTP_USER>"
   smtp-password: "<SMTP_PASSWORD>"
@@ -449,7 +450,7 @@ stringData:
 
 Cada microservicio con datos tiene su propia base PostgreSQL. La configuracion no sensible se coloca en `ConfigMap`, mientras que el password se obtiene desde `Secret`.
 
-Ejemplo para `auth-service`:
+Ejemplo para `auth-service` (el host apunta al contenedor Postgres de la db-vm, no a un Service de K8s):
 
 ```yaml
 apiVersion: v1
@@ -457,7 +458,7 @@ kind: ConfigMap
 metadata:
   name: quetxal-auth-service-config
 data:
-  DB_HOST: "auth-service-db"
+  DB_HOST: "auth-db"
   DB_PORT: "5432"
   DB_USER: "postgres"
   DB_NAME: "auth_service_db"
@@ -470,12 +471,8 @@ data:
 envFrom:
   - configMapRef:
       name: quetxal-auth-service-config
-env:
-  - name: DB_PASSWORD
-    valueFrom:
-      secretKeyRef:
-        name: quetxal-secrets
-        key: db-password
+  - secretRef:
+      name: quetxal-auth-db-conn
 ```
 
 Para servicios que usan `DATABASE_URL`, se mantiene el mismo principio: la cadena puede armarse en runtime usando variables no sensibles del `ConfigMap` y el password del `Secret`, o inyectarse desde un `Secret` completo sin escribir el valor real en el manifiesto.
@@ -609,8 +606,23 @@ spec:
 | `LoadBalancer` | Usado solo en `nginx-ingress` | Expone una unica entrada publica al sistema. |
 | `ConfigMap` | Configuracion no sensible | Permite cambiar hosts, puertos y flags sin reconstruir imagenes. |
 | `Secret` | Credenciales y strings sensibles | Evita hardcoding de passwords, JWT, SMTP y Cloud Storage. |
+| `CronJob` | Mantenimiento de `auth-service` | Ejecuta la purga programada de cuentas inactivas sin exponer endpoints. |
 | `HPA` | 2 a 3 replicas segun CPU | Escalamiento horizontal controlado en un cluster de 3 nodos. |
 | `PDB` | `minAvailable: 1` | Evita indisponibilidad total durante mantenimientos o evicciones. |
+
+### CronJob de depuracion de usuarios
+
+El manifiesto `deployment/kubernetes/charts/auth-service/templates/cronjob-cleanup.yaml` define un `CronJob` para auditar y purgar cuentas inactivas desde el dominio correcto: `auth-service`. El job reutiliza la imagen del servicio y ejecuta:
+
+```yaml
+command:
+  - node
+  - dist/maintenance/run-inactive-user-cleanup.js
+```
+
+La tarea se agenda con `*/5 * * * *` para facilitar la calificacion. Toma `DB_HOST`, `DB_PORT`, `DB_USER` y `DB_NAME` desde el `ConfigMap`, `DB_PASSWORD` desde `Secret`, y controla la politica con `AUTH_CLEANUP_INACTIVE_DAYS`, `AUTH_CLEANUP_BATCH_SIZE` y `AUTH_CLEANUP_DRY_RUN`. El script solo invoca la función `purgar_usuarios_inactivos`; la selección y eliminación viven dentro de PostgreSQL.
+
+La politica de concurrencia es `Forbid`, por lo que Kubernetes no inicia una segunda purga si la ejecucion anterior sigue activa.
 
 ## 8.10 Flujo de Red Resultante
 

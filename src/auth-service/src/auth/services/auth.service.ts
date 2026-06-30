@@ -129,7 +129,7 @@ export class AuthService {
   async listProfiles(token: string) {
     const session = await this.requireSession(token);
     const result = await this.db.query<ProfileRecord>(
-      `SELECT id, usuario_id, nombre_visible, url_avatar, nivel_madurez, create_at
+      `SELECT id, usuario_id, nombre_visible, url_avatar, nivel_madurez, pin_parental_hash, create_at
        FROM perfiles
        WHERE usuario_id = $1
        ORDER BY create_at ASC`,
@@ -161,7 +161,7 @@ export class AuthService {
     const result = await this.db.query<ProfileRecord>(
       `INSERT INTO perfiles (usuario_id, nombre_visible, url_avatar, nivel_madurez)
        VALUES ($1, $2, $3, $4)
-       RETURNING id, usuario_id, nombre_visible, url_avatar, nivel_madurez, create_at`,
+       RETURNING id, usuario_id, nombre_visible, url_avatar, nivel_madurez, pin_parental_hash, create_at`,
       [session.usuario_id, this.requireDisplayName(displayName), avatarUrl || null, maturityLevel || 'GENERAL'],
     );
 
@@ -178,11 +178,90 @@ export class AuthService {
            url_avatar = $2,
            nivel_madurez = $3
        WHERE id = $4 AND usuario_id = $5
-       RETURNING id, usuario_id, nombre_visible, url_avatar, nivel_madurez, create_at`,
+       RETURNING id, usuario_id, nombre_visible, url_avatar, nivel_madurez, pin_parental_hash, create_at`,
       [this.requireDisplayName(displayName), avatarUrl || null, maturityLevel || 'GENERAL', profileId, session.usuario_id],
     );
 
     return this.mapProfile(result.rows[0]);
+  }
+
+  async setProfileParentalPin(token: string, profileId: string, pin: string) {
+    const session = await this.requireSession(token);
+    await this.requireProfileOwnership(session.usuario_id, profileId);
+    this.requirePin(pin);
+
+    const pinHash = await bcrypt.hash(pin, 12);
+    await this.db.query(
+      `UPDATE perfiles
+       SET pin_parental_hash = $1
+       WHERE id = $2 AND usuario_id = $3`,
+      [pinHash, profileId, session.usuario_id],
+    );
+
+    return { success: true, errorMessage: '' };
+  }
+
+  async clearProfileParentalPin(token: string, profileId: string) {
+    const session = await this.requireSession(token);
+    await this.requireProfileOwnership(session.usuario_id, profileId);
+    await this.db.query(
+      `UPDATE perfiles
+       SET pin_parental_hash = NULL
+       WHERE id = $1 AND usuario_id = $2`,
+      [profileId, session.usuario_id],
+    );
+
+    return { success: true, errorMessage: '' };
+  }
+
+  async checkParentalAccess(token: string, contentRating: string, pin = '') {
+    const session = await this.requireSession(token);
+    if (!session.active_profile_id) {
+      throw new Error('Selecciona un perfil antes de reproducir contenido');
+    }
+
+    const result = await this.db.query<ProfileRecord>(
+      `SELECT id, usuario_id, nombre_visible, url_avatar, nivel_madurez, pin_parental_hash, create_at
+       FROM perfiles
+       WHERE id = $1 AND usuario_id = $2`,
+      [session.active_profile_id, session.usuario_id],
+    );
+
+    const profile = result.rows[0];
+    if (!profile) {
+      throw new Error('El perfil activo no pertenece a la cuenta autenticada');
+    }
+
+    if (!this.requiresParentalPin(profile.nivel_madurez, contentRating)) {
+      return { success: true, allowed: true, requiresPin: false, errorMessage: '' };
+    }
+
+    if (!profile.pin_parental_hash) {
+      return {
+        success: true,
+        allowed: false,
+        requiresPin: true,
+        errorMessage: 'Configura un PIN parental para reproducir este contenido',
+      };
+    }
+
+    if (!pin) {
+      return {
+        success: true,
+        allowed: false,
+        requiresPin: true,
+        errorMessage: 'PIN parental requerido',
+      };
+    }
+
+    this.requirePin(pin);
+    const pinOk = await bcrypt.compare(pin, profile.pin_parental_hash);
+    return {
+      success: true,
+      allowed: pinOk,
+      requiresPin: !pinOk,
+      errorMessage: pinOk ? '' : 'PIN parental incorrecto',
+    };
   }
 
   async deleteProfile(token: string, profileId: string) {
@@ -409,6 +488,7 @@ export class AuthService {
       displayName: profile.nombre_visible,
       avatarUrl: profile.url_avatar || '',
       maturityLevel: profile.nivel_madurez,
+      hasParentalPin: Boolean(profile.pin_parental_hash),
       createdAt: new Date(profile.create_at).getTime(),
     };
   }
@@ -427,6 +507,37 @@ export class AuthService {
       throw new Error('El nombre visible del perfil es requerido');
     }
     return displayName.trim();
+  }
+
+  private requirePin(pin: string): void {
+    if (!/^\d{4}$/.test(pin || '')) {
+      throw new Error('El PIN parental debe contener exactamente 4 dígitos');
+    }
+  }
+
+  private requiresParentalPin(profileMaturity: string, contentRating: string): boolean {
+    if ((profileMaturity || '').toUpperCase() !== 'ADOLESCENTE') {
+      return false;
+    }
+
+    return this.ratingLevel(contentRating) >= this.ratingLevel('PG-13');
+  }
+
+  private ratingLevel(value: string): number {
+    const normalized = (value || '').trim().toUpperCase();
+    if (['G', 'GENERAL', 'APTA PARA TODO PUBLICO', 'APTA PARA TODO PÚBLICO', 'TODO PUBLICO', 'TODO PÚBLICO'].includes(normalized)) {
+      return 0;
+    }
+    if (normalized === 'PG') {
+      return 1;
+    }
+    if (['PG-13', '13+'].includes(normalized)) {
+      return 2;
+    }
+    if (['R', '16+', '18+', 'ADULTO'].includes(normalized)) {
+      return 3;
+    }
+    return 3;
   }
 
   private hashTokenSeed(seed: string): string {

@@ -1,0 +1,470 @@
+services:
+  client:
+    image: ${IMAGE_REPOSITORY}/client:${IMAGE_TAG}
+    container_name: quetxal-client
+    ports:
+      - "80:80"
+    environment:
+      - API_GATEWAY_UPSTREAM=http://api-gateway:3000
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+  api-gateway:
+    image: ${IMAGE_REPOSITORY}/api-gateway:${IMAGE_TAG}
+    container_name: quetxal-api-gateway
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../../src/api-gateway/.env.example
+    environment:
+      - AUTH_SERVICE_HOST=auth-service
+      - AUTH_SERVICE_PORT=50051
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
+      - RATING_SERVICE_HOST=rating-service
+      - RATING_SERVICE_PORT=50055
+      - FX_SERVICE_HOST=fx-service
+      - FX_SERVICE_PORT=50056
+      - WATCH_PARTY_SERVICE_HOST=watch-party-service
+      - WATCH_PARTY_SERVICE_PORT=50058
+      - RECOMMENDATION_SERVICE_HOST=recommendation-service
+      - RECOMMENDATION_SERVICE_PORT=50059
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50054
+      - HTTP_PORT=3000
+      - SESSION_COOKIE_NAME=qtv_session
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
+      - STORAGE_ENDPOINT=http://minio:9000
+      - STORAGE_REGION=us-east-1
+      - STORAGE_ACCESS_KEY=minioadmin
+      - STORAGE_SECRET_KEY=minioadmin
+      - STORAGE_BUCKET=quetxal-media
+      - STORAGE_PUBLIC_BASE_URL=http://localhost:9000/quetxal-media
+      - STORAGE_FORCE_PATH_STYLE=true
+    depends_on:
+      - auth-service
+      - subscription-service
+      - rating-service
+      - catalog-service
+      - history-service
+      - watch-party-service
+      - recommendation-service
+      - minio
+    restart: unless-stopped
+
+  auth-service:
+    image: ${IMAGE_REPOSITORY}/auth-service:${IMAGE_TAG}
+    container_name: quetxal-auth-service
+    env_file: ../../src/auth-service/.env.example
+    environment:
+      - DB_HOST=auth-service-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=auth_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50051
+      - HTTP_PORT=3000
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRES_SECONDS=86400
+      - JWT_ISSUER=quetxal-auth-service
+      - JWT_AUDIENCE=quetxal-services
+      - SESSION_COOKIE_NAME=qtv_session
+      - SESSION_COOKIE_SECURE=false
+      - SESSION_COOKIE_SAMESITE=Lax
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50054
+      - NOTIFICATION_SERVICE_ENABLED=true
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
+      - SUBSCRIPTION_SERVICE_ENABLED=true
+      - ENV=production
+    depends_on:
+      auth-service-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  auth-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-auth-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: auth_service_db
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+      - ../../src/auth-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  subscription-service:
+    image: ${IMAGE_REPOSITORY}/subscription-service:${IMAGE_TAG}
+    container_name: quetxal-subscription-service
+    env_file: ../../src/subscription-service/.env.example
+    environment:
+      - DB_HOST=subscription-service-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=subscription_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50052
+      - HTTP_PORT=3002
+      - NODE_ENV=production
+      - FX_SERVICE_HOST=fx-service
+      - FX_SERVICE_PORT=50056
+      - FX_SERVICE_ENABLED=true
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50054
+      - NOTIFICATION_SERVICE_ENABLED=true
+    depends_on:
+      subscription-service-db:
+        condition: service_healthy
+      fx-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    restart: unless-stopped
+
+  subscription-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-subscription-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: subscription_service_db
+    volumes:
+      - subscription_db_data:/var/lib/postgresql/data
+      - ../../src/subscription-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  catalog-service:
+    image: ${IMAGE_REPOSITORY}/catalog-service:${IMAGE_TAG}
+    container_name: quetxal-catalog-service
+    env_file: ../../src/catalog-service/.env.example
+    environment:
+      - DB_HOST=catalog-service-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=catalog_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50053
+      - HTTP_PORT=3003
+    depends_on:
+      catalog-service-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  catalog-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-catalog-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: catalog_service_db
+    volumes:
+      - catalog_db_data:/var/lib/postgresql/data
+      - ../../src/catalog-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  rating-service:
+    image: ${IMAGE_REPOSITORY}/rating-service:${IMAGE_TAG}
+    container_name: quetxal-rating-service
+    env_file: ../../src/rating-service/.env.example
+    environment:
+      - DB_HOST=rating-service-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=rating_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50055
+      - HTTP_PORT=3005
+      - PORT=50055
+      - ENV=production
+    depends_on:
+      rating-service-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rating-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-rating-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: rating_service_db
+    volumes:
+      - rating_db_data:/var/lib/postgresql/data
+      - ../../src/rating-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  fx-service:
+    image: ${IMAGE_REPOSITORY}/fx-service:${IMAGE_TAG}
+    container_name: quetxal-fx-service
+    env_file: ../../src/fx-service/.env.example
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50056
+      - HTTP_PORT=3001
+      - FX_API_BASE_URL=https://open.er-api.com/v6/latest
+      - FX_API_TIMEOUT=10000
+      - CACHE_TTL=360
+      - FALLBACK_TTL=86400
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  history-service:
+    image: ${IMAGE_REPOSITORY}/history-service:${IMAGE_TAG}
+    container_name: quetxal-history-service
+    env_file: ../../src/history-service/.env.example
+    environment:
+      - DATABASE_URL=postgres://postgres:${DB_PASSWORD}@history-service-db:5432/history_service_db?sslmode=disable
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50057
+      - HTTP_PORT=3007
+      - CATALOG_ADDR=catalog-service:50053
+    depends_on:
+      history-service-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  history-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-history-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: history_service_db
+    volumes:
+      - history_db_data:/var/lib/postgresql/data
+      - ../../src/history-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  notification-service:
+    image: ${IMAGE_REPOSITORY}/notification-service:${IMAGE_TAG}
+    container_name: quetxal-notification-service
+    env_file: ../../src/notification-service/.env.example
+    environment:
+      - DB_HOST=notification-service-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=notification_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50054
+      - HTTP_PORT=3004
+      - AUTH_SERVICE_HOST=auth-service
+      - AUTH_SERVICE_PORT=50051
+      - AUTH_SERVICE_ENABLED=true
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_SECURE=false
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_USER}
+      - SMTP_CONNECTION_TIMEOUT=10000
+      - SMTP_GREETING_TIMEOUT=10000
+      - SMTP_SOCKET_TIMEOUT=15000
+    depends_on:
+      notification-service-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notification-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-notification-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: notification_service_db
+    volumes:
+      - notification_db_data:/var/lib/postgresql/data
+      - ../../src/notification-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  watch-party-service:
+    image: ${IMAGE_REPOSITORY}/watch-party-service:${IMAGE_TAG}
+    container_name: quetxal-watch-party-service
+    env_file: ../../src/watch-party-service/.env.example
+    environment:
+      - REDIS_HOST=watch-party-redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50058
+      - HTTP_PORT=3005
+      - SUBSCRIPTION_SERVICE_HOST=subscription-service
+      - SUBSCRIPTION_SERVICE_PORT=50052
+      - SUBSCRIPTION_SERVICE_ENABLED=true
+    depends_on:
+      watch-party-redis:
+        condition: service_healthy
+      subscription-service:
+        condition: service_started
+    restart: unless-stopped
+
+  recommendation-service:
+    image: ${IMAGE_REPOSITORY}/recommendation-service:${IMAGE_TAG}
+    container_name: quetxal-recommendation-service
+    env_file: ../../src/recommendation-service/.env.example
+    environment:
+      - DB_HOST=recommendation-service-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=recommendation_service_db
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50059
+      - HTTP_PORT=3008
+      - HISTORY_SERVICE_HOST=history-service
+      - HISTORY_SERVICE_PORT=50057
+      - RATING_SERVICE_HOST=rating-service
+      - RATING_SERVICE_PORT=50055
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50053
+    depends_on:
+      recommendation-service-db:
+        condition: service_healthy
+      history-service:
+        condition: service_started
+      rating-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+    restart: unless-stopped
+
+  recommendation-service-db:
+    image: postgres:15-alpine
+    container_name: quetxal-recommendation-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: recommendation_service_db
+    volumes:
+      - recommendation_db_data:/var/lib/postgresql/data
+      - ../../src/recommendation-service/ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  watch-party-redis:
+    image: redis:7-alpine
+    container_name: quetxal-watch-party-redis
+    volumes:
+      - watch_party_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: quetxal-fx-redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio
+    container_name: quetxal-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  minio-setup:
+    image: minio/mc
+    container_name: quetxal-minio-setup
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin; do echo 'waiting minio...'; sleep 2; done;
+      mc mb -p local/quetxal-media || true;
+      mc anonymous set download local/quetxal-media;
+      echo 'bucket quetxal-media ready';
+      exit 0;"
+    restart: "no"
+
+volumes:
+  auth_db_data:
+  subscription_db_data:
+  catalog_db_data:
+  rating_db_data:
+  history_db_data:
+  notification_db_data:
+  recommendation_db_data:
+  redis_data:
+  watch_party_redis_data:
+  minio_data:

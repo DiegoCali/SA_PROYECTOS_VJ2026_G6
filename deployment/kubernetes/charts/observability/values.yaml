@@ -1,0 +1,81 @@
+global:
+  namespace: observability
+  imageRegistry: docker.elastic.co
+
+elasticsearch:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: docker.elastic.co/elasticsearch/elasticsearch
+    tag: "8.13.4"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 9200
+  env:
+    discovery.type: single-node
+    xpack.security.enabled: "false"
+    ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+kibana:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: docker.elastic.co/kibana/kibana
+    tag: "8.13.4"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5601
+  env:
+    ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  ingress:
+    enabled: true
+    host: ""
+
+logstash:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: docker.elastic.co/logstash/logstash
+    tag: "8.13.4"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5044
+    beatsPort: 5044
+  env:
+    LS_JAVA_OPTS: "-Xms256m -Xmx256m"
+    ELASTICSEARCH_HOST: elasticsearch
+    ELASTICSEARCH_PORT: "9200"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+filebeat:
+  enabled: true
+  image:
+    repository: docker.elastic.co/beats/filebeat
+    tag: "8.13.4"
+    pullPolicy: IfNotPresent
+  config:
+    logstashHost: logstash
+    logstashPort: 5044

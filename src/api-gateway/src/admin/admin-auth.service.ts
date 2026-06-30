@@ -13,11 +13,17 @@ export class AdminAuthService {
     const session = await this.authClientService.validateToken(token);
 
     if (!session.isValid) {
-      throw new HttpException('Token inválido o expirado', HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        'Token inválido o expirado',
+        HttpStatus.UNAUTHORIZED,
+      );
     }
 
     if (session.rol !== 'ADMIN') {
-      throw new HttpException('Acceso denegado: se requiere rol de administrador', HttpStatus.FORBIDDEN);
+      throw new HttpException(
+        'Acceso denegado: se requiere rol de administrador',
+        HttpStatus.FORBIDDEN,
+      );
     }
 
     return { sub: session.userId, rol: session.rol };
@@ -32,7 +38,10 @@ export class AdminAuthService {
     const cookies = this.parseCookies(request.headers.cookie || '');
     const cookieToken = cookies[SESSION_COOKIE_NAME];
     if (!cookieToken) {
-      throw new HttpException('Se requiere token de sesión', HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        'Se requiere token de sesión',
+        HttpStatus.UNAUTHORIZED,
+      );
     }
 
     return cookieToken;
@@ -57,7 +66,9 @@ export class AdminAuthService {
           return cookies;
         }
         const key = entry.slice(0, separatorIndex).trim();
-        const value = decodeURIComponent(entry.slice(separatorIndex + 1).trim());
+        const value = decodeURIComponent(
+          entry.slice(separatorIndex + 1).trim(),
+        );
         cookies[key] = value;
         return cookies;
       }, {});

@@ -15,7 +15,8 @@ import type { Request } from 'express';
 import { AdminAuthService } from './admin-auth.service';
 import { StorageService, type MediaKind } from './storage/storage.service';
 
-const MAX_UPLOAD_BYTES = Number(process.env.STORAGE_MAX_UPLOAD_BYTES) || 600 * 1024 * 1024;
+const MAX_UPLOAD_BYTES =
+  Number(process.env.STORAGE_MAX_UPLOAD_BYTES) || 600 * 1024 * 1024;
 const VALID_KINDS: MediaKind[] = ['poster', 'backdrop', 'video'];
 
 @Controller('admin')
@@ -41,7 +42,10 @@ export class UploadController {
     await this.adminAuthService.requireAdmin(request, authorization);
 
     if (!file) {
-      throw new HttpException('No se recibió ningún archivo', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'No se recibió ningún archivo',
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     if (!VALID_KINDS.includes(kind as MediaKind)) {

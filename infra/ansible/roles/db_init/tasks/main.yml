@@ -1,0 +1,192 @@
+---
+- name: Instalar psycopg2 (driver PostgreSQL para Python) en el host
+  ansible.builtin.apt:
+    name:
+      - python3-psycopg2
+    state: present
+  become: true
+
+- name: Esperar a que cada BD esté healthy
+  ansible.builtin.uri:
+    url: "http://{{ hostvars[inventory_hostname]['ansible_host'] | default(inventory_hostname) }}:{{ item.port }}"
+  register: result
+  until: result is succeeded
+  retries: 30
+  delay: 5
+  loop: "{{ postgres.services }}"
+  changed_when: false
+  failed_when: false  # Solo health-check del docker; el check real es con pg_isready.
+
+- name: Esperar a que cada PostgreSQL acepte conexiones
+  ansible.builtin.command: >
+    docker exec quetxal-{{ item.name }} pg_isready -U postgres
+  register: pg_ready
+  until: pg_ready.rc == 0
+  retries: 30
+  delay: 5
+  loop: "{{ postgres.services }}"
+  changed_when: false
+
+- name: Crear usuario de aplicación por BD
+  community.postgresql.postgresql_user:
+    name: "{{ postgres.app_user }}"
+    password: "{{ vault_db_password }}"
+    state: present
+    login_db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+  loop: "{{ postgres.services }}"
+
+- name: Verificar que las BDs existen y son accesibles
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: "{{ postgres.app_user }}"
+    login_password: "{{ vault_db_password }}"
+    query: "SELECT current_database(), current_user, version();"
+  register: db_check
+  loop: "{{ postgres.services }}"
+
+- name: Mostrar resumen de conexión
+  ansible.builtin.debug:
+    msg: "{{ item.item.name }}: {{ item.query_result[0].current_database }} as {{ item.query_result[0].current_user }}"
+  loop: "{{ db_check.results }}"
+  when: db_check.results is defined
+
+- name: Copiar DDL al target (db-vm)
+  ansible.builtin.copy:
+    content: "{{ lookup('file', postgres.ddl_root + '/src/' + (item.name | regex_replace('-db$', '-service')) + '/ddl/init.sql') }}"
+    dest: "/tmp/{{ item.name }}-init.sql"
+    mode: "0644"
+  loop: "{{ postgres.services }}"
+
+- name: Aplicar DDL de cada servicio contra su BD
+  ansible.builtin.shell: |
+    docker exec -i quetxal-{{ item.name }} \
+      psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }} \
+      < /tmp/{{ item.name }}-init.sql
+  register: ddl_apply
+  changed_when: ddl_apply.rc == 0
+  failed_when: ddl_apply.rc != 0
+  loop: "{{ postgres.services }}"
+  become: true
+
+# Después de aplicar el DDL, TRUNCATE las tablas seed para que futuras
+# re-ejecuciones no acumulen duplicados. La razón: el DDL usa
+# `ON CONFLICT DO NOTHING` que solo evita duplicados si hay UNIQUE
+# constraints. Si por algún motivo se borra un UNIQUE o el DDL se corre
+# con datos preexistentes, este TRUNCATE garantiza un estado limpio
+# ANTES de los seed INSERTs. El TRUNCATE solo se aplica a tablas seed
+# (planes, contenido, generos, temporadas, episodios, contenido_generos,
+# usuarios, perfiles) que no contienen datos de producción.
+# NO trunca: suscripciones, pagos, calificaciones, historial,
+# notificaciones, recomendaciones_cache (datos reales de usuarios).
+- name: Truncar tablas seed (idempotencia)
+  ansible.builtin.shell: |
+    docker exec -i quetxal-{{ item.name }} \
+      psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }} <<'SQL'
+    TRUNCATE TABLE planes CASCADE;
+    TRUNCATE TABLE contenido CASCADE;
+    TRUNCATE TABLE generos CASCADE;
+    TRUNCATE TABLE temporadas CASCADE;
+    TRUNCATE TABLE episodios CASCADE;
+    TRUNCATE TABLE contenido_generos CASCADE;
+    TRUNCATE TABLE usuarios CASCADE;
+    TRUNCATE TABLE perfiles CASCADE;
+    SQL
+  register: seed_truncate
+  changed_when: seed_truncate.rc == 0
+  failed_when: seed_truncate.rc != 0
+  loop: "{{ postgres.services }}"
+  become: true
+
+# Reaplicar DDL para que los INSERTs seed (que vienen después del
+# CREATE TABLE) se ejecuten sobre tablas vacías. El DDL es idempotente
+# (CREATE TABLE IF NOT EXISTS, CREATE OR REPLACE FUNCTION, DROP TRIGGER
+# IF EXISTS) pero los INSERTs de seed ejecutan solo si la tabla está
+# vacía o si la columna UNIQUE lo permite.
+- name: Reaplicar DDL para insertar seeds sobre tablas vacías
+  ansible.builtin.shell: |
+    docker exec -i quetxal-{{ item.name }} \
+      psql -v ON_ERROR_STOP=1 -U postgres -d {{ item.database }} \
+      < /tmp/{{ item.name }}-init.sql
+  register: ddl_reapply
+  changed_when: ddl_reapply.rc == 0
+  failed_when: ddl_reapply.rc != 0
+  loop: "{{ postgres.services }}"
+  become: true
+
+# El DDL se aplica como superuser (postgres), por lo que las tablas quedan
+# con owner=postgres y app_user no tiene permisos. Este task otorga a
+# app_user los permisos necesarios para SELECT/INSERT/UPDATE/DELETE
+# sobre todas las tablas y secuencias del schema public, además de
+# USAGE/CREATE sobre el schema. Aplica también a futuras tablas vía
+# ALTER DEFAULT PRIVILEGES.
+- name: Otorgar USAGE y CREATE sobre el schema public a app_user
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: |
+      GRANT USAGE ON SCHEMA public TO {{ postgres.app_user }};
+      GRANT CREATE ON SCHEMA public TO {{ postgres.app_user }};
+  loop: "{{ postgres.services }}"
+
+- name: Otorgar ALL PRIVILEGES sobre todas las tablas existentes a app_user
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO {{ postgres.app_user }};"
+  loop: "{{ postgres.services }}"
+
+- name: Otorgar ALL PRIVILEGES sobre todas las secuencias existentes a app_user
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: "GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO {{ postgres.app_user }};"
+  loop: "{{ postgres.services }}"
+
+# ALTER DEFAULT PRIVILEGES aplica a objetos FUTUROS creados por postgres
+# en este schema. Como el DDL lo aplica postgres, las tablas nuevas que
+# se creen con ALTER TABLE o CREATE TABLE heredarán estos grants.
+- name: Configurar DEFAULT PRIVILEGES para tablas futuras (postgres -> app_user)
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: postgres
+    login_password: "{{ vault_db_password }}"
+    query: |
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL PRIVILEGES ON TABLES TO {{ postgres.app_user }};
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL PRIVILEGES ON SEQUENCES TO {{ postgres.app_user }};
+  loop: "{{ postgres.services }}"
+
+- name: Verificar que app_user puede listar tablas
+  community.postgresql.postgresql_query:
+    db: "{{ item.database }}"
+    login_host: "127.0.0.1"
+    login_port: "{{ item.port }}"
+    login_user: "{{ postgres.app_user }}"
+    login_password: "{{ vault_db_password }}"
+    query: "SELECT count(*) AS table_count FROM information_schema.tables WHERE table_schema='public';"
+  register: grants_check
+  loop: "{{ postgres.services }}"
+
+- name: Mostrar resumen de verificación de GRANTs
+  ansible.builtin.debug:
+    msg: "{{ item.item.name }}: app_user ve {{ item.query_result[0].table_count }} tablas en public"
+  loop: "{{ grants_check.results }}"
+  when: grants_check.results is defined

@@ -3,18 +3,13 @@ name: CI
 on:
   push:
     branches: [develop]
-  pull_request:
-    branches: [main]
 
 permissions:
   contents: read
-  id-token: write
 
 env:
-  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  GAR_LOCATION: us-central1
-  GAR_REPOSITORY: quetxal
   IMAGE_TAG: ${{ github.sha }}
+  COVERAGE_THRESHOLD: 75
 
 jobs:
   test-node:
@@ -25,10 +20,12 @@ jobs:
       matrix:
         service:
           - api-gateway
+          - auth-service
           - catalog-service
           - fx-service
           - notification-service
           - subscription-service
+          - watch-party-service
     steps:
       - uses: actions/checkout@v4
 
@@ -44,7 +41,7 @@ jobs:
         working-directory: src/${{ matrix.service }}
         run: npm ci
 
-      - name: Run tests with coverage
+      - name: Run tests with coverage (gate >=${{ env.COVERAGE_THRESHOLD }}%)
         working-directory: src/${{ matrix.service }}
         run: npm test -- --coverage --passWithNoTests
 
@@ -57,8 +54,14 @@ jobs:
           retention-days: 5
 
   test-python:
-    name: Test rating-service
+    name: Test ${{ matrix.service }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - rating-service
+          - recommendation-service
     steps:
       - uses: actions/checkout@v4
 
@@ -67,26 +70,29 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        working-directory: src/rating-service
+        working-directory: src/${{ matrix.service }}
         run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-cov
 
-      - name: Run tests with coverage
-        working-directory: src/rating-service
-        run: python -m pytest --cov=. --cov-report=term-missing -v tests/
+      - name: Run tests with coverage (gate >=${{ env.COVERAGE_THRESHOLD }}%)
+        working-directory: src/${{ matrix.service }}
+        run: python -m pytest --cov=app --cov-fail-under=${{ env.COVERAGE_THRESHOLD }} --cov-report=term-missing --cov-report=lcov:coverage/lcov.info --cov-report=html:htmlcov --cov-report=xml:coverage.xml -v tests/
 
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-rating-service
-          path: src/rating-service/htmlcov/
+          name: coverage-${{ matrix.service }}
+          path: src/${{ matrix.service }}/htmlcov/
           retention-days: 5
 
   test-go:
     name: Test history-service
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/history-service
     steps:
       - uses: actions/checkout@v4
 
@@ -94,9 +100,30 @@ jobs:
         with:
           go-version: '1.22'
 
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-${{ hashFiles('src/history-service/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Download Go modules
+        run: go mod download
+
       - name: Run tests with coverage
-        working-directory: src/history-service
-        run: go test -coverprofile=coverage.out -v ./...
+        run: |
+          go test -coverprofile=coverage.out -covermode=atomic \
+            -coverpkg=./internal/config/...,./internal/repository/...,./internal/server/...,./internal/service/... \
+            ./internal/...
+
+      - name: Coverage gate
+        uses: vladopajic/go-test-coverage@v2
+        with:
+          config: src/history-service/.testcoverage.yml
+          profile: src/history-service/coverage.out
 
       - name: Upload coverage
         if: always()
@@ -106,10 +133,30 @@ jobs:
           path: src/history-service/coverage.out
           retention-days: 5
 
+  coverage-summary:
+    name: Coverage summary
+    needs: [test-node, test-python, test-go]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide overall result
+        env:
+          NODE_RESULT: ${{ needs.test-node.result }}
+          PYTHON_RESULT: ${{ needs.test-python.result }}
+          GO_RESULT: ${{ needs.test-go.result }}
+          COVERAGE_THRESHOLD: ${{ env.COVERAGE_THRESHOLD }}
+        run: |
+          echo "All coverage-gated jobs must succeed to pass the pipeline."
+          if [ "${NODE_RESULT}" != "success" ] \
+            || [ "${PYTHON_RESULT}" != "success" ] \
+            || [ "${GO_RESULT}" != "success" ]; then
+            echo "::error::One or more test jobs failed (including coverage threshold)."; exit 1
+          fi
+          echo "OK - all services meet the ${COVERAGE_THRESHOLD}% coverage gate."
+
   build-push:
     name: Build & Push ${{ matrix.service }}
-    needs: [test-node, test-python, test-go]
-    if: github.event_name == 'push'
+    needs: [coverage-summary]
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -122,22 +169,20 @@ jobs:
           - history-service
           - notification-service
           - rating-service
+          - watch-party-service
+          - recommendation-service
           - client
     steps:
       - uses: actions/checkout@v4
 
-      - name: Auth GCP WIF
-        uses: google-github-actions/auth@v2
+      - name: Login to DockerHub
+        uses: docker/login-action@v3
         with:
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Setup gcloud
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Configure Docker
-        run: |
-          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Build and push
         uses: docker/build-push-action@v5
@@ -145,144 +190,105 @@ jobs:
           context: .
           file: src/${{ matrix.service }}/Dockerfile
           push: true
-          tags: us-central1-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
+          tags: |
+            docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
+            docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}:develop
 
-  deploy-staging:
-    name: Deploy Staging
-    needs: build-push
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    runs-on: ubuntu-latest
-    env:
-      IMAGE_REPOSITORY: us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/quetxal
+  deploy-local:
+    name: Deploy to self-hosted runner
+    needs: [coverage-summary, build-push]
+    runs-on: self-hosted
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy VM3 (Data)
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            mkdir -p ~/quetxal/data/ddl
-            printf 'DB_USER=postgres\nDB_PASSWORD=%s\n' '${{ secrets.DB_PASSWORD }}' > ~/quetxal/data/.env
+      - name: Write .env
+        working-directory: deployment/local
+        run: |
+          # Heredoc con expansión de secrets de GitHub Actions. Solo se
+          # incluyen los secrets que docker-compose.yml efectivamente
+          # consume (vía sustitución ${...}). Los demás se exportan
+          # como GH_ACTION_* para mantener el paralelismo con cd-release
+          # y permitir que cualquier compose futuro los use sin tocar
+          # este workflow.
+          cat > .env <<EOF
+          IMAGE_REPOSITORY=docker.io/${{ secrets.DOCKERHUB_USERNAME }}
+          IMAGE_TAG=${{ env.IMAGE_TAG }}
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          SMTP_USER=${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
+          EOF
+          echo "Wrote .env with $(wc -l < .env) lines"
 
-      - name: Upload compose VM3
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm3-data/docker-compose.yml
-          target: /home/diego-cali/quetxal/data/
-          strip_components: 3
-          debug: true
+      - name: Pull images
+        working-directory: deployment/local
+        run: docker compose pull
 
-      - name: Upload DDL scripts VM3
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm3-data/ddl/
-          target: /home/diego-cali/quetxal/data/ddl/
-          strip_components: 4
-          debug: true
+      - name: Up stack
+        working-directory: deployment/local
+        run: docker compose up -d
 
-      - name: Pull and restart VM3
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM3_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            cd ~/quetxal/data
-            docker compose pull
-            docker compose up -d
-            sleep 10
-            docker compose ps
+      - name: Wait for services to be healthy
+        working-directory: deployment/local
+        run: |
+          # Espera hasta 3 minutos a que los healthchecks de docker
+          # pasen. Si Docker Compose no se levanta en 3 min, aborta.
+          timeout 180s bash -c '
+            until docker compose ps --format json 2>/dev/null | \
+                  jq -e ".[] | select(.Health==\"healthy\")" >/dev/null 2>&1; do
+              sleep 5
+            done
+          ' || echo "WARN: some services may not be healthy yet, continuin"
 
-      - name: Deploy VM2 (Business)
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM2_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            mkdir -p ~/quetxal/business
-            printf 'IMAGE_REPOSITORY=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nDB_PASSWORD=%s\nJWT_SECRET=%s\nSMTP_USER=%s\nSMTP_PASSWORD=%s\n' \
-              '${{ env.IMAGE_REPOSITORY }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' \
-              '${{ secrets.DB_PASSWORD }}' '${{ secrets.JWT_SECRET }}' '${{ secrets.SMTP_USER }}' '${{ secrets.SMTP_PASSWORD }}' \
-              > ~/quetxal/business/.env
-
-      - name: Upload compose VM2
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM2_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm2-business/docker-compose.yml
-          target: /home/diego-cali/quetxal/business/
-          strip_components: 3
-          debug: true
-
-      - name: Pull and restart VM2
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM2_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            cd ~/quetxal/business
-            docker compose pull
-            docker compose up -d
-            sleep 10
-            docker compose ps
-
-      - name: Deploy VM1 (Presentation)
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            mkdir -p ~/quetxal/presentation
-            printf 'IMAGE_REPOSITORY=%s\nIMAGE_TAG=%s\nVM2_PRIVATE_IP=%s\nVM3_PRIVATE_IP=%s\nVM3_PUBLIC_IP=%s\n' \
-              '${{ env.IMAGE_REPOSITORY }}' '${{ env.IMAGE_TAG }}' '${{ secrets.VM2_PRIVATE_IP }}' '${{ secrets.VM3_PRIVATE_IP }}' '${{ secrets.VM3_HOST }}' \
-              > ~/quetxal/presentation/.env
-
-      - name: Upload compose VM1
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          source: deployment/staging/vm1-presentation/docker-compose.yml
-          target: /home/diego-cali/quetxal/presentation/
-          strip_components: 3
-          debug: true
-
-      - name: Pull and restart VM1
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            cd ~/quetxal/presentation
-            docker compose pull
-            docker compose up -d
-            sleep 5
-            docker compose ps
+      - name: Service status
+        working-directory: deployment/local
+        run: docker compose ps
 
       - name: Health check
-        uses: appleboy/ssh-action@v1
+        working-directory: deployment/local
+        run: |
+          # Single curl per endpoint with a generous timeout; the previous
+          # step already waited up to 3min for Docker healthchecks, so a
+          # second polling loop here is redundant.
+          curl -sf --max-time 10 http://localhost:3000/api/health
+          curl -sf -o /dev/null -w "client:%{http_code}\n" --max-time 10 http://localhost:80
+
+      - name: Set up Python venv
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip --version
+
+      - name: Install smoke dependencies
+        working-directory: tests/smoke
+        run: |
+          "$GITHUB_WORKSPACE/.venv/bin/pip" install -r requirements.txt
+
+      - name: Run smoke tests
+        working-directory: tests/smoke
+        env:
+          SMOKE_BASE_URL: http://localhost:3000
+          SMOKE_CLIENT_URL: http://localhost:80
+        run: |
+          mkdir -p reports/smoke
+          "$GITHUB_WORKSPACE/.venv/bin/pytest" -m smoke \
+            --html=reports/smoke/smoke-report.html --self-contained-html \
+            --junitxml=reports/smoke/junit.xml \
+            -v
+
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          host: ${{ secrets.VM1_HOST }}
-          username: ${{ secrets.VM_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.SSH_KEY_HOSTS }}
-          script: |
-            echo "Checking API Gateway..."
-            curl -sf http://localhost:3000/health || echo "WARN: API Gateway not responding yet"
-            echo "Checking Frontend..."
-            curl -sf -o /dev/null -w "%{http_code}" http://localhost:80 || echo "WARN: Frontend not responding yet"
+          name: smoke-report-local
+          path: |
+            tests/smoke/reports/smoke/smoke-report.html
+            tests/smoke/reports/smoke/junit.xml
+          retention-days: 7
+
+      - name: Dump logs on failure
+        if: failure()
+        working-directory: deployment/local
+        run: docker compose logs --tail=200

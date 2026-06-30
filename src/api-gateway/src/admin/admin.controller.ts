@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { CatalogClientService } from '../catalog-client/services/catalog-client.service';
 import { AuthClientService } from '../auth-client/services/auth-client.service';
 import { NotificationClientService } from '../notification-client/services/notification-client.service';
@@ -20,7 +31,8 @@ export class AdminController {
   async createContent(
     @Headers('authorization') authorization: string,
     @Req() request: Request,
-    @Body() body: {
+    @Body()
+    body: {
       titulo: string;
       sinopsis: string;
       tipo_contenido: string;
@@ -40,19 +52,30 @@ export class AdminController {
       admin_user_id: admin.sub,
     });
 
-    if (result.success && result.data) {
-      this.notifyNewContent(body.titulo, body.tipo_contenido, body.anio_estreno, body.sinopsis).catch(() => {});
-    }
-
     return result;
   }
 
-  private async notifyNewContent(titulo: string, tipoContenido: string, anioEstreno: number, sinopsis: string) {
+  private async notifyNewContent(
+    titulo: string,
+    tipoContenido: string,
+    anioEstreno: number,
+    sinopsis: string,
+  ) {
     const usersRes = await this.authClientService.listUsers();
     if (!usersRes.users?.length) return;
 
-    const recipients = usersRes.users.map((u) => ({ userId: u.userId, email: u.email, name: u.name }));
-    await this.notificationClientService.sendNewContentAlert(recipients, titulo, tipoContenido, anioEstreno, sinopsis);
+    const recipients = usersRes.users.map((u) => ({
+      userId: u.userId,
+      email: u.email,
+      name: u.name,
+    }));
+    await this.notificationClientService.sendNewContentAlert(
+      recipients,
+      titulo,
+      tipoContenido,
+      anioEstreno,
+      sinopsis,
+    );
   }
 
   @Put('content/:id')
@@ -60,7 +83,8 @@ export class AdminController {
     @Headers('authorization') authorization: string,
     @Req() request: Request,
     @Param('id') id: string,
-    @Body() body: {
+    @Body()
+    body: {
       titulo?: string;
       sinopsis?: string;
       tipo_contenido?: string;
@@ -87,17 +111,27 @@ export class AdminController {
     @Headers('authorization') authorization: string,
     @Req() request: Request,
     @Param('id') id: string,
-    @Body() body: {
+    @Body()
+    body: {
       temporadas: Array<{
         numero_temporada: number;
         titulo?: string;
         anio_estreno?: number;
-        episodios: Array<{ numero_episodio: number; titulo?: string; sinopsis?: string; url_video?: string }>;
+        episodios: Array<{
+          numero_episodio: number;
+          titulo?: string;
+          sinopsis?: string;
+          url_video?: string;
+        }>;
       }>;
     },
   ) {
     const admin = await this.requireAdmin(request, authorization);
-    return this.catalogClientService.saveSeriesContent(id, admin.sub, body.temporadas || []);
+    return this.catalogClientService.saveSeriesContent(
+      id,
+      admin.sub,
+      body.temporadas || [],
+    );
   }
 
   @Delete('content/:id')
@@ -118,7 +152,22 @@ export class AdminController {
     @Body() body: { fecha_estreno_disponible: string },
   ) {
     const admin = await this.requireAdmin(request, authorization);
-    return this.catalogClientService.scheduleContent(id, body.fecha_estreno_disponible, admin.sub);
+    const result = await this.catalogClientService.scheduleContent(
+      id,
+      body.fecha_estreno_disponible,
+      admin.sub,
+    );
+
+    if (result.success && result.data) {
+      this.notifyNewContent(
+        result.data.titulo,
+        result.data.tipo_contenido,
+        result.data.anio_estreno,
+        result.data.sinopsis,
+      ).catch(() => {});
+    }
+
+    return result;
   }
 
   @Post('content/publish-scheduled')
@@ -128,7 +177,24 @@ export class AdminController {
     @Body() body?: { id?: string },
   ) {
     const admin = await this.requireAdmin(request, authorization);
-    return this.catalogClientService.publishScheduledContent(body?.id, admin.sub);
+    const scheduledContent = await this.getDueScheduledContent(body?.id);
+    const result = await this.catalogClientService.publishScheduledContent(
+      body?.id,
+      admin.sub,
+    );
+
+    if (result.success && (result.affected_count || 0) > 0) {
+      scheduledContent.forEach((content) => {
+        this.notifyNewContent(
+          content.titulo,
+          content.tipo_contenido,
+          content.anio_estreno,
+          content.sinopsis,
+        ).catch(() => {});
+      });
+    }
+
+    return result;
   }
 
   @Get('content')
@@ -140,7 +206,11 @@ export class AdminController {
     @Query('estado_publicacion') estadoPublicacion?: string,
   ) {
     await this.requireAdmin(request, authorization);
-    return this.catalogClientService.listAllContent(page || 1, limit || 20, estadoPublicacion);
+    return this.catalogClientService.listAllContent(
+      page || 1,
+      limit || 20,
+      estadoPublicacion,
+    );
   }
 
   @Get('audit')
@@ -165,19 +235,27 @@ export class AdminController {
     });
 
     if (response.data?.length > 0) {
-      const uniqueIds = [...new Set(response.data.map(e => e.usuario_admin_id).filter(Boolean))];
+      const uniqueIds = [
+        ...new Set(
+          response.data.map((e) => e.usuario_admin_id).filter(Boolean),
+        ),
+      ];
       const userMap = new Map<string, string>();
 
-      await Promise.all(uniqueIds.map(async (id) => {
-        try {
-          const user = await this.authClientService.getUser(id);
-          if (user?.name) userMap.set(id, user.name);
-        } catch {}
-      }));
+      await Promise.all(
+        uniqueIds.map(async (id) => {
+          try {
+            const user = await this.authClientService.getUser(id);
+            if (user?.name) userMap.set(id, user.name);
+          } catch {}
+        }),
+      );
 
-      response.data = response.data.map(e => ({
+      response.data = response.data.map((e) => ({
         ...e,
-        usuario_admin_nombre: userMap.get(e.usuario_admin_id) || e.usuario_admin_id.slice(0, 8) + '...',
+        usuario_admin_nombre:
+          userMap.get(e.usuario_admin_id) ||
+          e.usuario_admin_id.slice(0, 8) + '...',
       }));
     }
 
@@ -236,7 +314,9 @@ export class AdminController {
       limit: limit || 20,
     });
 
-    const uniqueIds = [...new Set((response.data || []).map((e) => e.usuarioId).filter(Boolean))];
+    const uniqueIds = [
+      ...new Set((response.data || []).map((e) => e.usuarioId).filter(Boolean)),
+    ];
     const userMap = new Map<string, string>();
 
     await Promise.all(
@@ -267,5 +347,26 @@ export class AdminController {
 
   private async requireAdmin(request: Request, authorization = '') {
     return this.adminAuthService.requireAdmin(request, authorization);
+  }
+
+  private async getDueScheduledContent(contentId?: string) {
+    const response = await this.catalogClientService.listAllContent(
+      1,
+      100,
+      'programado',
+    );
+
+    const now = Date.now();
+    return (response.data || []).filter((content) => {
+      if (contentId && content.id !== contentId) {
+        return false;
+      }
+
+      if (!content.fecha_estreno_disponible) {
+        return false;
+      }
+
+      return new Date(content.fecha_estreno_disponible).getTime() <= now;
+    });
   }
 }

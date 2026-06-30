@@ -1,0 +1,6 @@
+apiVersion: v2
+name: kube-state-metrics
+description: Kube State Metrics exporter
+type: application
+version: 2.0.0
+appVersion: "v2.10.0"

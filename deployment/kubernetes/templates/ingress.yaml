@@ -4,6 +4,10 @@ metadata:
   name: quetxal-ingress
   annotations:
     cert-manager.io/cluster-issuer: {{ .Values.certManager.issuerName | default "letsencrypt-prod" }}
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/proxy-body-size: "600m"
 spec:
   ingressClassName: nginx
   tls:
@@ -16,6 +20,13 @@ spec:
         paths:
           - path: /api
             pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 3000
+          - path: /socket.io
+            pathType: ImplementationSpecific
             backend:
               service:
                 name: api-gateway

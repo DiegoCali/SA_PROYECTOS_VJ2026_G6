@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../protobufs/fx_service.proto','src/proto/fx_service.proto');fs.copyFileSync('../protobufs/auth.proto','src/proto/auth.proto');fs.copyFileSync('../protobufs/auth-service-subscription-service/subscription.proto','src/proto/subscription.proto');fs.copyFileSync('../protobufs/rating.proto','src/proto/rating.proto');fs.copyFileSync('../protobufs/catalog_service.proto','src/proto/catalog_service.proto');fs.copyFileSync('../protobufs/history_service.proto','src/proto/history_service.proto');fs.copyFileSync('../protobufs/auth-service-notification-service/notification.proto','src/proto/notification.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
+    "sync:proto": "node -e \"try{const fs=require('fs');fs.mkdirSync('src/proto',{recursive:true});fs.copyFileSync('../protobufs/fx_service.proto','src/proto/fx_service.proto');fs.copyFileSync('../protobufs/auth.proto','src/proto/auth.proto');fs.copyFileSync('../protobufs/auth-service-subscription-service/subscription.proto','src/proto/subscription.proto');fs.copyFileSync('../protobufs/rating.proto','src/proto/rating.proto');fs.copyFileSync('../protobufs/catalog_service.proto','src/proto/catalog_service.proto');fs.copyFileSync('../protobufs/history_service.proto','src/proto/history_service.proto');fs.copyFileSync('../protobufs/auth-service-notification-service/notification.proto','src/proto/notification.proto');fs.copyFileSync('../protobufs/watch-party.proto','src/proto/watch-party.proto');}catch(e){if(e.code!=='ENOENT')throw e;}\"",
     "prebuild": "npm run sync:proto",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -33,10 +33,14 @@
     "@nestjs/core": "^11.0.1",
     "@nestjs/microservices": "^11.1.24",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/platform-socket.io": "^11.0.1",
     "@nestjs/schedule": "^6.1.3",
+    "@nestjs/websockets": "^11.0.1",
     "multer": "^2.1.1",
+    "prom-client": "^15.1.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "socket.io": "^4.8.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -73,12 +77,43 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": [
+        "ts-jest",
+        {
+          "isolatedModules": true,
+          "useESM": false
+        }
+      ]
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.controller.ts",
+      "**/*.service.ts",
+      "**/*.gateway.ts"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/proto/",
+      "/dist/",
+      "main.ts",
+      "app.module.ts",
+      ".module.ts$"
     ],
     "coverageDirectory": "../coverage",
+    "coverageThreshold": {
+      "global": {
+        "branches": 75,
+        "functions": 75,
+        "lines": 75,
+        "statements": 75
+      }
+    },
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
     "testEnvironment": "node"
+  },
+  "overrides": {
+    "@emnapi/core": "1.11.1",
+    "@emnapi/runtime": "1.11.1"
   }
 }

@@ -3,7 +3,17 @@ global:
     repository: us-central1-docker.pkg.dev/sa-proyecto-498704/quetxal
     tag: "2.0.0"
     pullPolicy: IfNotPresent
-  
+
+  metrics:
+    enabled: true
+    path: /metrics
+    scheme: http
+
+  # BDs externas: viven en la db-vm aprovisionada con Terraform.
+  # Estos valores se sobreescriben desde el workflow de release con --set.
+  dbVmHost: "10.30.0.10"
+  dbVmPort: "5432"
+
   secrets:
     dbPassword: ""
     jwtSecret: ""
@@ -13,7 +23,7 @@ global:
     storageRegion: "us-east-1"
     storageAccessKey: ""
     storageSecretKey: ""
-    storageBucket: "quetxal-media"
+    storageBucket: "quetxal-db-backups"
     storagePublicBaseUrl: ""
     storageForcePathStyle: "true"
     storageMaxUploadBytes: "629145600"
@@ -27,7 +37,7 @@ global:
 
 api-gateway:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -36,11 +46,11 @@ api-gateway:
     httpPort: 3000
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /api/health
     port: 3000
@@ -57,23 +67,29 @@ api-gateway:
     RATING_SERVICE_PORT: "50055"
     FX_SERVICE_HOST: fx-service
     FX_SERVICE_PORT: "50056"
+    WATCH_PARTY_SERVICE_HOST: watch-party-service
+    WATCH_PARTY_SERVICE_PORT: "50058"
+    RECOMMENDATION_SERVICE_HOST: recommendation-service
+    RECOMMENDATION_SERVICE_PORT: "50059"
+    NOTIFICATION_SERVICE_HOST: notification-service
+    NOTIFICATION_SERVICE_PORT: "50054"
     HTTP_PORT: "3000"
     CORS_ALLOWED_ORIGINS: "*"
     SESSION_COOKIE_NAME: qtv_session
     SESSION_COOKIE_SECURE: "true"
     SESSION_COOKIE_SAMESITE: Strict
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 auth-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -83,19 +99,15 @@ auth-service:
     httpPort: 3000
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /health
     port: 3000
   env:
-    DB_HOST: auth-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: auth_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50051"
     HTTP_PORT: "3000"
@@ -111,18 +123,35 @@ auth-service:
     SESSION_COOKIE_NAME: qtv_session
     SESSION_COOKIE_SECURE: "true"
     SESSION_COOKIE_SAMESITE: Strict
+  maintenance:
+    cleanup:
+      enabled: true
+      schedule: "*/5 * * * *"
+      inactiveDays: "7"
+      batchSize: "100"
+      dryRun: "false"
+      backoffLimit: 1
+      successfulJobsHistoryLimit: 3
+      failedJobsHistoryLimit: 3
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 catalog-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -132,34 +161,30 @@ catalog-service:
     httpPort: 3003
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /health
     port: 3003
   env:
-    DB_HOST: catalog-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: catalog_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50053"
     HTTP_PORT: "3003"
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 subscription-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -169,19 +194,15 @@ subscription-service:
     httpPort: 3002
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /health
     port: 3002
   env:
-    DB_HOST: subscription-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: subscription_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50052"
     HTTP_PORT: "3002"
@@ -193,17 +214,17 @@ subscription-service:
     NOTIFICATION_SERVICE_PORT: "50054"
     NOTIFICATION_SERVICE_ENABLED: "true"
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 fx-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -213,11 +234,11 @@ fx-service:
     httpPort: 3001
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /health
     port: 3001
@@ -233,17 +254,17 @@ fx-service:
     CACHE_TTL: "360"
     FALLBACK_TTL: "86400"
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 history-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -253,11 +274,11 @@ history-service:
     httpPort: 3007
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /health
     port: 3007
@@ -267,17 +288,17 @@ history-service:
     HTTP_PORT: "3007"
     CATALOG_ADDR: catalog-service:50053
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 notification-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -287,19 +308,15 @@ notification-service:
     httpPort: 3004
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /health
     port: 3004
   env:
-    DB_HOST: notification-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: notification_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50054"
     HTTP_PORT: "3004"
@@ -324,7 +341,7 @@ notification-service:
 
 rating-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -334,35 +351,31 @@ rating-service:
     httpPort: 3005
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   healthCheck:
     path: /health
     port: 3005
   env:
-    DB_HOST: rating-service-db
-    DB_PORT: "5432"
-    DB_USER: postgres
-    DB_NAME: rating_service_db
     GRPC_HOST: 0.0.0.0
     GRPC_PORT: "50055"
     HTTP_PORT: "3005"
     ENV: production
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 client:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ""
     tag: ""
@@ -371,37 +384,179 @@ client:
     port: 80
   resources:
     requests:
-      cpu: 50m
+      cpu: 25m
       memory: 64Mi
     limits:
-      cpu: 200m
-      memory: 256Mi
+      cpu: 100m
+      memory: 128Mi
   healthCheck:
     path: /
     port: 80
   env:
     API_GATEWAY_UPSTREAM: http://api-gateway:3000
   hpa:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 3
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
     targetCPU: 70
   pdb:
-    enabled: true
+    enabled: false
     minAvailable: 1
 
 nginx-ingress:
   enabled: false
 
+recommendation-service:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50059
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  env:
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50059"
+    HISTORY_SERVICE_HOST: history-service
+    HISTORY_SERVICE_PORT: "50057"
+    RATING_SERVICE_HOST: rating-service
+    RATING_SERVICE_PORT: "50055"
+    CATALOG_SERVICE_HOST: catalog-service
+    CATALOG_SERVICE_PORT: "50053"
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
+    targetCPU: 70
+  pdb:
+    enabled: false
+    minAvailable: 1
+
 certManager:
   email: ""
   issuerName: letsencrypt-prod
 
-postgresql:
-  enabled: true
-  persistence:
-    size: 10Gi
-    storageClass: "standard"
+observability:
+  enabled: false
+  global:
+    namespace: observability
+  elasticsearch:
+    enabled: true
+    replicaCount: 1
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 1.5Gi
+    env:
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+  kibana:
+    enabled: true
+    replicaCount: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 300m
+        memory: 1Gi
+    ingress:
+      enabled: false
+      host: ""
+  logstash:
+    enabled: true
+    replicaCount: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+    env:
+      LS_JAVA_OPTS: "-Xms256m -Xmx512m"
+  filebeat:
+    enabled: true
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+
+monitoring:
+  enabled: false
+  global:
+    namespace: monitoring
+    retention: 15d
+    scrapeInterval: 30s
+  prometheus:
+    enabled: true
+    replicaCount: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+  grafana:
+    enabled: true
+    replicaCount: 1
+    adminUser: admin
+    adminPassword: quetxal-admin
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 200m
+        memory: 512Mi
+    ingress:
+      enabled: true
+      host: ""
+      tlsEnabled: true
+  alertmanager:
+    enabled: true
+    replicaCount: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+  kube-state-metrics:
+    enabled: true
+    replicaCount: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+  node-exporter:
+    enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        cpu: 50m
+        memory: 64Mi
+
 
 redis:
   enabled: true
@@ -411,8 +566,65 @@ redis:
     pullPolicy: IfNotPresent
   resources:
     requests:
-      cpu: 50m
+      cpu: 25m
       memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+watch-party-service:
+  enabled: true
+  # 1 réplica fija: RoomEventsService mantiene un Subject en memoria.
+  replicaCount: 1
+  image:
+    repository: ""
+    tag: ""
+  service:
+    type: ClusterIP
+    grpcPort: 50058
+    httpPort: 3005
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
     limits:
       cpu: 200m
       memory: 256Mi
+  healthCheck:
+    path: /health
+    port: 3005
+  env:
+    GRPC_HOST: 0.0.0.0
+    GRPC_PORT: "50058"
+    HTTP_PORT: "3005"
+    REDIS_HOST: watch-party-redis
+    REDIS_PORT: "6379"
+    REDIS_DB: "0"
+    REDIS_PASSWORD: ""
+    ROOM_TTL_SECONDS: "21600"
+    SUBSCRIPTION_SERVICE_HOST: subscription-service
+    SUBSCRIPTION_SERVICE_PORT: "50052"
+  # HPA deshabilitado: 1 réplica no escala.
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 1
+    targetCPU: 70
+  # PDB deshabilitado por la lógica del template cuando replicaCount=1.
+  pdb:
+    enabled: false
+    minAvailable: 1
+  # Subchart Redis dedicado.
+  redis:
+    enabled: true
+    image:
+      repository: redis
+      tag: "7-alpine"
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi

@@ -13,8 +13,8 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     metadata:
       labels:
@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: client
-          image: {{ .Values.global.image.repository }}/client:{{ .Values.global.image.tag | default .Chart.AppVersion }}
+          image: {{ .Values.global.image.repository }}/client:{{ .Values.image.tag | default .Values.global.image.tag | default .Chart.AppVersion }}
           imagePullPolicy: {{ .Values.global.image.pullPolicy }}
           ports:
             - containerPort: {{ .Values.service.port }}

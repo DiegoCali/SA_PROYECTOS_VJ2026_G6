@@ -1,0 +1,9 @@
+---
+- name: Instalar NGINX Ingress Controller
+  ansible.builtin.include_tasks: nginx.yml
+
+- name: Instalar cert-manager
+  ansible.builtin.include_tasks: cert-manager.yml
+
+- name: Verificar addons
+  ansible.builtin.include_tasks: verify.yml

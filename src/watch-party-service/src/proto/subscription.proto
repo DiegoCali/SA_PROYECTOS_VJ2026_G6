@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+package subscription;
+
+service SubscriptionService {
+  rpc EnsureAccountSubscription (EnsureAccountSubscriptionRequest) returns (SubscriptionStatusResponse);
+  rpc GetAccountSubscriptionStatus (AccountSubscriptionRequest) returns (SubscriptionStatusResponse);
+  rpc GetPlans (GetPlansRequest) returns (GetPlansResponse);
+  rpc ProcessPayment (ProcessPaymentRequest) returns (ProcessPaymentResponse);
+  rpc CancelSubscription (CancelSubscriptionRequest) returns (OperationResponse);
+  rpc ChangePlan (ChangePlanRequest) returns (OperationResponse);
+  rpc GetSubscriptionDetail (AccountSubscriptionRequest) returns (SubscriptionDetailResponse);
+  rpc GetSubscriptionAuditLog (GetSubscriptionAuditLogRequest) returns (GetSubscriptionAuditLogResponse);
+}
+
+// ── Existentes ───────────────────────────────────────────────────────────────
+
+message EnsureAccountSubscriptionRequest {
+  string user_id = 1;
+}
+
+message AccountSubscriptionRequest {
+  string user_id = 1;
+}
+
+message SubscriptionStatusResponse {
+  bool active = 1;
+  string subscription_id = 2;
+  string plan_id = 3;
+  int32 max_profiles = 4;
+  string error_message = 5;
+}
+
+// ── Nuevos ───────────────────────────────────────────────────────────────────
+
+message GetPlansRequest {
+  string currency = 1;
+}
+
+message PlanResponse {
+  string id = 1;
+  string nombre = 2;
+  string descripcion = 3;
+  double precio_monto = 4;
+  string codigo_moneda = 5;
+  int32 max_perfiles = 6;
+  string calidad_video = 7;
+  bool activo = 8;
+}
+
+message GetPlansResponse {
+  repeated PlanResponse plans = 1;
+  string currency = 2;
+  bool is_fallback_currency = 3;
+  bool is_from_cache = 4;
+}
+
+message ProcessPaymentRequest {
+  string user_id = 1;
+  string plan_id = 2;
+  string currency = 3;
+  string card_number = 4;
+  string card_holder = 5;
+  string expiry_month = 6;
+  string expiry_year = 7;
+}
+
+message ProcessPaymentResponse {
+  bool success = 1;
+  string subscription_id = 2;
+  string payment_id = 3;
+  double amount_paid = 4;
+  string currency = 5;
+  string error_message = 6;
+}
+
+message CancelSubscriptionRequest {
+  string user_id = 1;
+}
+
+message ChangePlanRequest {
+  string user_id = 1;
+  string new_plan_id = 2;
+}
+
+message OperationResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message SubscriptionDetailResponse {
+  bool active = 1;
+  string subscription_id = 2;
+  string plan_id = 3;
+  string plan_nombre = 4;
+  int32 max_perfiles = 5;
+  string calidad_video = 6;
+  string estado = 7;
+  int64 iniciado_en = 8;
+  int64 proximo_cobro_en = 9;
+  string error_message = 10;
+  string plan_pendiente_id = 11;
+  string plan_pendiente_nombre = 12;
+}
+
+message GetSubscriptionAuditLogRequest {
+  string accion = 1;
+  string desde = 2;
+  string hasta = 3;
+  int32 page = 4;
+  int32 limit = 5;
+}
+
+message SubscriptionAuditEntry {
+  string id = 1;
+  string timestamp = 2;
+  string accion = 3;
+  string suscripcion_id = 4;
+  string usuario_id = 5;
+  string usuario_nombre = 6;
+  string estado_anterior = 7;
+  string estado_nuevo = 8;
+  string detalle = 9;
+}
+
+message GetSubscriptionAuditLogResponse {
+  bool success = 1;
+  repeated SubscriptionAuditEntry data = 2;
+  int32 total = 3;
+  string error_message = 4;
+}

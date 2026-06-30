@@ -342,3 +342,35 @@ deploy/
 # End of https://www.toptal.com/developers/gitignore/api/node,go,python
 
 *.*.bkp
+# Terraform
+infra/terraform/**/.terraform/
+infra/terraform/**/*.tfstate
+infra/terraform/**/*.tfstate.backup
+infra/terraform/**/*.tfvars
+infra/terraform/**/tfplan
+infra/terraform/**/tfplan.json
+infra/terraform/**/.terraform.lock.hcl
+
+# Ansible
+infra/ansible/inventories/production/hosts.ini
+infra/ansible/**/retry/
+*.vault_pass
+
+# Secrets generados
+github-secrets.json
+SECRETS.md
+helm
+
+# Helm values con secretos (auto-generado desde .env para tests locales)
+deployment/kubernetes/values-secret.yaml
+
+# Planes de solución (no se commitea, fases locales)
+planes/
+
+# Test reports
+reports/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
