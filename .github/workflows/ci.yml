@@ -234,9 +234,20 @@ jobs:
         run: |
           # Espera hasta 3 minutos a que los healthchecks de docker
           # pasen. Si Docker Compose no se levanta en 3 min, aborta.
+          #
+          # Notas del filtro:
+          #   - `docker compose ps --format json` (v5.x) emite NDJSON (un
+          #     objeto por línea), NO un array. Por eso `jq -s` (slurp)
+          #     es obligatorio para tratarlo como array.
+          #   - Servicios sin healthcheck en compose reportan
+          #     `Health=""` (string vacío). Esos pasan el filtro
+          #     automáticamente para no atascar el bucle.
+          #   - El `all/1` exige que TODO objeto del array cumpla la
+          #     condición; cuando alguno siga en `starting` o
+          #     `unhealthy`, devuelve false y el until sigue iterando.
           timeout 180s bash -c '
             until docker compose ps --format json 2>/dev/null | \
-                  jq -e ".[] | select(.Health==\"healthy\")" >/dev/null 2>&1; do
+                  jq -s -e "all(.[]; .Health == \"healthy\" or .Health == \"\")" >/dev/null 2>&1; do
               sleep 5
             done
           ' || echo "WARN: some services may not be healthy yet, continuin"

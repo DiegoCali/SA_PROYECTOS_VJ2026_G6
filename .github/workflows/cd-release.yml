@@ -116,7 +116,7 @@ jobs:
       - name: Setup Helm
         uses: azure/setup-helm@v4
         with:
-          version: v3.14.0
+          version: v4.2.0
 
       - name: Create namespace if not exists
         run: |
@@ -135,7 +135,7 @@ jobs:
             echo "Adopting existing ClusterIssuer: ${ISSUER_NAME}"
             kubectl label clusterissuer "${ISSUER_NAME}" \
               app.kubernetes.io/managed-by=Helm \
-              app.kubernetes.io/name=quetxal \
+              app.kubernetes.io/name=letsencrypt-prod \
               app.kubernetes.io/instance=quetxal \
               --overwrite
             kubectl annotate clusterissuer "${ISSUER_NAME}" \
@@ -194,6 +194,7 @@ jobs:
             --set "observability.kibana.ingress.enabled=true" \
             --set "observability.kibana.ingress.host=kibana.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
             --set "certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
+            --rollback-on-failure \
             --timeout 240s \
             --wait
 

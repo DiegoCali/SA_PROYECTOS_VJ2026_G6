@@ -6,7 +6,9 @@ metadata:
     app: notification-service
     component: backend
 spec:
+  {{- if not .Values.hpa.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   selector:
     matchLabels:
       app: notification-service
