@@ -254,17 +254,17 @@ jobs:
           curl -sf --max-time 10 http://localhost:3000/api/health
           curl -sf -o /dev/null -w "client:%{http_code}\n" --max-time 10 http://localhost:80
 
-      - name: Verify Python is available
+      - name: Set up Python venv
         run: |
           python3 --version
-          which python3
-          python3 -m pip --version
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip --version
 
       - name: Install smoke dependencies
         working-directory: tests/smoke
         run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -r requirements.txt
+          "$GITHUB_WORKSPACE/.venv/bin/pip" install -r requirements.txt
 
       - name: Run smoke tests
         working-directory: tests/smoke
@@ -273,7 +273,7 @@ jobs:
           SMOKE_CLIENT_URL: http://localhost:80
         run: |
           mkdir -p reports/smoke
-          python3 -m pytest -m smoke \
+          "$GITHUB_WORKSPACE/.venv/bin/pytest" -m smoke \
             --html=reports/smoke/smoke-report.html --self-contained-html \
             --junitxml=reports/smoke/junit.xml \
             -v
