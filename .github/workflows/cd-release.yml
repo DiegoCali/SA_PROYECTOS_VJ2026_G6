@@ -150,7 +150,6 @@ jobs:
             --set "observability.kibana.ingress.enabled=true" \
             --set "observability.kibana.ingress.host=kibana.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
             --set "certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
-            --rollback-on-failure \
             --timeout 180s \
             --wait
 
@@ -162,7 +161,9 @@ jobs:
 
       - name: Verify pods
         run: |
-          echo "Waiting for all pods to be ready..."
+          # Single wait for ALL pods matching the instance label. The Helm
+          # release name `quetxal` is what every deployment shares via this
+          # label, so we wait for all of them in one shot.
           kubectl wait --for=condition=ready pod \
             -l app.kubernetes.io/instance=quetxal \
             -n ${NAMESPACE} \
@@ -172,16 +173,10 @@ jobs:
 
       - name: Verify deployment
         run: |
-          kubectl rollout status deployment/quetxal-api-gateway -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-auth-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-catalog-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-subscription-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-fx-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-history-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-notification-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-rating-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-recommendation-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-watch-party-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-watch-party-redis -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-client -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-redis -n ${NAMESPACE} --timeout=300s
+          # Single rollout check covers all deployments at once via label
+          # selector, instead of running 13 sequential checks (each up to
+          # 300s in the worst case).
+          kubectl rollout status deployment \
+            -l app.kubernetes.io/instance=quetxal \
+            -n ${NAMESPACE} \
+            --timeout=180s
