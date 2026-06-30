@@ -239,7 +239,7 @@ jobs:
                   jq -e ".[] | select(.Health==\"healthy\")" >/dev/null 2>&1; do
               sleep 5
             done
-          ' || echo "WARN: some services may not be healthy yet, continuing"
+          ' || echo "WARN: some services may not be healthy yet, continuin"
 
       - name: Service status
         working-directory: deployment/local
