@@ -16,7 +16,7 @@ env:
 
 jobs:
   load-test:
-    name: Locust ${{ env.LOAD_TEST_TARGET }} (${{ env.LOAD_TEST_USERS }} users, ${{ env.LOAD_TEST_RUN_TIME }})
+    name: Locust prod (${{ env.LOAD_TEST_USERS }} users, ${{ env.LOAD_TEST_RUN_TIME }})
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: self-hosted
     timeout-minutes: 30
