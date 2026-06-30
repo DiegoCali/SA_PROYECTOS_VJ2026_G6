@@ -120,10 +120,9 @@ jobs:
             ./internal/...
 
       - name: Coverage gate
-        uses: mdcganey/go-test-coverage@v0.5.0
+        uses: vladopajic/go-test-coverage@v2
         with:
-          coverage-file: coverage.out
-          threshold: ${{ env.COVERAGE_THRESHOLD }}
+          config: .testcoverage.yml
 
       - name: Upload coverage
         if: always()

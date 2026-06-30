@@ -1,0 +1,10 @@
+profile: coverage.out
+threshold:
+  file: 75
+  package: 75
+  total: 75
+exclude:
+  paths:
+    - \.pb\.go$
+    - _test\.go$
+    - ^cmd/
