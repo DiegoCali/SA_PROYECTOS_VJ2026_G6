@@ -60,6 +60,25 @@ jobs:
       - name: Setup gcloud
         uses: google-github-actions/setup-gcloud@v2
 
+      - name: Ensure GAR repository exists
+        run: |
+          # Idempotent: creates the GAR repo if missing (returns 409 if it
+          # already exists, which we ignore). Without this, the first push
+          # to a fresh project fails with "name unknown: Repository
+          # quetxal not found".
+          if ! gcloud artifacts repositories describe "${GAR_REPOSITORY}" \
+              --location="${GAR_LOCATION}" \
+              --project="${GCP_PROJECT_ID}" >/dev/null 2>&1; then
+            echo "GAR repo ${GAR_REPOSITORY} not found, creating it..."
+            gcloud artifacts repositories create "${GAR_REPOSITORY}" \
+              --repository-format=docker \
+              --location="${GAR_LOCATION}" \
+              --project="${GCP_PROJECT_ID}" \
+              --description="Quetxal service images"
+          else
+            echo "GAR repo ${GAR_REPOSITORY} already exists in ${GAR_LOCATION}"
+          fi
+
       - name: Configure Docker
         run: |
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
@@ -162,7 +181,9 @@ jobs:
 
       - name: Verify pods
         run: |
-          echo "Waiting for all pods to be ready..."
+          # Single wait for ALL pods matching the instance label. The Helm
+          # release name `quetxal` is what every deployment shares via this
+          # label, so we wait for all of them in one shot.
           kubectl wait --for=condition=ready pod \
             -l app.kubernetes.io/instance=quetxal \
             -n ${NAMESPACE} \
@@ -172,16 +193,10 @@ jobs:
 
       - name: Verify deployment
         run: |
-          kubectl rollout status deployment/quetxal-api-gateway -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-auth-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-catalog-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-subscription-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-fx-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-history-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-notification-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-rating-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-recommendation-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-watch-party-service -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-watch-party-redis -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-client -n ${NAMESPACE} --timeout=300s
-          kubectl rollout status deployment/quetxal-redis -n ${NAMESPACE} --timeout=300s
+          # Single rollout check covers all deployments at once via label
+          # selector, instead of running 13 sequential checks (each up to
+          # 300s in the worst case).
+          kubectl rollout status deployment \
+            -l app.kubernetes.io/instance=quetxal \
+            -n ${NAMESPACE} \
+            --timeout=180s
