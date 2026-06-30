@@ -5,6 +5,18 @@ metadata:
   name: {{ .Values.certManager.issuerName }}
   labels:
     app: quetxal-tv
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    # Once a ClusterIssuer is created, we want Helm to leave it alone on
+    # future upgrades. The keep policy tells Helm not to delete or update
+    # the resource during helm uninstall/upgrade, which avoids
+    # "invalid ownership metadata" errors when the resource was
+    # originally created outside of this release's tracking labels.
+    "helm.sh/resource-policy": keep
+    meta.helm.sh/release-name: {{ .Release.Name }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace }}
 spec:
   acme:
     server: https://acme-v02.api.letsencrypt.org/directory
