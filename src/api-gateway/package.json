@@ -111,5 +111,9 @@
       "^(\\.{1,2}/.*)\\.js$": "$1"
     },
     "testEnvironment": "node"
+  },
+  "overrides": {
+    "@emnapi/core": "1.11.1",
+    "@emnapi/runtime": "1.11.1"
   }
 }

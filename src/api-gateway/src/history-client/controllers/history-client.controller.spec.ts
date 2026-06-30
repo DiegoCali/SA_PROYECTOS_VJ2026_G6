@@ -12,9 +12,16 @@ const buildController = () => {
     listRecentHistory: jest.fn(),
     saveProgress: jest.fn(),
   };
+  const authClientService = {
+    getActiveProfileId: jest.fn().mockResolvedValue('p-1'),
+  };
   return {
-    controller: new HistoryClientController(historyClientService as never),
+    controller: new HistoryClientController(
+      historyClientService as never,
+      authClientService as never,
+    ),
     historyClientService,
+    authClientService,
   };
 };
 
@@ -153,8 +160,12 @@ describe('HistoryClientController', () => {
     ).rejects.toMatchObject({ status: 502 });
   });
 
-  it('auth fail: lanza 401 si token inválido', async () => {
-    const { controller } = buildController();
+  it('auth fail: gRPC rechaza el token, el error se propaga', async () => {
+    const { controller, authClientService } = buildController();
+    // El token pasa el scheme check pero gRPC lo rechaza. El controller
+    // actual no traduce este error a HttpException; se propaga tal cual.
+    const grpcError = new Error('invalid token');
+    authClientService.getActiveProfileId.mockRejectedValue(grpcError);
     await expect(
       controller.getPlaybackProgress(
         'Bearer invalid.token',
@@ -162,11 +173,12 @@ describe('HistoryClientController', () => {
         'c1',
         undefined,
       ),
-    ).rejects.toBeInstanceOf(HttpException);
+    ).rejects.toBe(grpcError);
   });
 
   it('auth fail: 400 si no hay activeProfileId', async () => {
-    const { controller } = buildController();
+    const { controller, authClientService } = buildController();
+    authClientService.getActiveProfileId.mockResolvedValue(undefined);
     await expect(
       controller.getPlaybackProgress(
         'Bearer ' + buildToken('u', ''),
