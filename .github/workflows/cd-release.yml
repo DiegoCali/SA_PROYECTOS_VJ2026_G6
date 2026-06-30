@@ -135,7 +135,7 @@ jobs:
             echo "Adopting existing ClusterIssuer: ${ISSUER_NAME}"
             kubectl label clusterissuer "${ISSUER_NAME}" \
               app.kubernetes.io/managed-by=Helm \
-              app.kubernetes.io/name=quetxal \
+              app.kubernetes.io/name=letsencrypt-prod \
               app.kubernetes.io/instance=quetxal \
               --overwrite
             kubectl annotate clusterissuer "${ISSUER_NAME}" \
