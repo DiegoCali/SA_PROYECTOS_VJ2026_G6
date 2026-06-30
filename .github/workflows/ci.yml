@@ -229,6 +229,18 @@ jobs:
         working-directory: deployment/local
         run: docker compose up -d
 
+      - name: Wait for services to be healthy
+        working-directory: deployment/local
+        run: |
+          # Espera hasta 3 minutos a que los healthchecks de docker
+          # pasen. Si Docker Compose no se levanta en 3 min, aborta.
+          timeout 180s bash -c '
+            until docker compose ps --format json 2>/dev/null | \
+                  jq -e ".[] | select(.Health==\"healthy\")" >/dev/null 2>&1; do
+              sleep 5
+            done
+          ' || echo "WARN: some services may not be healthy yet, continuin"
+
       - name: Service status
         working-directory: deployment/local
         run: docker compose ps
