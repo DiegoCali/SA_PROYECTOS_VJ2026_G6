@@ -97,7 +97,7 @@ jobs:
       - name: Setup Helm
         uses: azure/setup-helm@v4
         with:
-          version: v3.14.0
+          version: v4.2.0
 
       - name: Create namespace if not exists
         run: |
@@ -151,7 +151,7 @@ jobs:
             --set "observability.kibana.ingress.host=kibana.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
             --set "certManager.email=${{ secrets.CERT_MANAGER_EMAIL }}" \
             --rollback-on-failure \
-            --timeout 180s \
+            --timeout 240s \
             --wait
 
       - name: Verify Helm release
@@ -166,7 +166,7 @@ jobs:
           kubectl wait --for=condition=ready pod \
             -l app.kubernetes.io/instance=quetxal \
             -n ${NAMESPACE} \
-            --timeout=180s || true
+            --timeout=240s || true
           echo "---"
           kubectl get pods -n ${NAMESPACE} --no-headers | head -30
 
