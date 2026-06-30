@@ -248,21 +248,23 @@ jobs:
       - name: Health check
         working-directory: deployment/local
         run: |
-          for i in {1..30}; do
-            curl -sf http://localhost:3000/api/health && break || sleep 2
-          done
-          curl -sf -o /dev/null -w "client:%{http_code}\n" http://localhost:80
+          # Single curl per endpoint with a generous timeout; the previous
+          # step already waited up to 3min for Docker healthchecks, so a
+          # second polling loop here is redundant.
+          curl -sf --max-time 10 http://localhost:3000/api/health
+          curl -sf -o /dev/null -w "client:%{http_code}\n" --max-time 10 http://localhost:80
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+      - name: Verify Python is available
+        run: |
+          python3 --version
+          which python3
+          python3 -m pip --version
 
       - name: Install smoke dependencies
         working-directory: tests/smoke
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements.txt
 
       - name: Run smoke tests
         working-directory: tests/smoke
@@ -271,7 +273,7 @@ jobs:
           SMOKE_CLIENT_URL: http://localhost:80
         run: |
           mkdir -p reports/smoke
-          python -m pytest -m smoke \
+          python3 -m pytest -m smoke \
             --html=reports/smoke/smoke-report.html --self-contained-html \
             --junitxml=reports/smoke/junit.xml \
             -v
