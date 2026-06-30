@@ -1,39 +1,18 @@
 name: Load Test (Locust)
 
 on:
-  workflow_dispatch:
-    inputs:
-      target:
-        description: 'Base URL of the API gateway'
-        type: string
-        default: 'http://localhost:3000'
-      users:
-        description: 'Total concurrent users'
-        type: string
-        default: '100'
-      spawn_rate:
-        description: 'Users spawned per second'
-        type: string
-        default: '10'
-      run_time:
-        description: 'Duration (Locust format, e.g. 3m, 30s)'
-        type: string
-        default: '3m'
-      env:
-        description: 'Target environment label (local|prod)'
-        type: choice
-        default: 'local'
-        options:
-          - local
-          - prod
+  workflow_run:
+    workflows: ["CD Release"]
+    types: [completed]
 
 permissions:
   contents: read
 
 jobs:
   load-test:
-    name: Locust ${{ inputs.target }} (${{ inputs.users }} users, ${{ inputs.run_time }})
-    runs-on: ${{ inputs.env == 'prod' && 'self-hosted' || 'ubuntu-latest' }}
+    name: Locust prod (50 users, 2m)
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: self-hosted
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -52,16 +31,16 @@ jobs:
       - name: Run load test
         working-directory: tests/load
         env:
-          LOAD_TEST_TARGET: ${{ inputs.target }}
+          LOAD_TEST_TARGET: https://quetxal.${{ secrets.INGRESS_STATIC_IP }}.nip.io
         run: |
           mkdir -p reports/load
           locust \
             -f locustfile.py \
-            --host="${{ inputs.target }}" \
+            --host="https://quetxal.${{ secrets.INGRESS_STATIC_IP }}.nip.io" \
             --headless \
-            -u "${{ inputs.users }}" \
-            -r "${{ inputs.spawn_rate }}" \
-            --run-time "${{ inputs.run_time }}" \
+            -u 50 \
+            -r 10 \
+            --run-time 2m \
             --html reports/load/load-report.html \
             --csv reports/load/load \
             --only-summary
@@ -70,7 +49,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: load-report-${{ inputs.env }}
+          name: load-report-prod
           path: |
             tests/load/reports/load/load-report.html
             tests/load/reports/load/load_stats.csv
