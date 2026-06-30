@@ -122,7 +122,8 @@ jobs:
       - name: Coverage gate
         uses: vladopajic/go-test-coverage@v2
         with:
-          config: .testcoverage.yml
+          config: src/history-service/.testcoverage.yml
+          profile: src/history-service/coverage.out
 
       - name: Upload coverage
         if: always()

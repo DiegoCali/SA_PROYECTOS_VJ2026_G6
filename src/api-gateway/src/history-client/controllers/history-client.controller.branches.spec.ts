@@ -12,9 +12,16 @@ const buildController = () => {
     listRecentHistory: jest.fn(),
     saveProgress: jest.fn(),
   };
+  const authClientService = {
+    getActiveProfileId: jest.fn(),
+  };
   return {
-    controller: new HistoryClientController(historyClientService as never),
+    controller: new HistoryClientController(
+      historyClientService as never,
+      authClientService as never,
+    ),
     historyClientService,
+    authClientService,
   };
 };
 
@@ -34,7 +41,9 @@ describe('HistoryClientController — branches', () => {
   });
 
   it('parseCookies: ignora entries sin "="', async () => {
-    const { controller, historyClientService } = buildController();
+    const { controller, historyClientService, authClientService } =
+      buildController();
+    authClientService.getActiveProfileId.mockResolvedValue('p-1');
     historyClientService.listRecentHistory.mockResolvedValue({ historial: [] });
     const token = buildToken();
     await controller.listRecentHistory('', {
@@ -44,7 +53,9 @@ describe('HistoryClientController — branches', () => {
   });
 
   it('getPlaybackProgress: episodioId numérico se convierte a UUID', async () => {
-    const { controller, historyClientService } = buildController();
+    const { controller, historyClientService, authClientService } =
+      buildController();
+    authClientService.getActiveProfileId.mockResolvedValue('p-1');
     historyClientService.getPlaybackProgress.mockResolvedValue({});
     await controller.getPlaybackProgress(
       'Bearer ' + buildToken(),
@@ -60,7 +71,9 @@ describe('HistoryClientController — branches', () => {
   });
 
   it('getPlaybackProgress: episodioId no numérico retorna undefined', async () => {
-    const { controller, historyClientService } = buildController();
+    const { controller, historyClientService, authClientService } =
+      buildController();
+    authClientService.getActiveProfileId.mockResolvedValue('p-1');
     historyClientService.getPlaybackProgress.mockResolvedValue({});
     await controller.getPlaybackProgress(
       'Bearer ' + buildToken(),
@@ -75,17 +88,20 @@ describe('HistoryClientController — branches', () => {
     );
   });
 
-  it('listRecentHistory: 401 si token mal formado', async () => {
-    const { controller } = buildController();
+  it('listRecentHistory: 400 si perfil no activo', async () => {
+    const { controller, authClientService } = buildController();
+    // Token pasa el scheme check; authClientService no devuelve perfil.
+    authClientService.getActiveProfileId.mockResolvedValue(undefined);
     await expect(
       controller.listRecentHistory('Bearer not.a.jwt', {
         headers: {},
       } as never),
-    ).rejects.toMatchObject({ status: 401 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 
-  it('saveProgress: 401 si token mal formado', async () => {
-    const { controller } = buildController();
+  it('saveProgress: 400 si perfil no activo', async () => {
+    const { controller, authClientService } = buildController();
+    authClientService.getActiveProfileId.mockResolvedValue(undefined);
     await expect(
       controller.saveProgress(
         'Bearer not.a.jwt',
@@ -94,6 +110,6 @@ describe('HistoryClientController — branches', () => {
         undefined,
         {},
       ),
-    ).rejects.toMatchObject({ status: 401 });
+    ).rejects.toMatchObject({ status: 400 });
   });
 });

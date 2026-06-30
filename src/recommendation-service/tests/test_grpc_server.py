@@ -109,5 +109,41 @@ class RecommendationGrpcServiceTests(unittest.TestCase):
         self.assertEqual(response.recommendations, [])
 
 
+class ServeTests(unittest.TestCase):
+    def test_serve_starts_grpc_server_with_insecure_port(self):
+        from unittest.mock import MagicMock, patch
+
+        from app.grpc import server as server_mod
+
+        fake_server = MagicMock()
+        fake_server.add_insecure_port.return_value = 12345
+        fake_server.start.return_value = None
+        fake_server.wait_for_termination.return_value = None
+
+        fake_executor = MagicMock()
+
+        with (
+            patch.object(server_mod, "grpc") as fake_grpc,
+            patch.object(
+                server_mod.futures, "ThreadPoolExecutor", return_value=fake_executor
+            ),
+        ):
+            fake_grpc.server.return_value = fake_server
+
+            server_mod.serve(
+                host="127.0.0.1",
+                port=50051,
+                strategy=MagicMock(),
+                history_repo=MagicMock(),
+                rating_repo=MagicMock(),
+                catalog_repo=MagicMock(),
+            )
+
+        fake_grpc.server.assert_called_once()
+        fake_server.add_insecure_port.assert_called_once_with("127.0.0.1:50051")
+        fake_server.start.assert_called_once_with()
+        fake_server.wait_for_termination.assert_called_once_with()
+
+
 if __name__ == "__main__":
     unittest.main()
