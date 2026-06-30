@@ -122,6 +122,31 @@ jobs:
         run: |
           kubectl create namespace ${NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
+      - name: Adopt pre-existing ClusterIssuer
+        run: |
+          # If a ClusterIssuer with the configured name already exists in
+          # the cluster (e.g. it was created manually or by a previous
+          # deployment), Helm refuses to adopt it without the standard
+          # app.kubernetes.io/managed-by label and meta.helm.sh/*
+          # annotations. Patch the existing resource to add them so the
+          # next `helm upgrade` can manage it as part of this release.
+          ISSUER_NAME="letsencrypt-prod"
+          if kubectl get clusterissuer "${ISSUER_NAME}" >/dev/null 2>&1; then
+            echo "Adopting existing ClusterIssuer: ${ISSUER_NAME}"
+            kubectl label clusterissuer "${ISSUER_NAME}" \
+              app.kubernetes.io/managed-by=Helm \
+              app.kubernetes.io/name=quetxal \
+              app.kubernetes.io/instance=quetxal \
+              --overwrite
+            kubectl annotate clusterissuer "${ISSUER_NAME}" \
+              meta.helm.sh/release-name=quetxal \
+              meta.helm.sh/release-namespace="${NAMESPACE}" \
+              "helm.sh/resource-policy=keep" \
+              --overwrite
+          else
+            echo "ClusterIssuer ${ISSUER_NAME} does not exist yet, will be created by Helm"
+          fi
+
       - name: Clear stuck pending-upgrade state
         run: |
           # Si un upgrade anterior quedó en `pending-upgrade` (por timeout
